@@ -20,6 +20,7 @@ import {
   optionalVatNumber,
   optionalWebsite,
 } from "@/lib/validation";
+import { vatRateValues } from "@/lib/vat";
 
 type Values = Record<string, FormDataEntryValue>;
 
@@ -43,7 +44,7 @@ const companySchema = z
   .transform(normalizeZipCode);
 
 const vatSchema = z.object({
-  defaultVatRate: z.enum(["21", "9", "0"], "Kies een btw-tarief.").transform(Number),
+  defaultVatRate: z.enum(vatRateValues, "Kies een btw-tarief.").transform(Number),
   paymentTermDays: days(365),
   quoteValidDays: days(365),
 });

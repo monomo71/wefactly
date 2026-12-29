@@ -1,9 +1,17 @@
 #!/bin/sh
-# Bewaart de hele database in backups/. Terugzetten staat in README.md.
+# Bewaart de hele database en de afbeeldingen in backups/. Terugzetten staat in README.md.
 set -eu
 mkdir -p backups
-file="backups/wefactly-$(date +%Y%m%d-%H%M%S).dump"
-trap 'rm -f "$file.tmp"' EXIT
-docker compose exec -T database pg_dump -U wefactly -d wefactly --format=custom --no-owner > "$file.tmp"
-mv "$file.tmp" "$file"
-echo "Back-up gemaakt: $file"
+base="backups/wefactly-$(date +%Y%m%d-%H%M%S)"
+trap 'rm -f "$base.dump.tmp" "$base-bestanden.tar.gz.tmp"' EXIT
+docker compose exec -T database pg_dump -U wefactly -d wefactly --format=custom --no-owner > "$base.dump.tmp"
+mv "$base.dump.tmp" "$base.dump"
+echo "Back-up gemaakt: $base.dump"
+
+storage="${STORAGE_DIR:-$(sed -n 's/^STORAGE_DIR=//p' .env)}"
+storage="${storage:-storage}"
+if [ -d "$storage" ]; then
+  tar -czf "$base-bestanden.tar.gz.tmp" -C "$storage" .
+  mv "$base-bestanden.tar.gz.tmp" "$base-bestanden.tar.gz"
+  echo "Afbeeldingen bewaard: $base-bestanden.tar.gz"
+fi

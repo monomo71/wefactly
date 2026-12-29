@@ -38,3 +38,6 @@ next-env.d.ts
 
 # Database backups
 backups
+
+# Uploaded images
+/storage

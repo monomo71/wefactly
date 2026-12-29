@@ -75,12 +75,13 @@ type SelectFieldProps = FieldShellProps & {
   options: { value: string; label: string }[];
   defaultValue?: string;
   disabled?: boolean;
+  onValueChange?: (value: string) => void;
 };
 
-export function SelectField({ name, label, required, description, error, wide, options, defaultValue, disabled }: SelectFieldProps) {
+export function SelectField({ name, label, required, description, error, wide, options, defaultValue, disabled, onValueChange }: SelectFieldProps) {
   const { control, wrap } = useFieldShell({ label, required, description, error, wide });
   return wrap(
-    <Select name={name} items={options} defaultValue={defaultValue} disabled={disabled}>
+    <Select name={name} items={options} defaultValue={defaultValue} disabled={disabled} onValueChange={(value) => onValueChange?.(value ?? "")}>
       <SelectTrigger {...control} className="w-full">
         <SelectValue placeholder="Maak een keuze" />
       </SelectTrigger>

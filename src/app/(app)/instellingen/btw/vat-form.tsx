@@ -2,14 +2,9 @@
 
 import { FormSection, SelectField, TextField } from "@/components/template/form";
 import { SettingsForm } from "@/components/template/settings-form";
+import { vatRates } from "@/lib/vat";
 
 import { saveVat } from "../actions";
-
-const vatRates = [
-  { value: "21", label: "21%" },
-  { value: "9", label: "9%" },
-  { value: "0", label: "0%" },
-];
 
 type VatFormProps = {
   settings: { defaultVatRate: number; paymentTermDays: number; quoteValidDays: number };

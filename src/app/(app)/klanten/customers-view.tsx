@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { DataTable, type Column } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
+import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
 import { StatTiles } from "@/components/template/stat-tiles";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { deleteCustomer } from "./actions";
 import type { Customer, CustomerGroup } from "./customer";
@@ -58,7 +58,6 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
     .toSorted((a, b) => b.value - a.value)
     .slice(0, 3);
   const visible = groupFilter ? customers.filter((customer) => customer.groupId === groupFilter) : customers;
-  const groupOptions = [{ value: "", label: "Alle groepen" }, ...groups.map((group) => ({ value: group.id, label: group.name }))];
 
   function remove() {
     if (!deleting) return;
@@ -97,20 +96,7 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
           ].join(" ")
         }
         searchPlaceholder="Zoek klanten"
-        filters={
-          groups.length > 0 && (
-            <Select items={groupOptions} value={groupFilter} onValueChange={(value) => setGroupFilter(value ?? "")}>
-              <SelectTrigger className="w-48" aria-label="Filter op klantgroep">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {groupOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )
-        }
+        filters={<GroupFilter label="Filter op klantgroep" groups={groups} value={groupFilter} onValueChange={setGroupFilter} />}
         rowActions={[
           { label: "Bewerken", icon: PencilIcon, onClick: openPanel },
           {

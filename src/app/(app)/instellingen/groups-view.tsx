@@ -13,16 +13,25 @@ import { Page } from "@/components/template/page";
 import { Button } from "@/components/ui/button";
 import type { FormResult } from "@/lib/form-result";
 
-import { deleteCustomerGroup, saveCustomerGroup } from "./actions";
+import { deleteGroup, type GroupKind, saveGroup } from "./group-actions";
 
-type Group = { id: string; name: string; customerCount: number };
+type Group = { id: string; name: string; itemCount: number };
 
-const columns: Column<Group>[] = [
-  { id: "name", header: "Naam", cell: (group) => <span className="font-medium">{group.name}</span>, sortValue: (group) => group.name },
-  { id: "customers", header: "Klanten", cell: (group) => group.customerCount, sortValue: (group) => group.customerCount },
-];
+type GroupsViewProps = {
+  kind: GroupKind;
+  title: string;
+  description: string;
+  /** Wat er in een groep zit, bijvoorbeeld "Klanten". */
+  itemsLabel: string;
+  groups: Group[];
+  canEdit: boolean;
+};
 
-export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEdit: boolean }) {
+export function GroupsView({ kind, title, description, itemsLabel, groups, canEdit }: GroupsViewProps) {
+  const columns: Column<Group>[] = [
+    { id: "name", header: "Naam", cell: (group) => <span className="font-medium">{group.name}</span>, sortValue: (group) => group.name },
+    { id: "items", header: itemsLabel, cell: (group) => group.itemCount, sortValue: (group) => group.itemCount },
+  ];
   const [panelOpen, setPanelOpen] = useState(false);
   const [editing, setEditing] = useState<Group | null>(null);
   const [result, setResult] = useState<FormResult>({ ok: true });
@@ -38,10 +47,10 @@ export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEd
 
   function save(data: FormData) {
     startTransition(async () => {
-      const next = await saveCustomerGroup(editing?.id ?? null, { name: String(data.get("name")) });
+      const next = await saveGroup(kind, editing?.id ?? null, { name: String(data.get("name")) });
       setResult(next);
       if (!next.ok) return;
-      toast.success(editing ? "Klantgroep bijgewerkt" : "Klantgroep toegevoegd");
+      toast.success(editing ? "Groep bijgewerkt" : "Groep toegevoegd");
       setPanelOpen(false);
     });
   }
@@ -49,9 +58,9 @@ export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEd
   function remove() {
     if (!deleting) return;
     startTransition(async () => {
-      const next = await deleteCustomerGroup(deleting.id);
+      const next = await deleteGroup(kind, deleting.id);
       setDeleteOpen(false);
-      if (next.ok) toast.success("Klantgroep verwijderd");
+      if (next.ok) toast.success("Groep verwijderd");
       else toast.error(next.message);
     });
   }
@@ -63,7 +72,7 @@ export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEd
   );
 
   return (
-    <Page title="Klantgroepen" description="Groepen om klanten in te delen" actions={newButton}>
+    <Page title={title} description={description} actions={newButton}>
       <DataTable
         rows={groups}
         columns={columns}
@@ -86,13 +95,13 @@ export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEd
               ]
             : []
         }
-        emptyState={<EmptyState icon={TagsIcon} title="Nog geen groepen" description="Maak groepen om je klanten in te delen." action={newButton} />}
+        emptyState={<EmptyState icon={TagsIcon} title="Nog geen groepen" description={`${description}.`} action={newButton} />}
       />
       <FormPanel
         open={panelOpen}
         onOpenChange={setPanelOpen}
         title={editing ? editing.name : "Nieuwe groep"}
-        description="Klantgroep"
+        description={title}
         pending={pending}
         error={result.ok ? undefined : result.message}
         onSubmit={save}
@@ -104,10 +113,10 @@ export function CustomerGroupsView({ groups, canEdit }: { groups: Group[]; canEd
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Klantgroep verwijderen?"
+        title="Groep verwijderen?"
         description={
-          deleting?.customerCount
-            ? `${deleting.name} wordt verwijderd. De klanten blijven bestaan (${deleting.customerCount}), maar hebben daarna geen groep.`
+          deleting?.itemCount
+            ? `${deleting.name} wordt verwijderd. De ${itemsLabel.toLowerCase()} blijven bestaan (${deleting.itemCount}), maar hebben daarna geen groep.`
             : `${deleting?.name ?? "Deze groep"} wordt verwijderd.`
         }
         confirmLabel="Verwijderen"

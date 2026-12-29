@@ -10,7 +10,7 @@ Elk onderdeel wordt helemaal werkend gemaakt, inclusief database, voordat het vo
    - Een klant heeft meerdere contactpersonen, waarvan één hoofdcontact.
    - Klantgroepen beheer je zelf in Instellingen.
    - Klantgegevens zijn uit te breiden: het klantpaneel krijgt tabs, zodat er later onderdelen bij kunnen.
-4. **Producten:** geschikt voor offerte- en factuurregels.
+4. **Producten:** bewust eenvoudig: naam, omschrijving, groep, prijs, maximale hoeveelheid en afbeelding. Klaar. Uitbreidingen, zoals eenheden, staffelprijzen en voorraad, komen later als module.
 5. **Facturen met pdf:** eerste werkende versie. Daarna wordt de oude code verwijderd.
 6. **Offertes en Dashboard:** offerte naar factuur, en een dashboard met alleen echte cijfers.
 7. **Abonnementen, marketplace en licenties:** zie `docs/05-marketplace-plugin-strategy.md`.
