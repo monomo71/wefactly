@@ -1,0 +1,19 @@
+{
+  "general": {
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "close": "Sluiten",
+    "view": "Bekijken"
+  },
+  "customers": {
+    "title": "Klanten",
+    "newCustomer": "Nieuwe Klant",
+    "form": {
+      "companyName": "Bedrijfsnaam",
+      "email": "E-mailadres",
+      "phone": "Telefoon"
+    }
+  }
+}
