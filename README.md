@@ -59,6 +59,8 @@ Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_
 
 ### Bijwerken
 
+Welke versie je hebt, staat in de app onderaan het menu rechtsboven. Wat er per versie is veranderd, lees je in [CHANGELOG.md](CHANGELOG.md).
+
 Maak eerst een back-up met `npm run db:backup` en stop de app. Daarna:
 
 ```bash
@@ -74,6 +76,12 @@ npm run start
 Gebruik `npm run dev` in plaats van `build` en `start`; wijzigingen zie je dan direct. Controleer je code met `npm run lint` en `npm run build`. De richting en bouwvolgorde staan in [docs](docs/00-project-direction-for-copilot.md).
 
 De app gebruikt poort 3200 en de database poort 5532, zodat ze andere programma's niet in de weg zitten.
+
+### Een versie uitbrengen
+
+1. Zet in `CHANGELOG.md` de punten onder "Nog niet uitgebracht" onder het nieuwe versienummer.
+2. Voer `npm version 1.2.3 --no-git-tag-version` uit met dat nummer en leg beide wijzigingen vast op `main`.
+3. Maak op GitHub een release met het label `v1.2.3` en dezelfde punten.
 
 ## Database
 

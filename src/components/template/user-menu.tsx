@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { switchOrganization } from "@/lib/organization-actions";
 import { authClient } from "@/lib/auth-client";
-import { sourceCodeUrl } from "@/lib/source-code";
+import { appVersion, sourceCodeUrl } from "@/lib/source-code";
 
 export type UserMenuProps = {
   area: "app" | "admin";
@@ -88,6 +88,8 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon /> Uitloggen
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <p className="px-3 py-2 text-xs text-muted-foreground">Versie {appVersion}</p>
       </DropdownMenuContent>
     </DropdownMenu>
   );
