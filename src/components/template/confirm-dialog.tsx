@@ -17,11 +17,13 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  /** Zet op false als er niets verdwijnt. */
+  destructive?: boolean;
   onConfirm: () => void;
 };
 
 /** Bevestiging voor acties die je niet kunt terugdraaien. */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive = true, onConfirm }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -31,7 +33,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel size="sm">Annuleren</AlertDialogCancel>
-          <AlertDialogAction size="sm" variant="destructive" onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+          <AlertDialogAction size="sm" variant={destructive ? "destructive" : "default"} onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -36,6 +36,13 @@
       "when": 1798552740529,
       "tag": "0004_eenheden",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798553378905,
+      "tag": "0005_facturen",
+      "breakpoints": true
     }
   ]
 }

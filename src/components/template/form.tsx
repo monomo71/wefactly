@@ -83,7 +83,7 @@ export function SelectField({ name, label, required, description, error, wide, o
   return wrap(
     <Select name={name} items={options} defaultValue={defaultValue} disabled={disabled} onValueChange={(value) => onValueChange?.(value ?? "")}>
       <SelectTrigger {...control} className="w-full">
-        <SelectValue placeholder="Maak een keuze" />
+        <SelectValue placeholder={options.find((option) => option.value === "")?.label ?? "Maak een keuze"} />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (

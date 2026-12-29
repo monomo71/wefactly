@@ -1,14 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { numberSequence, organizationSettings } from "@/db/schema";
+import { invoice, numberSequence, organizationSettings } from "@/db/schema";
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
+import { IMAGE_ERROR } from "@/lib/image-rules";
+import { deleteImage, storeImage } from "@/lib/images";
 import { currentYear, sequenceKinds } from "@/lib/numbering";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
+import { getSettings } from "@/lib/settings";
 import {
   checkDutchFields,
   countryCode,
@@ -49,7 +53,7 @@ const vatSchema = z.object({
   quoteValidDays: days(365),
 });
 
-async function saveSettings<Schema extends z.ZodType<Partial<typeof organizationSettings.$inferInsert>>>(schema: Schema, values: Values): Promise<FormResult> {
+async function saveSettings<Schema extends z.ZodType<Partial<typeof organizationSettings.$inferInsert>>>(schema: Schema, values: Values, extra: { logoId?: string | null } = {}): Promise<FormResult> {
   const { organization } = await requireOrganization();
   if (!canManageOrganization(organization.role)) return notAllowed;
   const parsed = schema.safeParse(values);
@@ -57,14 +61,37 @@ async function saveSettings<Schema extends z.ZodType<Partial<typeof organization
 
   await db
     .insert(organizationSettings)
-    .values({ companyName: organization.name, ...parsed.data, organizationId: organization.id })
-    .onConflictDoUpdate({ target: organizationSettings.organizationId, set: { ...parsed.data, updatedAt: new Date() } });
+    .values({ companyName: organization.name, ...parsed.data, ...extra, organizationId: organization.id })
+    .onConflictDoUpdate({ target: organizationSettings.organizationId, set: { ...parsed.data, ...extra, updatedAt: new Date() } });
   revalidatePath("/instellingen", "layout");
   return { ok: true };
 }
 
-export async function saveCompany(values: Values) {
-  return saveSettings(companySchema, values);
+export async function saveCompany(values: Values): Promise<FormResult> {
+  const { logo, logoRemoved, ...fields } = values;
+  const hasUpload = logo instanceof File && logo.size > 0;
+  if (!hasUpload && !logoRemoved) return saveSettings(companySchema, fields);
+
+  const { organization } = await requireOrganization();
+  if (!canManageOrganization(organization.role)) return notAllowed;
+  const { logoId: oldLogoId } = await getSettings(organization);
+  const logoId = hasUpload ? await storeImage("logo", logo) : null;
+  if (hasUpload && !logoId) return { ok: false, errors: { logo: IMAGE_ERROR } };
+
+  const result = await saveSettings(companySchema, fields, { logoId });
+  const unused = result.ok ? oldLogoId : logoId;
+  if (unused && !(await isLogoOnInvoice(organization.id, unused))) await deleteImage("logo", unused);
+  return result;
+}
+
+/** Een definitieve factuur houdt het logo van toen, dus dat bestand moet blijven. */
+async function isLogoOnInvoice(organizationId: string, logoId: string) {
+  const [found] = await db
+    .select({ id: invoice.id })
+    .from(invoice)
+    .where(and(eq(invoice.organizationId, organizationId), sql`${invoice.parties}->'company'->>'logoId' = ${logoId}`))
+    .limit(1);
+  return Boolean(found);
 }
 
 export async function saveVat(values: Values) {

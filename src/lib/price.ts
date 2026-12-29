@@ -46,3 +46,17 @@ const currency = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "
 export function formatEuro(euros: number) {
   return currency.format(euros);
 }
+
+/** Leest een aantal als "3", "1,5" of "-2". Geeft honderdsten, of null als het geen aantal is. */
+export function parseQuantity(input: string): number | null {
+  const text = input.trim().replace("−", "-");
+  const value = parsePrice(text.replace(/^-/, ""), 2);
+  if (value === null || text.includes("€")) return null;
+  return value === 0 ? 0 : (text.startsWith("-") ? -value : value) / 100;
+}
+
+const quantityFormat = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 2, useGrouping: false });
+
+export function formatQuantity(hundredths: number) {
+  return quantityFormat.format(hundredths / 100);
+}

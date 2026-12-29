@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { member, product } from "@/db/schema";
-import { readImage } from "@/lib/product-images";
+import { readImage } from "@/lib/images";
 import { getSession } from "@/lib/session";
 
 /** Afbeelding van een product, alleen voor leden van de organisatie. */
@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ imag
 
   const size = new URL(request.url).searchParams.get("formaat") === "klein" ? "klein" : "groot";
   try {
-    const image = await readImage(imageId.data, size);
+    const image = await readImage("producten", imageId.data, size);
     return new Response(new Uint8Array(image), {
       headers: {
         "Content-Type": "image/webp",

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 type GroupFilterProps = {
   label: string;
+  allLabel?: string;
   groups: { id: string; name: string }[];
   /** Leeg betekent: alle groepen. */
   value: string;
@@ -11,9 +12,9 @@ type GroupFilterProps = {
 };
 
 /** Keuzelijst boven een overzicht om op groep te filteren. */
-export function GroupFilter({ label, groups, value, onValueChange }: GroupFilterProps) {
+export function GroupFilter({ label, allLabel = "Alle groepen", groups, value, onValueChange }: GroupFilterProps) {
   if (groups.length === 0) return null;
-  const options = [{ value: "", label: "Alle groepen" }, ...groups.map((group) => ({ value: group.id, label: group.name }))];
+  const options = [{ value: "", label: allLabel }, ...groups.map((group) => ({ value: group.id, label: group.name }))];
 
   return (
     <Select items={options} value={value} onValueChange={(next) => onValueChange(next ?? "")}>

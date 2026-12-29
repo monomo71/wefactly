@@ -23,6 +23,7 @@ export async function getSettings(organization: { id: string; name: string }) {
       vatNumber: "",
       iban: "",
       accountHolder: "",
+      logoId: null,
       defaultVatRate: 21,
       paymentTermDays: 14,
       quoteValidDays: 30,

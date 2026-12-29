@@ -1,6 +1,7 @@
 "use client";
 
 import { FormSection, SelectField, TextField } from "@/components/template/form";
+import { ImageField } from "@/components/template/image-field";
 import { SettingsForm } from "@/components/template/settings-form";
 import { countries } from "@/lib/countries";
 import type { getSettings } from "@/lib/settings";
@@ -18,6 +19,15 @@ export function CompanyForm({ settings, canEdit }: CompanyFormProps) {
             <TextField name="companyName" label="Bedrijfsnaam" required wide defaultValue={settings.companyName} error={errors.companyName} />
             <TextField name="cocNumber" label="KVK-nummer" defaultValue={settings.cocNumber} error={errors.cocNumber} />
             <TextField name="vatNumber" label="Btw-nummer" defaultValue={settings.vatNumber} error={errors.vatNumber} />
+          </FormSection>
+          <FormSection title="Logo">
+            <ImageField
+              key={settings.logoId}
+              name="logo"
+              label="Logo op je facturen"
+              current={settings.logoId ? `/api/logo/${settings.logoId}` : undefined}
+              error={errors.logo}
+            />
           </FormSection>
           <FormSection title="Contact">
             <TextField name="email" label="E-mailadres" type="email" defaultValue={settings.email} error={errors.email} />

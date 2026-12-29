@@ -12,8 +12,10 @@ Doel: administratie makkelijk, prettig en bijna leuk maken.
 - Techniek: Next.js, shadcn/ui (stijl Sera, Base UI) en Tailwind.
 - PostgreSQL met Drizzle, Better Auth en Docker Compose.
 - Elke pagina en actie met bedrijfsdata begint met `requireOrganization()` en filtert op `organization.id`.
-- Stap 1 (template), 2 (login, organisaties, beheer), 3 (instellingen en klanten) en 4 (producten) staan er.
-- Prijzen berekenen gaat altijd via `src/lib/price.ts`. Afbeeldingen lezen en schrijven gaat via `src/lib/product-images.ts`.
+- Stap 1 (template), 2 (login, organisaties, beheer), 3 (instellingen en klanten), 4 (producten) en 5 (facturen) staan er.
+- Een definitieve factuur wijzigt nooit meer, op de betaling na. Bedrijf, klant en logo staan erop vastgelegd in `invoice.parties`.
+- Factuurbedragen berekenen gaat altijd via `src/lib/invoice.ts`, de pdf staat in `src/lib/invoice-pdf.tsx`.
+- Prijzen berekenen gaat altijd via `src/lib/price.ts`. Afbeeldingen lezen en schrijven gaat via `src/lib/images.ts`.
 - Nummers uitgeven gaat altijd via `takeNextNumber()`, binnen de transactie van het opslaan.
 - De oude Vite-versie staat op `ui-rebuild` en wordt verwijderd zodra v7 een werkende versie is.
 

@@ -5,10 +5,10 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { product, productGroup, productUnit } from "@/db/schema";
+import { invoiceLine, product, productGroup, productUnit } from "@/db/schema";
 import type { FormResult } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
-import { deleteImage, storeImage } from "@/lib/product-images";
+import { deleteImage, storeImage } from "@/lib/images";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
 
@@ -43,7 +43,7 @@ export async function saveProduct(id: string | null, data: FormData): Promise<Fo
   const upload = data.get("image");
   let newImageId: string | null = null;
   if (upload instanceof File && upload.size > 0) {
-    newImageId = await storeImage(upload);
+    newImageId = await storeImage("producten", upload);
     if (!newImageId) return { ok: false, errors: { image: IMAGE_ERROR } };
   }
   const image = newImageId ? { imageId: newImageId } : data.has("imageRemoved") ? { imageId: null } : {};
@@ -70,15 +70,15 @@ export async function saveProduct(id: string | null, data: FormData): Promise<Fo
       return { saved: true, oldImageId: "imageId" in image ? existing.imageId : null };
     });
   } catch (error) {
-    if (newImageId) await deleteImage(newImageId);
+    if (newImageId) await deleteImage("producten", newImageId);
     throw error;
   }
 
   if (!result.saved) {
-    if (newImageId) await deleteImage(newImageId);
+    if (newImageId) await deleteImage("producten", newImageId);
     return gone;
   }
-  if (result.oldImageId) await deleteImage(result.oldImageId);
+  if (result.oldImageId) await deleteImage("producten", result.oldImageId);
   revalidatePath("/producten");
   return { ok: true };
 }
@@ -86,12 +86,16 @@ export async function saveProduct(id: string | null, data: FormData): Promise<Fo
 export async function deleteProduct(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
   if (!z.uuid().safeParse(id).success) return gone;
-  const [deleted] = await db
-    .delete(product)
-    .where(and(eq(product.id, id), eq(product.organizationId, organization.id)))
-    .returning({ imageId: product.imageId });
+  const [deleted] = await db.transaction(async (tx) => {
+    // Factuurregels houden hun eigen tekst en prijs; alleen de verwijzing vervalt.
+    await tx.update(invoiceLine).set({ productId: null }).where(and(eq(invoiceLine.productId, id), eq(invoiceLine.organizationId, organization.id)));
+    return tx
+      .delete(product)
+      .where(and(eq(product.id, id), eq(product.organizationId, organization.id)))
+      .returning({ imageId: product.imageId });
+  });
   if (!deleted) return gone;
-  if (deleted.imageId) await deleteImage(deleted.imageId);
+  if (deleted.imageId) await deleteImage("producten", deleted.imageId);
   revalidatePath("/producten");
   return { ok: true };
 }
