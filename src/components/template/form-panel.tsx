@@ -3,6 +3,7 @@
 import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
 type FormPanelProps = {
@@ -11,6 +12,10 @@ type FormPanelProps = {
   title: string;
   description: string;
   submitLabel?: string;
+  /** Zet op true tijdens het opslaan. */
+  pending?: boolean;
+  /** Algemene fout, die niet bij één veld hoort. */
+  error?: string;
   onSubmit: (data: FormData) => void;
   children: React.ReactNode;
 };
@@ -22,6 +27,8 @@ export function FormPanel({
   title,
   description,
   submitLabel = "Opslaan",
+  pending = false,
+  error,
   onSubmit,
   children,
 }: FormPanelProps) {
@@ -48,10 +55,13 @@ export function FormPanel({
               <XIcon />
             </SheetClose>
           </div>
-          <div className="flex-1 overflow-y-auto px-6 py-8 lg:px-10">{children}</div>
+          <div className="flex-1 overflow-y-auto px-6 py-8 lg:px-10">
+            {error && <FieldError className="mb-8 border border-destructive p-4">{error}</FieldError>}
+            {children}
+          </div>
           <div className="flex justify-end gap-3 border-t bg-muted px-6 py-4 lg:px-10">
             <SheetClose render={<Button variant="outline" size="sm" />}>Annuleren</SheetClose>
-            <Button type="submit" size="sm">{submitLabel}</Button>
+            <Button type="submit" size="sm" disabled={pending}>{pending ? "Bezig..." : submitLabel}</Button>
           </div>
         </form>
       </SheetContent>

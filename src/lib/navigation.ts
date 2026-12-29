@@ -1,4 +1,5 @@
 import {
+  Building2Icon,
   FileTextIcon,
   LayoutDashboardIcon,
   PackageIcon,
@@ -23,10 +24,13 @@ export const footerNavigation: NavItem[] = [
   { title: "Instellingen", href: "/instellingen", icon: SettingsIcon },
 ];
 
+/** Het menu van de beheeromgeving, alleen voor de beheerder van weFactly. */
+export const adminNavigation: NavItem[] = [{ title: "Organisaties", href: "/beheer", icon: Building2Icon }];
+
 export function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function findNavItem(pathname: string) {
-  return [...mainNavigation, ...footerNavigation].find((item) => isActivePath(pathname, item.href));
+  return [...mainNavigation, ...footerNavigation, ...adminNavigation].find((item) => isActivePath(pathname, item.href));
 }

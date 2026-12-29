@@ -5,7 +5,7 @@
 Elk onderdeel wordt helemaal werkend gemaakt, inclusief database, voordat het volgende begint.
 
 1. **Template:** AppShell, overzicht, formulierpaneel en instellingen in drie kolommen. Klaar.
-2. **Fundament:** PostgreSQL, login, organisaties, rollen en een eenvoudige beheeromgeving voor de SaaS-eigenaar. Alle bedrijfsdata krijgt een `organization_id`.
+2. **Fundament:** PostgreSQL, login, organisaties, rollen en een eenvoudige beheeromgeving voor de SaaS-eigenaar. Klaar, behalve e-mail: verificatie, wachtwoord vergeten en uitnodigingen per mail volgen zodra er een mailserver is, en moeten er zijn voor de app online gaat. Alle bedrijfsdata krijgt een `organization_id`.
 3. **Instellingen en Klanten:** bedrijfsgegevens, nummerreeksen, btw en standaarden. Het Administratie-menu gaat op in Instellingen.
    - Een klant heeft meerdere contactpersonen, waarvan één hoofdcontact.
    - Klantgroepen beheer je zelf in Instellingen.

@@ -35,3 +35,6 @@ next-env.d.ts
 # Environment
 .env*
 !.env.example
+
+# Database backups
+backups

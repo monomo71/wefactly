@@ -1,0 +1,187 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { LinkIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { toast } from "sonner";
+
+import { ConfirmDialog } from "@/components/template/confirm-dialog";
+import { DataTable, type Column } from "@/components/template/data-table";
+import { EmptyState } from "@/components/template/empty-state";
+import { FormSection, SelectField, TextField } from "@/components/template/form";
+import { FormPanel } from "@/components/template/form-panel";
+import { Page } from "@/components/template/page";
+import { Button } from "@/components/ui/button";
+import type { ActionResult } from "@/lib/action-result";
+import { canManageUsers, organizationRoles, roleLabel } from "@/lib/roles";
+
+import { cancelInvitation, changeRole, inviteUser, removeUser } from "./actions";
+
+type Member = { id: string; userId: string; name: string; email: string; role: string };
+type Invitation = { id: string; email: string; role: string; expiresAt: string };
+type Removal = { kind: "member" | "invitation"; id: string; label: string };
+
+const memberColumns: Column<Member>[] = [
+  { id: "name", header: "Naam", cell: (row) => <span className="font-medium">{row.name}</span>, sortValue: (row) => row.name },
+  { id: "email", header: "E-mail", cell: (row) => row.email, sortValue: (row) => row.email },
+  { id: "role", header: "Rol", cell: (row) => roleLabel(row.role), sortValue: (row) => roleLabel(row.role) },
+];
+
+const invitationColumns: Column<Invitation>[] = [
+  { id: "email", header: "Uitgenodigd", cell: (row) => <span className="font-medium">{row.email}</span>, sortValue: (row) => row.email },
+  { id: "role", header: "Rol", cell: (row) => roleLabel(row.role), sortValue: (row) => roleLabel(row.role) },
+  { id: "expiresAt", header: "Geldig tot", cell: (row) => row.expiresAt },
+];
+
+async function copyLink(invitationId: string) {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}/uitnodiging/${invitationId}`);
+    toast.success("Link gekopieerd");
+  } catch {
+    toast.error("Kopiëren lukte niet.");
+  }
+}
+
+type UsersViewProps = { members: Member[]; invitations: Invitation[]; currentUserId: string; currentRole: string };
+
+export function UsersView({ members, invitations, currentUserId, currentRole }: UsersViewProps) {
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const [error, setError] = useState<string>();
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removal, setRemoval] = useState<Removal | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const canManage = canManageUsers(currentRole);
+  const isOwner = currentRole === "owner";
+  const roles = isOwner ? organizationRoles : organizationRoles.filter((role) => role.value !== "owner");
+  const canEdit = (row: Member) => canManage && row.userId !== currentUserId && (isOwner || row.role !== "owner");
+
+  function openPanel(member: Member | null) {
+    setEditing(member);
+    setError(undefined);
+    setPanelOpen(true);
+  }
+
+  function askRemoval(next: Removal) {
+    setRemoval(next);
+    setRemoveOpen(true);
+  }
+
+  function save(data: FormData) {
+    const role = String(data.get("role"));
+    startTransition(async () => {
+      if (editing) {
+        const result = await changeRole(editing.id, role);
+        if (!result.ok) return setError(result.message);
+        toast.success("Rol gewijzigd");
+      } else {
+        const result = await inviteUser({ email: String(data.get("email")), role });
+        if (!result.ok) return setError(result.message);
+        const id = result.invitationId;
+        toast.success("Uitnodiging gemaakt. Stuur de link zelf door.", {
+          duration: 15000,
+          action: id ? { label: "Kopieer link", onClick: () => copyLink(id) } : undefined,
+        });
+      }
+      setPanelOpen(false);
+    });
+  }
+
+  function remove() {
+    if (!removal) return;
+    startTransition(async () => {
+      const result: ActionResult =
+        removal.kind === "member" ? await removeUser(removal.id) : await cancelInvitation(removal.id);
+      setRemoveOpen(false);
+      if (result.ok) toast.success(removal.kind === "member" ? "Gebruiker verwijderd" : "Uitnodiging ingetrokken");
+      else toast.error(result.message);
+    });
+  }
+
+  return (
+    <Page
+      title="Gebruikers"
+      description="Toegang en rechten"
+      actions={
+        canManage && (
+          <Button size="sm" onClick={() => openPanel(null)}>
+            <PlusIcon data-icon="inline-start" /> Gebruiker uitnodigen
+          </Button>
+        )
+      }
+    >
+      <DataTable
+        rows={members}
+        columns={memberColumns}
+        getRowId={(row) => row.id}
+        getRowLabel={(row) => row.name}
+        getSearchText={(row) => `${row.name} ${row.email} ${roleLabel(row.role)}`}
+        searchPlaceholder="Zoek gebruikers"
+        rowActions={
+          canManage
+            ? [
+                { label: "Rol wijzigen", icon: PencilIcon, onClick: openPanel, isVisible: canEdit },
+                {
+                  label: "Verwijderen",
+                  icon: Trash2Icon,
+                  onClick: (row) => askRemoval({ kind: "member", id: row.id, label: row.name }),
+                  isVisible: canEdit,
+                },
+              ]
+            : []
+        }
+        emptyState={<EmptyState icon={UsersIcon} title="Geen gebruikers" description="Nodig iemand uit om samen te werken." />}
+      />
+
+      {invitations.length > 0 && (
+        <DataTable
+          rows={invitations}
+          columns={invitationColumns}
+          getRowId={(row) => row.id}
+          getRowLabel={(row) => row.email}
+          getSearchText={(row) => row.email}
+          searchPlaceholder="Zoek uitnodigingen"
+          filters={<h2 className="type-label">Openstaande uitnodigingen</h2>}
+          rowActions={[
+            { label: "Link kopiëren", icon: LinkIcon, onClick: (row) => copyLink(row.id) },
+            {
+              label: "Intrekken",
+              icon: Trash2Icon,
+              onClick: (row) => askRemoval({ kind: "invitation", id: row.id, label: row.email }),
+            },
+          ]}
+          emptyState={null}
+        />
+      )}
+
+      <FormPanel
+        open={panelOpen}
+        onOpenChange={setPanelOpen}
+        title={editing ? editing.name : "Gebruiker uitnodigen"}
+        description={editing ? editing.email : "Je krijgt een link om door te sturen"}
+        submitLabel={editing ? "Opslaan" : "Uitnodigen"}
+        pending={pending}
+        error={error}
+        onSubmit={save}
+      >
+        <FormSection title="Toegang">
+          {!editing && <TextField name="email" label="E-mailadres" type="email" required />}
+          <SelectField name="role" label="Rol" required options={roles} defaultValue={editing?.role ?? "member"} />
+        </FormSection>
+      </FormPanel>
+
+      <ConfirmDialog
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title={removal?.kind === "invitation" ? "Uitnodiging intrekken?" : "Gebruiker verwijderen?"}
+        description={
+          removal?.kind === "invitation"
+            ? `De link voor ${removal.label} werkt daarna niet meer.`
+            : `${removal?.label ?? "Deze gebruiker"} heeft daarna geen toegang meer tot deze organisatie.`
+        }
+        confirmLabel={removal?.kind === "invitation" ? "Intrekken" : "Verwijderen"}
+        onConfirm={remove}
+      />
+    </Page>
+  );
+}

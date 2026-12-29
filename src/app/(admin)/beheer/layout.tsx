@@ -1,0 +1,19 @@
+import { AppShell } from "@/components/template/app-shell";
+import { requirePlatformAdmin } from "@/lib/session";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { user } = await requirePlatformAdmin();
+
+  return (
+    <AppShell
+      area="admin"
+      account={{
+        area: "admin",
+        user: { name: user.name, email: user.email, isPlatformAdmin: true },
+        organizations: [],
+      }}
+    >
+      {children}
+    </AppShell>
+  );
+}

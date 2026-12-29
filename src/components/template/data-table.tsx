@@ -31,6 +31,8 @@ export type RowAction<Row> = {
   label: string;
   icon: LucideIcon;
   onClick: (row: Row) => void;
+  /** Laat weg als de actie voor elke rij geldt. */
+  isVisible?: (row: Row) => boolean;
 };
 
 type DataTableProps<Row> = {
@@ -164,7 +166,7 @@ export function DataTable<Row>({
                     {rowActions.length > 0 && (
                       <TableCell className="px-4 py-1.5">
                         <div className="flex justify-end opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100">
-                          {rowActions.map((action) => (
+                          {rowActions.filter((action) => action.isVisible?.(row) ?? true).map((action) => (
                             <Tooltip key={action.label}>
                               <TooltipTrigger
                                 render={

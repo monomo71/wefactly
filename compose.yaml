@@ -1,0 +1,24 @@
+name: wefactly
+
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: wefactly-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wefactly
+      POSTGRES_DB: wefactly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Zet POSTGRES_PASSWORD in .env}
+    # Alleen bereikbaar vanaf deze computer.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5532}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wefactly -d wefactly"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

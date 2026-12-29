@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -89,5 +90,21 @@ export function SelectField({ name, label, required, description, error, wide, o
         ))}
       </SelectContent>
     </Select>,
+  );
+}
+
+type SwitchFieldProps = { name: string; label: string; description?: string; defaultChecked?: boolean };
+
+/** Aan/uit-schakelaar over de volle breedte. In FormData staat de naam alleen als hij aanstaat. */
+export function SwitchField({ name, label, description, defaultChecked }: SwitchFieldProps) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-6 border-b pb-6 sm:col-span-2">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={id} className="text-sm font-medium">{label}</label>
+        {description && <p id={`${id}-uitleg`} className="text-xs text-muted-foreground">{description}</p>}
+      </div>
+      <Switch id={id} name={name} defaultChecked={defaultChecked} aria-describedby={description ? `${id}-uitleg` : undefined} />
+    </div>
   );
 }

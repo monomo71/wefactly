@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { UserMenu, type UserMenuProps } from "@/components/template/user-menu";
 import { ThemeToggle } from "@/components/template/theme-toggle";
 import {
   Breadcrumb,
@@ -26,11 +27,20 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { findNavItem, footerNavigation, isActivePath, mainNavigation, type NavItem } from "@/lib/navigation";
+import { adminNavigation, findNavItem, footerNavigation, isActivePath, mainNavigation, type NavItem } from "@/lib/navigation";
 import { findSettingsItem } from "@/lib/settings-navigation";
 
-/** Vaste omlijsting van elke pagina: menu links, bovenbalk met kruimelpad. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+type AppShellProps = {
+  /** De gewone app of de beheeromgeving van weFactly. */
+  area: "app" | "admin";
+  account: UserMenuProps;
+  children: React.ReactNode;
+};
+
+/** Vaste omlijsting van elke pagina: menu links, bovenbalk met kruimelpad en gebruikersmenu. */
+export function AppShell({ area, account, children }: AppShellProps) {
+  const isAdmin = area === "admin";
+
   return (
     <SidebarProvider>
       <Sidebar role="complementary" aria-label="Menu">
@@ -41,14 +51,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </SidebarHeader>
         <SidebarContent className="py-4">
-          <NavMenu items={mainNavigation} label="Hoofdmenu" />
+          <NavMenu items={isAdmin ? adminNavigation : mainNavigation} label="Hoofdmenu" />
         </SidebarContent>
-        <SidebarFooter className="border-t border-sidebar-border px-0 py-4">
-          <NavMenu items={footerNavigation} label="Beheer" />
-        </SidebarFooter>
+        {!isAdmin && (
+          <SidebarFooter className="border-t border-sidebar-border px-0 py-4">
+            <NavMenu items={footerNavigation} label="Beheer" />
+          </SidebarFooter>
+        )}
       </Sidebar>
       <SidebarInset className="min-w-0">
-        <TopBar />
+        <TopBar home={isAdmin ? "Beheer" : "weFactly"} account={account} />
         {children}
       </SidebarInset>
     </SidebarProvider>
@@ -89,7 +101,7 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
   );
 }
 
-function TopBar() {
+function TopBar({ home, account }: { home: string; account: UserMenuProps }) {
   const pathname = usePathname();
   const current = findNavItem(pathname);
   const setting = findSettingsItem(pathname);
@@ -100,7 +112,7 @@ function TopBar() {
       <Breadcrumb className="flex-1">
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/" />}>weFactly</BreadcrumbLink>
+            <BreadcrumbLink render={<Link href={account.area === "admin" ? "/beheer" : "/"} />}>{home}</BreadcrumbLink>
           </BreadcrumbItem>
           {current && (
             <>
@@ -125,6 +137,7 @@ function TopBar() {
         </BreadcrumbList>
       </Breadcrumb>
       <ThemeToggle />
+      <UserMenu {...account} />
     </header>
   );
 }
