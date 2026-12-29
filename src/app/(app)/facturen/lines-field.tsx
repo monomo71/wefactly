@@ -96,13 +96,13 @@ export function LinesField({ lines, onChange, products, units, defaultVatRate, e
                 name={name("unit")}
                 label="Eenheid"
                 options={[{ value: "", label: "Geen" }, ...unitOptions.map((unit) => ({ value: unit, label: unit }))]}
-                defaultValue={line.unit}
+                value={line.unit}
                 onValueChange={(unit) => update(line.key, { unit })}
                 error={errors[name("unit")]}
               />
               <TextField name={name("priceExcl")} label="Prijs excl." required inputMode="decimal" autoComplete="off" placeholder="0,00" value={priceIn(line, "excl")} onChange={(event) => update(line.key, { price: event.target.value, priceBasis: "excl" })} error={errors[name("priceExcl")]} />
               <TextField name={name("priceIncl")} label="Prijs incl." required inputMode="decimal" autoComplete="off" placeholder="0,00" value={priceIn(line, "incl")} onChange={(event) => update(line.key, { price: event.target.value, priceBasis: "incl" })} error={errors[name("priceIncl")]} />
-              <SelectField name={name("vatRate")} label="Btw" required options={vatRates} defaultValue={line.vatRate} onValueChange={(vatRate) => update(line.key, { vatRate })} error={errors[name("vatRate")]} />
+              <SelectField name={name("vatRate")} label="Btw" required options={vatRates} value={line.vatRate} onValueChange={(vatRate) => update(line.key, { vatRate })} error={errors[name("vatRate")]} />
             </div>
           </fieldset>
         );

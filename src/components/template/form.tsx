@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -73,15 +73,19 @@ export function TextareaField({ name, label, required, description, error, wide 
 
 type SelectFieldProps = FieldShellProps & {
   options: { value: string; label: string }[];
+  /** Startwaarde. Gebruik `value` als de pagina de keuze zelf bijhoudt. */
   defaultValue?: string;
+  value?: string;
   disabled?: boolean;
   onValueChange?: (value: string) => void;
 };
 
-export function SelectField({ name, label, required, description, error, wide, options, defaultValue, disabled, onValueChange }: SelectFieldProps) {
+export function SelectField({ name, label, required, description, error, wide, options, defaultValue, value, disabled, onValueChange }: SelectFieldProps) {
+  // Na opslaan komt er een nieuwe startwaarde binnen; de keuzelijst heeft die keuze dan al.
+  const [initialValue] = useState(defaultValue);
   const { control, wrap } = useFieldShell({ label, required, description, error, wide });
   return wrap(
-    <Select name={name} items={options} defaultValue={defaultValue} disabled={disabled} onValueChange={(value) => onValueChange?.(value ?? "")}>
+    <Select name={name} items={options} defaultValue={initialValue} value={value} disabled={disabled} onValueChange={(next) => onValueChange?.(next ?? "")}>
       <SelectTrigger {...control} className="w-full">
         <SelectValue placeholder={options.find((option) => option.value === "")?.label ?? "Maak een keuze"} />
       </SelectTrigger>
