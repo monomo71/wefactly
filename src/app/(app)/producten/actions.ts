@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invoiceLine, product, productGroup, productUnit } from "@/db/schema";
+import { invoiceLine, product, productGroup, productUnit, quoteLine } from "@/db/schema";
 import type { FormResult } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
@@ -87,8 +87,9 @@ export async function deleteProduct(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
   if (!z.uuid().safeParse(id).success) return gone;
   const [deleted] = await db.transaction(async (tx) => {
-    // Factuurregels houden hun eigen tekst en prijs; alleen de verwijzing vervalt.
+    // Regels van offertes en facturen houden hun eigen tekst en prijs; alleen de verwijzing vervalt.
     await tx.update(invoiceLine).set({ productId: null }).where(and(eq(invoiceLine.productId, id), eq(invoiceLine.organizationId, organization.id)));
+    await tx.update(quoteLine).set({ productId: null }).where(and(eq(quoteLine.productId, id), eq(quoteLine.organizationId, organization.id)));
     return tx
       .delete(product)
       .where(and(eq(product.id, id), eq(product.organizationId, organization.id)))

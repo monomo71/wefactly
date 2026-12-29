@@ -5,7 +5,7 @@ import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { customer, customerContact, customerGroup, invoice } from "@/db/schema";
+import { customer, customerContact, customerGroup, invoice, quote } from "@/db/schema";
 import { type FormResult, invalid } from "@/lib/form-result";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
@@ -77,12 +77,11 @@ export async function saveCustomer(id: string | null, values: CustomerFormValues
 export async function deleteCustomer(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
   if (!z.uuid().safeParse(id).success) return gone;
-  const [used] = await db
-    .select({ id: invoice.id })
-    .from(invoice)
-    .where(and(eq(invoice.customerId, id), eq(invoice.organizationId, organization.id)))
-    .limit(1);
-  if (used) return { ok: false, message: "Deze klant heeft facturen en kan daarom niet worden verwijderd." };
+  const [invoices, quotes] = await Promise.all([
+    db.$count(invoice, and(eq(invoice.customerId, id), eq(invoice.organizationId, organization.id))),
+    db.$count(quote, and(eq(quote.customerId, id), eq(quote.organizationId, organization.id))),
+  ]);
+  if (invoices + quotes > 0) return { ok: false, message: "Deze klant heeft facturen of offertes en kan daarom niet worden verwijderd." };
   const deleted = await db
     .delete(customer)
     .where(and(eq(customer.id, id), eq(customer.organizationId, organization.id)))

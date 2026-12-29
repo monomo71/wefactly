@@ -7,14 +7,13 @@ import { ComboboxField } from "@/components/template/combobox-field";
 import { SelectField, TextareaField, TextField } from "@/components/template/form";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { type LineValues, type ProductOption, toAmount } from "@/lib/document-lines";
 import type { FieldErrors } from "@/lib/form-result";
 import { calculateTotals, lineTotalExcl } from "@/lib/invoice";
 import { calculatePrice, formatEuro, formatPriceInput, type PriceBasis } from "@/lib/price";
 import { vatRates } from "@/lib/vat";
 
-import { type InvoiceLine, type ProductOption, toAmount } from "./invoice";
-
-export type EditableLine = InvoiceLine & { key: string };
+export type EditableLine = LineValues & { key: string };
 
 type LinesFieldProps = {
   lines: EditableLine[];
@@ -26,7 +25,7 @@ type LinesFieldProps = {
   errors: FieldErrors;
 };
 
-export function newLine(vatRate: number): EditableLine {
+function newLine(vatRate: number): EditableLine {
   return { key: crypto.randomUUID(), productId: null, description: "", quantity: "1", unit: "", price: "", priceBasis: "excl", vatRate: String(vatRate) };
 }
 
@@ -37,13 +36,14 @@ function priceIn(line: EditableLine, field: PriceBasis) {
   return price ? formatPriceInput(price, field) : "";
 }
 
+/** Regels van een offerte of factuur, met zoeken in producten en totalen. */
 export function LinesField({ lines, onChange, products, units, defaultVatRate, errors }: LinesFieldProps) {
   // Een nieuw nummer maakt het zoekveld na elke keuze weer leeg.
   const [pickerKey, setPickerKey] = useState(0);
   const amounts = lines.map(toAmount);
   const totals = calculateTotals(amounts.filter((amount) => amount !== null));
 
-  function update(key: string, changes: Partial<InvoiceLine>) {
+  function update(key: string, changes: Partial<LineValues>) {
     const index = lines.findIndex((line) => line.key === key);
     onChange(lines.map((line) => (line.key === key ? { ...line, ...changes } : line)), `lines.${index}.`);
   }
@@ -140,4 +140,13 @@ export function LinesField({ lines, onChange, products, units, defaultVatRate, e
       </dl>
     </div>
   );
+}
+
+/** Haalt de hulpvelden van het formulier weg voor het opslaan. */
+export function toLineValues(lines: EditableLine[]): LineValues[] {
+  return lines.map(({ productId, description, quantity, unit, price, priceBasis, vatRate }) => ({ productId, description, quantity, unit, price, priceBasis, vatRate }));
+}
+
+export function toEditableLines(lines: LineValues[]): EditableLine[] {
+  return lines.map((line, index) => ({ ...line, key: String(index) }));
 }

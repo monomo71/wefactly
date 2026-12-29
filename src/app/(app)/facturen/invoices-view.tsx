@@ -13,20 +13,19 @@ import { StatTiles } from "@/components/template/stat-tiles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
+import type { DocumentOptions } from "@/lib/document-lines";
 import type { FormResult } from "@/lib/form-result";
 import { getInvoiceStatus, invoiceStatuses, type InvoiceStatus } from "@/lib/invoice";
 import { formatEuro } from "@/lib/price";
 
 import { createCreditInvoice, deleteInvoice, finalizeInvoice, setInvoicePaid } from "./actions";
-import type { CustomerOption, Invoice, ProductOption } from "./invoice";
+import type { Invoice } from "./invoice";
 import { InvoicePanel } from "./invoice-panel";
 import { PaymentPanel } from "./payment-panel";
 
 type InvoicesViewProps = {
   invoices: Invoice[];
-  customers: CustomerOption[];
-  products: ProductOption[];
-  units: string[];
+  options: DocumentOptions;
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
 };
@@ -36,7 +35,7 @@ type Confirmation = "finalize" | "credit" | "undoPayment" | "delete";
 const badgeVariant = (status: InvoiceStatus) => (status === "overdue" ? "destructive" : status === "open" ? "default" : "secondary");
 const sum = (invoices: Invoice[]) => invoices.reduce((total, invoice) => total + Math.round(invoice.totalIncl * 100), 0) / 100;
 
-export function InvoicesView({ invoices, customers, products, units, defaults, today }: InvoicesViewProps) {
+export function InvoicesView({ invoices, options, defaults, today }: InvoicesViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
   const [payment, setPayment] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
@@ -191,9 +190,7 @@ export function InvoicesView({ invoices, customers, products, units, defaults, t
         open={panel.open}
         onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}
         invoice={panel.invoice}
-        customers={customers}
-        products={products}
-        units={units}
+        options={options}
         defaults={defaults}
         today={today}
       />

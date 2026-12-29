@@ -5,7 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invoice, numberSequence, organizationSettings } from "@/db/schema";
+import { invoice, numberSequence, organizationSettings, quote } from "@/db/schema";
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
@@ -80,18 +80,17 @@ export async function saveCompany(values: Values): Promise<FormResult> {
 
   const result = await saveSettings(companySchema, fields, { logoId });
   const unused = result.ok ? oldLogoId : logoId;
-  if (unused && !(await isLogoOnInvoice(organization.id, unused))) await deleteImage("logo", unused);
+  if (unused && !(await isLogoInUse(organization.id, unused))) await deleteImage("logo", unused);
   return result;
 }
 
-/** Een definitieve factuur houdt het logo van toen, dus dat bestand moet blijven. */
-async function isLogoOnInvoice(organizationId: string, logoId: string) {
-  const [found] = await db
-    .select({ id: invoice.id })
-    .from(invoice)
-    .where(and(eq(invoice.organizationId, organizationId), sql`${invoice.parties}->'company'->>'logoId' = ${logoId}`))
-    .limit(1);
-  return Boolean(found);
+/** Een definitieve factuur of verstuurde offerte houdt het logo van toen, dus dat bestand moet blijven. */
+async function isLogoInUse(organizationId: string, logoId: string) {
+  const [invoices, quotes] = await Promise.all([
+    db.$count(invoice, and(eq(invoice.organizationId, organizationId), sql`${invoice.parties}->'company'->>'logoId' = ${logoId}`)),
+    db.$count(quote, and(eq(quote.organizationId, organizationId), sql`${quote.parties}->'company'->>'logoId' = ${logoId}`)),
+  ]);
+  return invoices + quotes > 0;
 }
 
 export async function saveVat(values: Values) {

@@ -14,4 +14,10 @@ export function invalid(error: z.ZodError): FormResult {
   return { ok: false, errors: fieldErrors(error) };
 }
 
+/** Haalt meldingen weg van velden die intussen zijn gewijzigd. */
+export function withoutErrors(result: FormResult, start: string): FormResult {
+  if (result.ok || !result.errors) return result;
+  return { ...result, errors: Object.fromEntries(Object.entries(result.errors).filter(([field]) => !field.startsWith(start))) };
+}
+
 export const notAllowed: FormResult = { ok: false, message: "Alleen een eigenaar of beheerder kan dit aanpassen." };

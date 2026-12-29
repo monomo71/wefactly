@@ -5,6 +5,7 @@ import type { InvoiceParties } from "../../lib/invoice";
 import { organization } from "./auth";
 import { customer } from "./customers";
 import { product } from "./products";
+import { quote } from "./quotes";
 
 const organizationId = () =>
   text("organization_id")
@@ -31,6 +32,8 @@ export const invoice = pgTable(
     customerId: uuid("customer_id").notNull(),
     /** Gevuld bij een creditfactuur: de factuur die wordt gecrediteerd. */
     creditsInvoiceId: uuid("credits_invoice_id"),
+    /** De offerte waaruit deze factuur is gemaakt. */
+    quoteId: uuid("quote_id"),
     invoiceDate: date("invoice_date").notNull(),
     deliveryDate: date("delivery_date"),
     paymentTermDays: integer("payment_term_days").notNull(),
@@ -52,6 +55,12 @@ export const invoice = pgTable(
     unique("invoice_org_number_key").on(table.organizationId, table.number),
     index("invoice_customer_idx").on(table.customerId),
     index("invoice_credits_idx").on(table.creditsInvoiceId),
+    index("invoice_quote_idx").on(table.quoteId),
+    foreignKey({
+      name: "invoice_quote_fk",
+      columns: [table.organizationId, table.quoteId],
+      foreignColumns: [quote.organizationId, quote.id],
+    }),
     foreignKey({
       name: "invoice_customer_fk",
       columns: [table.organizationId, table.customerId],

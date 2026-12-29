@@ -8,13 +8,14 @@ WeFactly is Maartens droomproject: een modern facturatie- en administratiesystee
 Doel: administratie makkelijk, prettig en bijna leuk maken.
 
 ## Huidige status (v7)
-- Op 29-12-2026 is bewust besloten opnieuw te beginnen op branch `v7`.
+- Op 29-12-2026 is bewust besloten opnieuw te beginnen; `main` is die nieuwe versie.
 - Techniek: Next.js, shadcn/ui (stijl Sera, Base UI) en Tailwind.
 - PostgreSQL met Drizzle, Better Auth en Docker Compose.
 - Elke pagina en actie met bedrijfsdata begint met `requireOrganization()` en filtert op `organization.id`.
-- Stap 1 (template), 2 (login, organisaties, beheer), 3 (instellingen en klanten), 4 (producten) en 5 (facturen) staan er.
+- Stap 1 (template), 2 (login, organisaties, beheer), 3 (instellingen en klanten), 4 (producten), 5 (facturen) en 6 (offertes en dashboard) staan er.
+- Offertes en facturen delen hun regels (`src/lib/document-lines.ts`, `document-data.ts`) en hun pdf-opmaak (`src/lib/document-pdf.tsx`).
 - Een definitieve factuur wijzigt nooit meer, op de betaling na. Bedrijf, klant en logo staan erop vastgelegd in `invoice.parties`.
-- Factuurbedragen berekenen gaat altijd via `src/lib/invoice.ts`, de pdf staat in `src/lib/invoice-pdf.tsx`.
+- Factuurbedragen berekenen gaat altijd via `src/lib/invoice.ts`, de tekst op de pdf staat in `src/lib/invoice-pdf.ts`.
 - Prijzen berekenen gaat altijd via `src/lib/price.ts`. Afbeeldingen lezen en schrijven gaat via `src/lib/images.ts`.
 - Nummers uitgeven gaat altijd via `takeNextNumber()`, binnen de transactie van het opslaan.
 

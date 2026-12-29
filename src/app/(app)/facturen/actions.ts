@@ -1,72 +1,38 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { customer, invoice, invoiceLine, product } from "@/db/schema";
+import { invoice, invoiceLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
-import { fieldErrors, type FormResult } from "@/lib/form-result";
+import { copyLine, getCurrentParties, prepareLines, totalColumns } from "@/lib/document-data";
+import { parseDocument } from "@/lib/document-lines";
+import type { FormResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
-import { getCurrentParties } from "@/lib/invoice-data";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
 
-import { checkAmounts, invoiceSchema, type InvoiceValues } from "./invoice";
+import { invoiceSchema, type InvoiceValues } from "./invoice";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
 const gone: FormResult = { ok: false, message: "Deze factuur bestaat niet meer." };
 const locked: FormResult = { ok: false, message: "Deze factuur is al definitief en kan niet meer wijzigen." };
 const ofInvoice = (id: string, organizationId: string) => and(eq(invoice.id, id), eq(invoice.organizationId, organizationId));
-const euros = (cents: number) => (cents / 100).toFixed(2);
-const totalColumns = (totals: { excl: number; vat: number; incl: number }) => ({
-  totalExcl: euros(totals.excl),
-  totalVat: euros(totals.vat),
-  totalIncl: euros(totals.incl),
-});
 
 export async function saveInvoice(id: string | null, values: InvoiceValues): Promise<FormResult> {
   const { organization } = await requireOrganization();
   const organizationId = organization.id;
   if (id !== null && !isId(id)) return gone;
 
-  const parsed = invoiceSchema.safeParse(values);
-  const errors = parsed.success ? {} : fieldErrors(parsed.error);
-  // Is de opbouw van de regels zelf ongeldig, dan valt er niets te rekenen.
-  const { errors: amountErrors, amounts, totals } = checkAmounts(parsed.success ? values.lines : []);
-  if (!parsed.success) {
-    try {
-      Object.assign(errors, checkAmounts(values.lines).errors);
-    } catch {
-      return { ok: false, message: "De regels konden niet worden gelezen." };
-    }
-    return { ok: false, errors };
-  }
-  if (Object.keys(amountErrors).length > 0) return { ok: false, errors: amountErrors };
+  const parsed = parseDocument(invoiceSchema, values);
+  if (!parsed.ok) return parsed;
   const { lines, ...fields } = parsed.data;
+  const prepared = await prepareLines(organizationId, fields.customerId, lines, parsed.amounts);
+  if (!prepared.ok) return prepared;
 
-  const productIds = lines.flatMap((line) => line.productId ?? []);
-  const [[buyer], products] = await Promise.all([
-    db.select({ id: customer.id }).from(customer).where(and(eq(customer.id, fields.customerId), eq(customer.organizationId, organizationId))),
-    productIds.length > 0
-      ? db
-          .select({ id: product.id, maxQuantity: product.maxQuantity })
-          .from(product)
-          .where(and(inArray(product.id, productIds), eq(product.organizationId, organizationId)))
-      : [],
-  ]);
-  if (!buyer) return { ok: false, errors: { customerId: "Deze klant bestaat niet meer." } };
-
-  const maxByProduct = new Map(products.map((item) => [item.id, item.maxQuantity]));
-  const maxErrors: Record<string, string> = {};
-  lines.forEach((line, index) => {
-    const max = line.productId ? maxByProduct.get(line.productId) : null;
-    if (max && Math.abs(amounts[index].quantity) > max * 100) maxErrors[`lines.${index}.quantity`] = `Maximaal ${max} voor dit product.`;
-  });
-  if (Object.keys(maxErrors).length > 0) return { ok: false, errors: maxErrors };
-
-  const row = { ...fields, ...totalColumns(totals), dueDate: addDays(fields.invoiceDate, fields.paymentTermDays) };
+  const row = { ...fields, ...totalColumns(parsed.totals), dueDate: addDays(fields.invoiceDate, fields.paymentTermDays) };
   const result = await db.transaction(async (tx): Promise<FormResult> => {
     let invoiceId = id;
     if (invoiceId) {
@@ -82,22 +48,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
       invoiceId = created.id;
     }
     const savedId = invoiceId;
-    await tx.insert(invoiceLine).values(
-      lines.map((line, position) => ({
-        organizationId,
-        invoiceId: savedId,
-        position,
-        // Een intussen verwijderd product laat alleen de verwijzing vervallen.
-        productId: line.productId && maxByProduct.has(line.productId) ? line.productId : null,
-        description: line.description,
-        quantity: (amounts[position].quantity / 100).toFixed(2),
-        unit: line.unit,
-        priceExcl: (amounts[position].priceExcl / 10_000).toFixed(4),
-        priceIncl: euros(amounts[position].priceIncl),
-        priceBasis: line.priceBasis,
-        vatRate: line.vatRate,
-      })),
-    );
+    await tx.insert(invoiceLine).values(prepared.rows.map((line) => ({ ...line, invoiceId: savedId })));
     return { ok: true };
   });
   revalidatePath("/facturen");
@@ -251,21 +202,7 @@ export async function createCreditInvoice(id: string): Promise<FormResult> {
         ...totalColumns(calculateTotals(creditLines.map(toAmountLine))),
       })
       .returning({ id: invoice.id });
-    await tx.insert(invoiceLine).values(
-      creditLines.map(({ position, productId, description, quantity, unit, priceExcl, priceIncl, priceBasis, vatRate }) => ({
-        organizationId,
-        invoiceId: credit.id,
-        position,
-        productId,
-        description,
-        quantity,
-        unit,
-        priceExcl,
-        priceIncl,
-        priceBasis,
-        vatRate,
-      })),
-    );
+    await tx.insert(invoiceLine).values(creditLines.map((line) => ({ ...copyLine(line), organizationId, invoiceId: credit.id })));
     return { ok: true };
   });
   revalidatePath("/facturen");

@@ -4,10 +4,8 @@ import path from "node:path";
 import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { countries } from "@/lib/countries";
-import { formatDate } from "@/lib/dates";
 import { readImage } from "@/lib/images";
 import { calculateTotals, type InvoiceParties, lineTotalExcl, toAmountLine } from "@/lib/invoice";
-import type { InvoiceDocumentData } from "@/lib/invoice-data";
 import { formatEuro, formatQuantity } from "@/lib/price";
 
 const font = (name: string) => path.join(process.cwd(), "assets/fonts", name);
@@ -42,8 +40,8 @@ const styles = StyleSheet.create({
 });
 
 const unitPrice = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 });
-const euro = (cents: number) => formatEuro(cents / 100);
-const spacedIban = (iban: string) => iban.replace(/(.{4})(?=.)/g, "$1 ");
+export const euro = (cents: number) => formatEuro(cents / 100);
+export const spacedIban = (iban: string) => iban.replace(/(.{4})(?=.)/g, "$1 ");
 
 function addressLines(address: InvoiceParties["customer"] | InvoiceParties["company"], homeCountry: string) {
   const country = address.country === homeCountry ? "" : (countries.find((item) => item.value === address.country)?.label ?? address.country);
@@ -59,14 +57,26 @@ function MetaRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function InvoicePdf({ data, logo }: { data: InvoiceDocumentData; logo: Buffer | null }) {
-  const { invoice, lines, parties, creditedNumber } = data;
+export type DocumentLine = Parameters<typeof toAmountLine>[0] & { id: string; description: string; unit: string };
+export type DocumentContent = {
+  title: string;
+  number: string;
+  /** Kleine tekst onder de titel, bijvoorbeeld dat het een concept is. */
+  subtitle?: string;
+  parties: InvoiceParties;
+  /** Gegevens rechtsboven, op volgorde. */
+  details: [label: string, value: string][];
+  lines: DocumentLine[];
+  totalLabel: string;
+  notes: string;
+  closing: string;
+};
+
+function DocumentPdf({ content, logo }: { content: DocumentContent; logo: Buffer | null }) {
+  const { title, number, subtitle, parties, details, lines, totalLabel, notes, closing } = content;
   const { company, customer } = parties;
   const amounts = lines.map(toAmountLine);
   const totals = calculateTotals(amounts);
-  const isCredit = invoice.creditsInvoiceId !== null;
-  const title = isCredit ? "Creditfactuur" : "Factuur";
-  const number = invoice.number ?? "Concept";
 
   return (
     <Document title={`${title} ${number}`} author={company.name} language="nl">
@@ -78,7 +88,7 @@ function InvoicePdf({ data, logo }: { data: InvoiceDocumentData; logo: Buffer | 
           </View>
           <View style={{ width: 220, alignItems: "flex-end" }}>
             <Text style={styles.title}>{title}</Text>
-            {!invoice.number && <Text style={styles.label}>Concept, nog niet geldig</Text>}
+            {subtitle ? <Text style={styles.label}>{subtitle}</Text> : null}
           </View>
         </View>
 
@@ -90,13 +100,7 @@ function InvoicePdf({ data, logo }: { data: InvoiceDocumentData; logo: Buffer | 
             {customer.vatNumber ? <Text style={[styles.muted, { marginTop: 4 }]}>Btw-nummer {customer.vatNumber}</Text> : null}
           </View>
           <View style={styles.meta}>
-            <MetaRow label="Factuurnummer" value={number} />
-            <MetaRow label="Factuurdatum" value={formatDate(invoice.invoiceDate, "long")} />
-            {invoice.deliveryDate ? <MetaRow label="Leverdatum" value={formatDate(invoice.deliveryDate, "long")} /> : null}
-            {!isCredit && <MetaRow label="Vervaldatum" value={formatDate(invoice.dueDate, "long")} />}
-            {creditedNumber ? <MetaRow label="Credit op factuur" value={creditedNumber} /> : null}
-            <MetaRow label="Klantnummer" value={customer.number} />
-            {invoice.reference ? <MetaRow label="Uw referentie" value={invoice.reference} /> : null}
+            {details.map(([label, value]) => <MetaRow key={label} label={label} value={value} />)}
           </View>
         </View>
 
@@ -135,17 +139,13 @@ function InvoicePdf({ data, logo }: { data: InvoiceDocumentData; logo: Buffer | 
             </View>
           ))}
           <View style={styles.grandTotal}>
-            <Text>{isCredit ? "Totaal credit" : "Te betalen"}</Text>
+            <Text>{totalLabel}</Text>
             <Text>{euro(totals.incl)}</Text>
           </View>
         </View>
 
-        {invoice.notes ? <Text style={styles.text}>{invoice.notes}</Text> : null}
-        {(isCredit || totals.incl > 0) && <Text style={styles.text}>
-          {isCredit
-            ? "Dit bedrag verrekenen we met de openstaande factuur of betalen we aan u terug."
-            : `Graag ${euro(totals.incl)} uiterlijk ${formatDate(invoice.dueDate, "long")} overmaken naar ${spacedIban(company.iban) || "(IBAN ontbreekt)"} ten name van ${company.accountHolder || company.name}, onder vermelding van ${number}.`}
-        </Text>}
+        {notes ? <Text style={styles.text}>{notes}</Text> : null}
+        {closing ? <Text style={styles.text}>{closing}</Text> : null}
 
         <View style={styles.footer} fixed>
           <View style={{ width: 170 }}>
@@ -167,14 +167,26 @@ function InvoicePdf({ data, logo }: { data: InvoiceDocumentData; logo: Buffer | 
   );
 }
 
-export async function renderInvoicePdf(data: InvoiceDocumentData) {
-  const { logoId } = data.parties.company;
-  // Zonder logobestand blijft de factuur bruikbaar: dan staat de bedrijfsnaam bovenaan.
+/** De vaste opmaak van offertes en facturen. */
+export async function renderDocumentPdf(content: DocumentContent) {
+  const { logoId } = content.parties.company;
+  // Zonder logobestand blijft het document bruikbaar: dan staat de bedrijfsnaam bovenaan.
   const logo = logoId
     ? await readImage("logo", logoId, "groot").catch((error) => {
         console.error("Logo lezen mislukt", error);
         return null;
       })
     : null;
-  return renderToBuffer(<InvoicePdf data={data} logo={logo} />);
+  return renderToBuffer(<DocumentPdf content={content} logo={logo} />);
+}
+
+export function pdfResponse(pdf: Buffer, name: string) {
+  return new Response(new Uint8Array(pdf), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${name.replace(/[^A-Za-z0-9_-]/g, "-")}.pdf"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
