@@ -17,7 +17,6 @@ Doel: administratie makkelijk, prettig en bijna leuk maken.
 - Factuurbedragen berekenen gaat altijd via `src/lib/invoice.ts`, de pdf staat in `src/lib/invoice-pdf.tsx`.
 - Prijzen berekenen gaat altijd via `src/lib/price.ts`. Afbeeldingen lezen en schrijven gaat via `src/lib/images.ts`.
 - Nummers uitgeven gaat altijd via `takeNextNumber()`, binnen de transactie van het opslaan.
-- De oude Vite-versie staat op `ui-rebuild` en wordt verwijderd zodra v7 een werkende versie is.
 
 De volgorde staat in `docs/04-build-order.md`. Hoe de template werkt staat in `README.md`.
 

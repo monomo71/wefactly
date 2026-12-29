@@ -9,7 +9,6 @@ lerna-debug.log*
 
 node_modules
 dist
-dist-ssr
 *.local
 
 # Editor directories and files
@@ -24,7 +23,6 @@ dist-ssr
 *.sw?
 
 # Vite dependency cache
-.vite
 
 # Next.js
 .next
