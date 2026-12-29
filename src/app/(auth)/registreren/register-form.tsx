@@ -32,7 +32,7 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
     }
     setErrors({});
     setPending(true);
-    const { error } = await authClient.signUp.email(parsed.data);
+    const { error } = await authClient.signUp.email({ ...parsed.data, callbackURL: redirectTo });
     if (error) {
       setPending(false);
       setErrors(

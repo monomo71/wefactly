@@ -50,6 +50,13 @@
       "when": 1798554638787,
       "tag": "0006_offertes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798556319208,
+      "tag": "0007_e_mail",
+      "breakpoints": true
     }
   ]
 }

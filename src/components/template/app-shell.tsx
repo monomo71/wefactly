@@ -27,7 +27,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { adminNavigation, findNavItem, footerNavigation, isActivePath, mainNavigation, type NavItem } from "@/lib/navigation";
+import { adminNavigation, findNavItem, footerNavigation, mainNavigation, type NavItem } from "@/lib/navigation";
 import { findSettingsItem } from "@/lib/settings-navigation";
 
 type AppShellProps = {
@@ -76,7 +76,7 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
       <nav aria-label={label}>
         <SidebarMenu>
           {items.map((item) => {
-            const active = isActivePath(pathname, item.href);
+            const active = item === findNavItem(pathname, items);
             return (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton

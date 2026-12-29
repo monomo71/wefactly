@@ -1,15 +1,35 @@
+import { after } from "next/server";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, organization } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendPasswordMail, sendVerificationMail } from "@/lib/mail/platform";
 
 export const auth = betterAuth({
   appName: "weFactly",
   database: drizzleAdapter(db, { provider: "pg", schema }),
-  emailAndPassword: { enabled: true, minPasswordLength: 10 },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 10,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: ({ user, url }) => sendPasswordMail(user, url),
+    // Wie de link uit de mail gebruikt, heeft ook bewezen dat het adres klopt.
+    onPasswordReset: async ({ user }) => {
+      await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
+    },
+  },
+  // Of bevestigen verplicht is, bepaalt requireSession.
+  emailVerification: {
+    sendOnSignUp: true,
+    expiresIn: 60 * 60 * 24,
+    sendVerificationEmail: ({ user, url }) => sendVerificationMail(user, url),
+  },
+  // Mailen gebeurt na het antwoord. Zo is aan de wachttijd niet te zien of een account bestaat.
+  advanced: { backgroundTasks: { handler: (task) => after(() => task) } },
   plugins: [
     // Een organisatie is een klant van weFactly. Alle bedrijfsdata hangt aan een organisatie.
     organization({

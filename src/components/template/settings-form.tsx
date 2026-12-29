@@ -14,11 +14,15 @@ type SettingsFormProps = {
   /** Medewerkers kunnen instellingen alleen bekijken. */
   canEdit: boolean;
   action: (values: Record<string, FormDataEntryValue>) => Promise<FormResult>;
+  /** Extra knoppen naast Opslaan. */
+  extraActions?: React.ReactNode;
+  /** Zet op false als er op deze pagina nog niets op te slaan is. */
+  canSave?: boolean;
   children: (errors: FieldErrors) => React.ReactNode;
 };
 
 /** Pagina met instellingen: velden, knop Opslaan rechtsboven en foutmeldingen. */
-export function SettingsForm({ title, description, canEdit, action, children }: SettingsFormProps) {
+export function SettingsForm({ title, description, canEdit, action, extraActions, canSave = true, children }: SettingsFormProps) {
   const formId = useId();
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
@@ -28,7 +32,14 @@ export function SettingsForm({ title, description, canEdit, action, children }: 
     <Page
       title={title}
       description={description}
-      actions={canEdit && <Button type="submit" form={formId} size="sm" disabled={pending}>{pending ? "Bezig..." : "Opslaan"}</Button>}
+      actions={
+        canEdit && (
+          <>
+            {extraActions}
+            {canSave && <Button type="submit" form={formId} size="sm" disabled={pending}>{pending ? "Bezig..." : "Opslaan"}</Button>}
+          </>
+        )
+      }
     >
       <form
         id={formId}

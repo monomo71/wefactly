@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { customer, invoice, invoiceLine } from "@/db/schema";
 import { getDocumentOptions, toLineValues } from "@/lib/document-data";
 import { today } from "@/lib/dates";
+import { getMailedOn } from "@/lib/mail/log";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Facturen" };
 
 export default async function InvoicesPage() {
   const { organization } = await requireOrganization();
-  const [invoices, draftLines, options, settings] = await Promise.all([
+  const [invoices, draftLines, options, settings, mailedOn] = await Promise.all([
     db
       .select({ invoice, customerName: customer.name })
       .from(invoice)
@@ -29,6 +30,7 @@ export default async function InvoicesPage() {
       .orderBy(asc(invoiceLine.position)),
     getDocumentOptions(organization.id),
     getSettings(organization),
+    getMailedOn(organization.id, "invoice"),
   ]);
   const linesByInvoice = Map.groupBy(draftLines, ({ line }) => line.invoiceId);
 
@@ -53,6 +55,7 @@ export default async function InvoicesPage() {
         totalIncl: Number(item.totalIncl),
         settledOn: item.settledOn,
         settledBy: item.settledBy,
+        mailedOn: mailedOn.get(item.id) ?? null,
         lines: (linesByInvoice.get(item.id) ?? []).map(({ line }) => toLineValues(line)),
       }))}
       options={options}

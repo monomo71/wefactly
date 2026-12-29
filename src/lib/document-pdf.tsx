@@ -180,11 +180,13 @@ export async function renderDocumentPdf(content: DocumentContent) {
   return renderToBuffer(<DocumentPdf content={content} logo={logo} />);
 }
 
+export const pdfFilename = (name: string) => `${name.replace(/[^A-Za-z0-9_-]/g, "-")}.pdf`;
+
 export function pdfResponse(pdf: Buffer, name: string) {
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${name.replace(/[^A-Za-z0-9_-]/g, "-")}.pdf"`,
+      "Content-Disposition": `inline; filename="${pdfFilename(name)}"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

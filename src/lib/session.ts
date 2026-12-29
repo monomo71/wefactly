@@ -8,13 +8,20 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { member, organization } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { isVerificationRequired } from "@/lib/mail/account";
 
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/inloggen");
+  if (await mustVerify(session.user)) redirect("/bevestigen");
   return session;
+}
+
+/** Een beheerder van weFactly kan altijd verder, ook als de mail verkeerd is ingesteld. */
+export async function mustVerify(user: { emailVerified: boolean; role?: string | null }) {
+  return !user.emailVerified && user.role !== "admin" && (await isVerificationRequired());
 }
 
 const getMemberships = cache((userId: string) =>

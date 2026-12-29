@@ -6,10 +6,11 @@ Open-source programma voor facturen en administratie, in het Nederlands. Je draa
 - **Producten** met prijs in- en exclusief btw, eenheden en afbeelding
 - **Offertes** met pdf, die je met één klik omzet naar een factuur
 - **Facturen** met doorlopende nummering, pdf met je logo, betalingen en creditfacturen
+- **E-mail** vanaf je eigen adres: eigen mailserver, Gmail of Microsoft 365
 - **Dashboard** met omzet, openstaande en verlopen facturen
 - Meerdere bedrijven en gebruikers, met rollen
 
-weFactly is nog in ontwikkeling. Versturen per e-mail en wachtwoord vergeten zitten er nog niet in. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
+weFactly is nog in ontwikkeling. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
 
 ## Installeren
 
@@ -38,6 +39,23 @@ Je hebt [Node.js](https://nodejs.org) 22 of nieuwer, [Docker](https://www.docker
 4. Open http://localhost:3200 en maak een account. Vul daarna bij Instellingen > Bedrijf je gegevens en logo in.
 
 Jezelf beheerder van de hele installatie maken: registreer eerst in de app en voer dan `npm run beheerder -- jouw@email.nl` uit. De beheeromgeving staat op `/beheer`.
+
+### E-mail instellen
+
+E-mail stel je op twee plekken in:
+
+| Waar | Waarvoor |
+| --- | --- |
+| `/beheer/e-mail` (beheerder van de installatie) | Mail van weFactly zelf: wachtwoord vergeten, e-mailadres bevestigen en uitnodigingen |
+| Instellingen > E-mail (elk bedrijf voor zich) | Offertes en facturen, vanaf het eigen adres van dat bedrijf |
+
+- **Eigen mailserver of provider:** vul de SMTP-gegevens in. IMAP is alleen voor ontvangen.
+- **Gmail of Google Workspace:** maak een app-wachtwoord. De stappen staan op de pagina.
+- **Microsoft 365 of Exchange Online:** de beheerder maakt één keer een app-registratie, zie `/beheer/microsoft`. Daarna verbindt elk bedrijf zijn postvak met één knop.
+
+Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_SECRET`: bewaar die apart van je back-up. Verander je hem, dan moet iedereen zijn mailwachtwoord opnieuw invullen.
+
+`BETTER_AUTH_URL` moet het adres zijn waarop gebruikers de app openen, want de links in de mails beginnen ermee. Bedrijven mogen geen mailserver in het interne netwerk van de server kiezen. Draai je weFactly alleen voor jezelf en is dat juist nodig, zet dan `MAIL_ALLOW_INTERNAL_HOSTS=true`.
 
 ### Bijwerken
 
@@ -90,6 +108,9 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Formuliervelden | `src/components/template/form.tsx` |
 | Tabs in een formulier | `src/components/template/form-tabs.tsx` |
 | Instellingenpagina met Opslaan | `src/components/template/settings-form.tsx` |
+| Uitleg in stappen | `src/components/template/help-steps.tsx` |
+| Instellingen voor e-mail | `src/components/template/mail-settings.tsx` |
+| Teksten van de mails van weFactly zelf | `src/lib/mail/platform.ts` |
 | Submenu van Instellingen | `src/lib/settings-navigation.ts` |
 | Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |
 

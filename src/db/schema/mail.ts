@@ -1,0 +1,81 @@
+import { sql } from "drizzle-orm";
+import { boolean, check, foreignKey, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+
+import { organization, user } from "./auth";
+import { invoice } from "./invoices";
+import { quote } from "./quotes";
+
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull();
+
+/** Waarmee mail wordt verstuurd. Zonder organisatie is het de mail van weFactly zelf, zoals wachtwoord vergeten. */
+export const mailAccount = pgTable(
+  "mail_account",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: text("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["google", "microsoft", "other"] }).notNull(),
+    fromName: text("from_name").notNull(),
+    fromEmail: text("from_email").notNull(),
+    host: text("host").default("").notNull(),
+    port: integer("port").default(465).notNull(),
+    security: text("security", { enum: ["tls", "starttls", "none"] }).default("tls").notNull(),
+    username: text("username").default("").notNull(),
+    /** Versleuteld wachtwoord, of bij Microsoft het versleutelde token. Gaat nooit naar de browser. */
+    secret: text("secret").default("").notNull(),
+    copyToSelf: boolean("copy_to_self").default(false).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique("mail_account_org_key").on(table.organizationId).nullsNotDistinct()],
+);
+
+/** Instellingen van heel weFactly. Er is altijd hoogstens één rij. */
+export const platformSettings = pgTable(
+  "platform_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** Nieuwe gebruikers bevestigen eerst hun e-mailadres. Geldt alleen als er mail is ingesteld. */
+    requireVerification: boolean("require_verification").default(true).notNull(),
+    microsoftClientId: text("microsoft_client_id").default("").notNull(),
+    microsoftSecret: text("microsoft_secret").default("").notNull(),
+    microsoftTenant: text("microsoft_tenant").default("common").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [check("platform_settings_single_check", sql`${table.id} = 1`)],
+);
+
+/** Verstuurde mails van een organisatie. */
+export const mailMessage = pgTable(
+  "mail_message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["quote", "invoice", "invitation"] }).notNull(),
+    quoteId: uuid("quote_id"),
+    invoiceId: uuid("invoice_id"),
+    recipients: text("recipients").notNull(),
+    subject: text("subject").notNull(),
+    sentBy: text("sent_by").references(() => user.id, { onDelete: "set null" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("mail_message_org_idx").on(table.organizationId, table.kind, table.sentAt),
+    index("mail_message_quote_idx").on(table.quoteId),
+    index("mail_message_invoice_idx").on(table.invoiceId),
+    foreignKey({
+      name: "mail_message_quote_fk",
+      columns: [table.organizationId, table.quoteId],
+      foreignColumns: [quote.organizationId, quote.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "mail_message_invoice_fk",
+      columns: [table.organizationId, table.invoiceId],
+      foreignColumns: [invoice.organizationId, invoice.id],
+    }).onDelete("cascade"),
+  ],
+);

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileTextIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -18,6 +18,7 @@ import type { DocumentOptions } from "@/lib/document-lines";
 import type { FormResult } from "@/lib/form-result";
 import { formatEuro } from "@/lib/price";
 
+import { MailedOn, useSendPanel } from "../_mail/send-panel";
 import { createInvoiceFromQuote, deleteQuote, setQuoteStatus } from "./actions";
 import { getQuoteStatus, type Quote, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
 import { QuotePanel } from "./quote-panel";
@@ -35,6 +36,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
   const [deleting, setDeleting] = useState<Quote | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [pending, startTransition] = useTransition();
+  const mail = useSendPanel("quote");
 
   const statusOf = (quote: Quote) => getQuoteStatus(quote, today);
   const withStatus = (status: QuoteStatus) => quotes.filter((quote) => statusOf(quote) === status);
@@ -66,7 +68,12 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
     {
       id: "status",
       header: "Status",
-      cell: (quote) => <Badge variant={badgeVariant(statusOf(quote))}>{quoteStatuses[statusOf(quote)]}</Badge>,
+      cell: (quote) => (
+        <span className="flex flex-col items-start gap-1">
+          <Badge variant={badgeVariant(statusOf(quote))}>{quoteStatuses[statusOf(quote)]}</Badge>
+          <MailedOn date={quote.mailedOn} />
+        </span>
+      ),
       sortValue: (quote) => quoteStatuses[statusOf(quote)],
     },
     { id: "totalExcl", header: "Excl. btw", align: "right", cell: (quote) => formatEuro(quote.totalExcl), sortValue: (quote) => quote.totalExcl },
@@ -106,6 +113,12 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
         }
         rowActions={[
           { label: "Pdf openen", icon: FileTextIcon, onClick: (quote) => window.open(`/api/offertes/${quote.id}/pdf`, "_blank", "noopener") },
+          {
+            label: "Versturen per e-mail",
+            icon: MailIcon,
+            isVisible: (quote) => !quote.hasInvoice && quote.status !== "declined",
+            onClick: (quote) => mail.open(quote.id),
+          },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
           { label: "Markeer als verstuurd", icon: SendIcon, isVisible: isDraft, onClick: moveTo("sent", "Offerte gemarkeerd als verstuurd") },
           {
@@ -150,6 +163,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
         defaults={defaults}
         today={today}
       />
+      {mail.panel}
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

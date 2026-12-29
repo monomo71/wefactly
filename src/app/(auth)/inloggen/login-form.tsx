@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { TextField } from "@/components/template/form";
@@ -43,6 +44,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       <TextField name="password" label="Wachtwoord" type="password" autoComplete="current-password" required />
       {error && <FieldError>{error}</FieldError>}
       <Button type="submit" disabled={pending}>{pending ? "Bezig..." : "Inloggen"}</Button>
+      <Link href="/wachtwoord-vergeten" className="self-start text-sm underline underline-offset-4">Wachtwoord vergeten?</Link>
     </form>
   );
 }

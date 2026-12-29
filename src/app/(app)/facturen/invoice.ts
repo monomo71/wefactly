@@ -33,6 +33,8 @@ export type Invoice = {
   totalIncl: number;
   settledOn: string | null;
   settledBy: "payment" | "credit" | null;
+  /** Datum van de laatste mail aan de klant. */
+  mailedOn: string | null;
   /** Alleen gevuld bij een concept. */
   lines: LineValues[];
 };

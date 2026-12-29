@@ -53,6 +53,8 @@ export type Quote = {
   notes: string;
   totalExcl: number;
   totalIncl: number;
+  /** Datum van de laatste mail aan de klant. */
+  mailedOn: string | null;
   /** Alleen gevuld bij een concept. */
   lines: LineValues[];
 };

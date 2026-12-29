@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { LinkIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { LinkIcon, MailIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import { canManageOrganization, organizationRoles, roleLabel } from "@/lib/roles";
 
-import { cancelInvitation, changeRole, inviteUser, removeUser } from "./actions";
+import { cancelInvitation, changeRole, inviteUser, mailInvitation, removeUser } from "./actions";
 
 type Member = { id: string; userId: string; name: string; email: string; role: string };
 type Invitation = { id: string; email: string; role: string; expiresAt: string };
@@ -41,9 +41,9 @@ async function copyLink(invitationId: string) {
   }
 }
 
-type UsersViewProps = { members: Member[]; invitations: Invitation[]; currentUserId: string; currentRole: string };
+type UsersViewProps = { members: Member[]; invitations: Invitation[]; currentUserId: string; currentRole: string; canMail: boolean };
 
-export function UsersView({ members, invitations, currentUserId, currentRole }: UsersViewProps) {
+export function UsersView({ members, invitations, currentUserId, currentRole, canMail }: UsersViewProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [error, setError] = useState<string>();
@@ -78,12 +78,25 @@ export function UsersView({ members, invitations, currentUserId, currentRole }: 
         const result = await inviteUser({ email: String(data.get("email")), role });
         if (!result.ok) return setError(result.message);
         const id = result.invitationId;
-        toast.success("Uitnodiging gemaakt. Stuur de link zelf door.", {
-          duration: 15000,
-          action: id ? { label: "Kopieer link", onClick: () => copyLink(id) } : undefined,
-        });
+        if (result.mailed) toast.success("Uitnodiging gemaild");
+        else {
+          toast.success("Uitnodiging gemaakt. Stuur de link zelf door.", {
+            description: result.mailError && `Mailen lukte niet: ${result.mailError}`,
+            duration: 15000,
+            action: id ? { label: "Kopieer link", onClick: () => copyLink(id) } : undefined,
+          });
+        }
       }
       setPanelOpen(false);
+    });
+  }
+
+  function resend(row: Invitation) {
+    if (pending) return;
+    startTransition(async () => {
+      const result = await mailInvitation(row.id);
+      if (result.ok) toast.success(`Uitnodiging gemaild naar ${row.email}`);
+      else toast.error(result.message, { duration: 15_000 });
     });
   }
 
@@ -143,6 +156,7 @@ export function UsersView({ members, invitations, currentUserId, currentRole }: 
           searchPlaceholder="Zoek uitnodigingen"
           filters={<h2 className="type-label">Openstaande uitnodigingen</h2>}
           rowActions={[
+            { label: "Opnieuw mailen", icon: MailIcon, onClick: resend, isVisible: () => canMail },
             { label: "Link kopiëren", icon: LinkIcon, onClick: (row) => copyLink(row.id) },
             {
               label: "Intrekken",
@@ -158,7 +172,7 @@ export function UsersView({ members, invitations, currentUserId, currentRole }: 
         open={panelOpen}
         onOpenChange={setPanelOpen}
         title={editing ? editing.name : "Gebruiker uitnodigen"}
-        description={editing ? editing.email : "Je krijgt een link om door te sturen"}
+        description={editing ? editing.email : canMail ? "De uitnodiging wordt gemaild" : "Je krijgt een link om door te sturen"}
         submitLabel={editing ? "Opslaan" : "Uitnodigen"}
         pending={pending}
         error={error}

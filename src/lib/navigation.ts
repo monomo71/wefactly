@@ -2,7 +2,9 @@ import {
   Building2Icon,
   FileTextIcon,
   LayoutDashboardIcon,
+  MailIcon,
   PackageIcon,
+  PlugIcon,
   ReceiptIcon,
   SettingsIcon,
   UsersIcon,
@@ -25,12 +27,16 @@ export const footerNavigation: NavItem[] = [
 ];
 
 /** Het menu van de beheeromgeving, alleen voor de beheerder van weFactly. */
-export const adminNavigation: NavItem[] = [{ title: "Organisaties", href: "/beheer", icon: Building2Icon }];
+export const adminNavigation: NavItem[] = [
+  { title: "Organisaties", href: "/beheer", icon: Building2Icon },
+  { title: "E-mail", href: "/beheer/e-mail", icon: MailIcon },
+  { title: "Microsoft", href: "/beheer/microsoft", icon: PlugIcon },
+];
 
-export function isActivePath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-export function findNavItem(pathname: string) {
-  return [...mainNavigation, ...footerNavigation, ...adminNavigation].find((item) => isActivePath(pathname, item.href));
+/** Het menu-onderdeel dat het best bij het adres past. */
+export function findNavItem(pathname: string, items = [...mainNavigation, ...footerNavigation, ...adminNavigation]) {
+  return items
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .toSorted((a, b) => b.href.length - a.href.length)
+    .at(0);
 }

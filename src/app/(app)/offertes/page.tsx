@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { customer, invoice, quote, quoteLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import { getDocumentOptions, toLineValues } from "@/lib/document-data";
+import { getMailedOn } from "@/lib/mail/log";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Offertes" };
 
 export default async function QuotesPage() {
   const { organization } = await requireOrganization();
-  const [quotes, draftLines, invoices, options, settings] = await Promise.all([
+  const [quotes, draftLines, invoices, options, settings, mailedOn] = await Promise.all([
     db
       .select({ quote, customerName: customer.name })
       .from(quote)
@@ -33,6 +34,7 @@ export default async function QuotesPage() {
       .where(and(eq(invoice.organizationId, organization.id), isNotNull(invoice.quoteId), or(isNull(invoice.settledBy), ne(invoice.settledBy, "credit")))),
     getDocumentOptions(organization.id),
     getSettings(organization),
+    getMailedOn(organization.id, "quote"),
   ]);
   const linesByQuote = Map.groupBy(draftLines, ({ line }) => line.quoteId);
   const invoiced = new Set(invoices.map((item) => item.quoteId));
@@ -54,6 +56,7 @@ export default async function QuotesPage() {
         notes: item.notes,
         totalExcl: Number(item.totalExcl),
         totalIncl: Number(item.totalIncl),
+        mailedOn: mailedOn.get(item.id) ?? null,
         lines: (linesByQuote.get(item.id) ?? []).map(({ line }) => toLineValues(line)),
       }))}
       options={options}

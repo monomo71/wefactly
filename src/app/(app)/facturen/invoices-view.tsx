@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckIcon, FileMinusIcon, FileTextIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { CheckIcon, FileMinusIcon, FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -18,6 +18,7 @@ import type { FormResult } from "@/lib/form-result";
 import { getInvoiceStatus, invoiceStatuses, type InvoiceStatus } from "@/lib/invoice";
 import { formatEuro } from "@/lib/price";
 
+import { MailedOn, useSendPanel } from "../_mail/send-panel";
 import { createCreditInvoice, deleteInvoice, finalizeInvoice, setInvoicePaid } from "./actions";
 import type { Invoice } from "./invoice";
 import { InvoicePanel } from "./invoice-panel";
@@ -42,6 +43,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
   const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; invoice: Invoice | null }>({ open: false, kind: "delete", invoice: null });
   const [statusFilter, setStatusFilter] = useState("");
   const [, startTransition] = useTransition();
+  const mail = useSendPanel("invoice");
 
   const statusOf = (invoice: Invoice) => getInvoiceStatus(invoice, today);
   const numberOf = (invoice: Invoice) => invoice.number ?? "Concept";
@@ -72,7 +74,12 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
     {
       id: "status",
       header: "Status",
-      cell: (invoice) => <Badge variant={badgeVariant(statusOf(invoice))}>{invoiceStatuses[statusOf(invoice)]}</Badge>,
+      cell: (invoice) => (
+        <span className="flex flex-col items-start gap-1">
+          <Badge variant={badgeVariant(statusOf(invoice))}>{invoiceStatuses[statusOf(invoice)]}</Badge>
+          <MailedOn date={invoice.mailedOn} />
+        </span>
+      ),
       sortValue: (invoice) => invoiceStatuses[statusOf(invoice)],
     },
     { id: "totalExcl", header: "Excl. btw", align: "right", cell: (invoice) => formatEuro(invoice.totalExcl), sortValue: (invoice) => invoice.totalExcl },
@@ -121,7 +128,10 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
     startTransition(async () => {
       const result = await confirmation.run(current.id);
       setConfirm((state) => ({ ...state, open: false }));
-      if (result.ok) toast.success(confirmation.done);
+      if (result.ok) {
+        const canSend = confirm.kind === "finalize";
+        toast.success(confirmation.done, canSend ? { duration: 10_000, action: { label: "Versturen", onClick: () => mail.open(current.id) } } : undefined);
+      }
       else toast.error(result.message, { duration: 10_000 });
     });
   }
@@ -160,6 +170,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
         }
         rowActions={[
           { label: "Pdf openen", icon: FileTextIcon, onClick: (invoice) => window.open(`/api/facturen/${invoice.id}/pdf`, "_blank", "noopener") },
+          { label: "Versturen per e-mail", icon: MailIcon, isVisible: (invoice) => !isDraft(invoice), onClick: (invoice) => mail.open(invoice.id) },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
           { label: "Definitief maken", icon: StampIcon, isVisible: isDraft, onClick: ask("finalize") },
           { label: "Verwijderen", icon: Trash2Icon, isVisible: isDraft, onClick: ask("delete") },
@@ -201,6 +212,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
         invoice={payment.invoice}
         today={today}
       />
+      {mail.panel}
       <ConfirmDialog
         open={confirm.open}
         onOpenChange={(open) => setConfirm((state) => ({ ...state, open }))}

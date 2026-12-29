@@ -3,6 +3,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user as userTable } from "@/db/schema";
+import { getMailAccount } from "@/lib/mail/account";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
 
@@ -14,7 +15,7 @@ export default async function UsersPage() {
   const { user, organization } = await requireOrganization();
   const canManage = canManageOrganization(organization.role);
 
-  const [members, invitations] = await Promise.all([
+  const [members, invitations, platformMail] = await Promise.all([
     db
       .select({ id: member.id, userId: member.userId, name: userTable.name, email: userTable.email, role: member.role })
       .from(member)
@@ -35,6 +36,7 @@ export default async function UsersPage() {
           )
           .orderBy(asc(invitation.createdAt))
       : [],
+    getMailAccount(null),
   ]);
 
   return (
@@ -47,6 +49,7 @@ export default async function UsersPage() {
       }))}
       currentUserId={user.id}
       currentRole={organization.role}
+      canMail={platformMail !== null}
     />
   );
 }
