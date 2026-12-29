@@ -23,7 +23,8 @@ Het adres staat in de terminal, meestal http://localhost:3000.
 | Overzichten | `src/components/template/data-table.tsx` |
 | Paneel voor toevoegen en bewerken | `src/components/template/form-panel.tsx` |
 | Formuliervelden | `src/components/template/form.tsx` |
-| Instellingen met tabs | `src/components/template/settings-tabs.tsx` |
+| Submenu van Instellingen | `src/lib/settings-navigation.ts` |
+| Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |
 
 Pagina's gebruiken deze bouwstenen en krijgen geen eigen opmaak. `src/app/(app)/klanten` is het voorbeeld voor een nieuw onderdeel.
 

@@ -1,0 +1,48 @@
+import {
+  BuildingIcon,
+  HashIcon,
+  LayersIcon,
+  PercentIcon,
+  RulerIcon,
+  ShieldIcon,
+  TagsIcon,
+  type LucideIcon,
+} from "lucide-react";
+
+export type SettingsItem = { title: string; description: string; href: string; icon: LucideIcon };
+export type SettingsGroup = { title: string; items: SettingsItem[] };
+
+/** Het submenu van Instellingen. Een nieuwe instelling voeg je hier toe, met een eigen map in app/(app)/instellingen. */
+export const settingsNavigation: SettingsGroup[] = [
+  {
+    title: "Algemeen",
+    items: [
+      { title: "Bedrijf", description: "Gegevens op je offertes en facturen", href: "/instellingen/bedrijf", icon: BuildingIcon },
+      { title: "Nummering", description: "Nummerreeksen per onderdeel", href: "/instellingen/nummering", icon: HashIcon },
+      { title: "Btw en betaling", description: "Standaardwaarden voor facturen", href: "/instellingen/btw", icon: PercentIcon },
+    ],
+  },
+  {
+    title: "Klanten",
+    items: [
+      { title: "Klantgroepen", description: "Groepen om klanten in te delen", href: "/instellingen/klantgroepen", icon: TagsIcon },
+    ],
+  },
+  {
+    title: "Producten",
+    items: [
+      { title: "Productgroepen", description: "Groepen om producten in te delen", href: "/instellingen/productgroepen", icon: LayersIcon },
+      { title: "Eenheden", description: "Zoals stuk, uur en meter", href: "/instellingen/eenheden", icon: RulerIcon },
+    ],
+  },
+  {
+    title: "Organisatie",
+    items: [
+      { title: "Gebruikers", description: "Toegang en rechten", href: "/instellingen/gebruikers", icon: ShieldIcon },
+    ],
+  },
+];
+
+export function findSettingsItem(pathname: string) {
+  return settingsNavigation.flatMap((group) => group.items).find((item) => item.href === pathname);
+}

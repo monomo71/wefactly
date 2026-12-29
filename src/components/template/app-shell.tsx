@@ -27,6 +27,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { findNavItem, footerNavigation, isActivePath, mainNavigation, type NavItem } from "@/lib/navigation";
+import { findSettingsItem } from "@/lib/settings-navigation";
 
 /** Vaste omlijsting van elke pagina: menu links, bovenbalk met kruimelpad. */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -89,7 +90,9 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
 }
 
 function TopBar() {
-  const current = findNavItem(usePathname());
+  const pathname = usePathname();
+  const current = findNavItem(pathname);
+  const setting = findSettingsItem(pathname);
 
   return (
     <header className="page-gutter sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background">
@@ -103,7 +106,19 @@ function TopBar() {
             <>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{current.title}</BreadcrumbPage>
+                {setting ? (
+                  <BreadcrumbLink render={<Link href={current.href} />}>{current.title}</BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage>{current.title}</BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+            </>
+          )}
+          {setting && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{setting.title}</BreadcrumbPage>
               </BreadcrumbItem>
             </>
           )}

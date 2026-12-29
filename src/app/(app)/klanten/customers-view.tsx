@@ -30,6 +30,7 @@ const columns: Column<Customer>[] = [
   },
   { id: "contact", header: "Contactpersoon", cell: (customer) => customer.contact || "-", sortValue: (customer) => customer.contact },
   { id: "email", header: "E-mail", cell: (customer) => customer.email || "-", sortValue: (customer) => customer.email },
+  { id: "phone", header: "Telefoon", cell: (customer) => customer.phone || "-", sortValue: (customer) => customer.phone },
   { id: "city", header: "Plaats", cell: (customer) => customer.city || "-", sortValue: (customer) => customer.city },
 ];
 
@@ -97,7 +98,7 @@ export function CustomersView({ initialCustomers }: { initialCustomers: Customer
         columns={columns}
         getRowId={(customer) => customer.id}
         getRowLabel={(customer) => customer.name}
-        getSearchText={(customer) => [customer.number, customer.name, customer.contact, customer.email, customer.city].join(" ")}
+        getSearchText={(customer) => [customer.number, customer.name, customer.contact, customer.email, customer.phone, customer.city].join(" ")}
         searchPlaceholder="Zoek klanten"
         filters={<p className="text-xs text-muted-foreground">Voorbeeldgegevens, na verversen beginnen ze opnieuw.</p>}
         rowActions={[
