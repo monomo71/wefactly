@@ -73,6 +73,7 @@ export type InvoiceParties = {
 export const invoiceStatuses = {
   draft: "Concept",
   open: "Open",
+  sent: "Verzonden",
   overdue: "Verlopen",
   paid: "Betaald",
   credited: "Gecrediteerd",
@@ -80,11 +81,12 @@ export const invoiceStatuses = {
 } as const;
 export type InvoiceStatus = keyof typeof invoiceStatuses;
 
-type StatusFields = { status: "draft" | "final"; settledBy: "payment" | "credit" | null; dueDate: string; creditsInvoiceId: string | null };
+type StatusFields = { status: "draft" | "final"; settledBy: "payment" | "credit" | null; dueDate: string; creditsInvoiceId: string | null; mailedOn: string | null };
 
 export function getInvoiceStatus(invoice: StatusFields, today: string): InvoiceStatus {
   if (invoice.status === "draft") return "draft";
   if (invoice.settledBy === "payment") return "paid";
   if (invoice.settledBy === "credit") return invoice.creditsInvoiceId ? "offset" : "credited";
-  return !invoice.creditsInvoiceId && invoice.dueDate < today ? "overdue" : "open";
+  if (!invoice.creditsInvoiceId && invoice.dueDate < today) return "overdue";
+  return invoice.mailedOn ? "sent" : "open";
 }

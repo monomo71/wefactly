@@ -1,6 +1,8 @@
 import type { z } from "zod";
 
 export type FieldErrors = Record<string, string>;
+/** Na opslaan van een offerte of factuur is ook bekend welke het is. */
+export type SaveResult = { ok: true; id: string } | Extract<FormResult, { ok: false }>;
 export type FormResult = { ok: true } | { ok: false; message?: string; errors?: FieldErrors };
 
 /** Eerste fout per veld. Velden in een lijst krijgen een pad, bijvoorbeeld "contacts.0.name". */

@@ -134,7 +134,7 @@ export function DataTable<Row>({
                     return (
                       <TableHead
                         key={column.id}
-                        className={cn("type-label px-4", column.align === "right" && "text-right")}
+                        className={cn("type-label px-3 first:pl-4", column.align === "right" && "text-right")}
                         aria-sort={active ? (sort.descending ? "descending" : "ascending") : undefined}
                       >
                         {column.sortValue ? (
@@ -152,19 +152,20 @@ export function DataTable<Row>({
                       </TableHead>
                     );
                   })}
-                  {rowActions.length > 0 && <TableHead className="type-label px-4 text-right">Acties</TableHead>}
+                  {rowActions.length > 0 && <TableHead className="type-label pr-4 pl-0 text-right">Acties</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {visible.map((row) => (
                   <TableRow key={getRowId(row)} className="group/row">
                     {columns.map((column) => (
-                      <TableCell key={column.id} className={cn("px-4", column.align === "right" && "text-right tabular-nums")}>
+                      <TableCell key={column.id} className={cn("px-3 first:pl-4", column.align === "right" && "text-right tabular-nums")}>
                         {column.cell(row)}
                       </TableCell>
                     ))}
                     {rowActions.length > 0 && (
-                      <TableCell className="px-4 py-1.5">
+                      // Schuift bij de aangewezen rij in beeld als de tabel breder is dan het scherm.
+                      <TableCell className="right-0 py-1.5 pr-2 pl-0 transition-colors group-focus-within/row:bg-background group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] pointer-fine:group-focus-within/row:sticky pointer-fine:group-hover/row:sticky">
                         <div className="flex justify-end opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100">
                           {rowActions.filter((action) => action.isVisible?.(row) ?? true).map((action) => (
                             <Tooltip key={action.label}>

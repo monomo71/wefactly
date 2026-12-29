@@ -32,7 +32,7 @@ export type MailDraft = {
   attachment: string;
   earlier: { id: string; recipients: string; sentOn: string }[];
 };
-export type MailDraftResult = { ok: true; draft: MailDraft } | { ok: false; message: string; needsSetup?: boolean };
+export type MailDraftResult = { ok: true; draft: MailDraft } | { ok: false; message: string };
 /** `rejected` zijn adressen die de mailserver weigerde terwijl de rest wel is verstuurd. */
 export type SendResult = { ok: true; rejected: string[] } | { ok: false; message?: string; errors?: FieldErrors };
 
@@ -49,7 +49,7 @@ async function loadDocument(organization: Organization, kind: DocumentKind, id: 
     const data = await getQuoteDocument(organization, id);
     if (!data) return { ok: false as const, message: "Deze offerte bestaat niet meer." };
     const { quote, parties } = data;
-    if (quote.status === "declined") return { ok: false as const, message: "Deze offerte is afgewezen. Zet hem eerst terug naar verstuurd." };
+    if (quote.status === "declined") return { ok: false as const, message: "Deze offerte is afgewezen. Zet hem eerst terug naar verzonden." };
     return {
       ok: true as const,
       number: quote.number,
@@ -88,7 +88,7 @@ export async function getMailDraft(kind: DocumentKind, id: string): Promise<Mail
   const { organization } = await requireOrganization();
   if (!target.safeParse({ kind, id }).success) return { ok: false, message: "Dit document bestaat niet meer." };
   const account = await getMailAccount(organization.id);
-  if (!account) return { ok: false, needsSetup: true, message: "Stel eerst in waarmee je e-mail verstuurt." };
+  if (!account) return { ok: false, message: "Stel eerst in waarmee je e-mail verstuurt." };
   const document = await loadDocument(organization, kind, id);
   if (!document.ok) return document;
 

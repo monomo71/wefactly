@@ -9,20 +9,20 @@ import { customer, invoice, invoiceLine, quote, quoteLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
-import type { FormResult } from "@/lib/form-result";
+import type { FormResult, SaveResult } from "@/lib/form-result";
 import { requireOrganization } from "@/lib/session";
 import { getSettings, takeNextNumber } from "@/lib/settings";
 
 import { quoteSchema, type QuoteState, quoteTransitions, type QuoteValues } from "./quote";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
-const gone: FormResult = { ok: false, message: "Deze offerte bestaat niet meer." };
+const gone: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze offerte bestaat niet meer." };
 const ofQuote = (id: string, organizationId: string) => and(eq(quote.id, id), eq(quote.organizationId, organizationId));
 /** Een gecrediteerde factuur telt niet mee: de offerte kan dan opnieuw worden gefactureerd. */
 const activeInvoice = (quoteId: string, organizationId: string) =>
   and(eq(invoice.quoteId, quoteId), eq(invoice.organizationId, organizationId), or(isNull(invoice.settledBy), ne(invoice.settledBy, "credit")));
 
-export async function saveQuote(id: string | null, values: QuoteValues): Promise<FormResult> {
+export async function saveQuote(id: string | null, values: QuoteValues): Promise<SaveResult> {
   const { organization } = await requireOrganization();
   const organizationId = organization.id;
   if (id !== null && !isId(id)) return gone;
@@ -33,7 +33,7 @@ export async function saveQuote(id: string | null, values: QuoteValues): Promise
   if (!prepared.ok) return prepared;
 
   const row = { ...fields, ...totalColumns(parsed.totals) };
-  const result = await db.transaction(async (tx): Promise<FormResult> => {
+  const result = await db.transaction(async (tx): Promise<SaveResult> => {
     let quoteId = id;
     if (quoteId) {
       const [existing] = await tx.select({ status: quote.status }).from(quote).where(ofQuote(quoteId, organizationId)).for("update");
@@ -54,7 +54,7 @@ export async function saveQuote(id: string | null, values: QuoteValues): Promise
     }
     const savedId = quoteId;
     await tx.insert(quoteLine).values(prepared.rows.map((line) => ({ ...line, quoteId: savedId })));
-    return { ok: true };
+    return { ok: true, id: savedId };
   });
   revalidatePath("/offertes");
   return result;

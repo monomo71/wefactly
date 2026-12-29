@@ -16,13 +16,15 @@ import type { Invoice } from "./invoice";
 type InvoicePanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Na "Opslaan en versturen". Het concept is dan opgeslagen. */
+  onSend: (id: string) => void;
   invoice: Invoice | null;
   options: DocumentOptions;
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
 };
 
-export function InvoicePanel({ open, onOpenChange, invoice, options, defaults, today }: InvoicePanelProps) {
+export function InvoicePanel({ open, onOpenChange, onSend, invoice, options, defaults, today }: InvoicePanelProps) {
   const [customerId, setCustomerId] = useState(invoice?.customerId ?? "");
   const [paymentTermDays, setPaymentTermDays] = useState(String(invoice?.paymentTermDays ?? defaults.paymentTermDays));
   const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(invoice?.lines ?? []));
@@ -44,7 +46,7 @@ export function InvoicePanel({ open, onOpenChange, invoice, options, defaults, t
     if (customer) setPaymentTermDays(String(customer.paymentTermDays ?? defaults.paymentTermDays));
   }
 
-  function save(data: FormData) {
+  function save(data: FormData, thenSend: boolean) {
     startTransition(async () => {
       const text = (name: string) => String(data.get(name) ?? "");
       const next = await saveInvoice(invoice?.id ?? null, {
@@ -63,6 +65,7 @@ export function InvoicePanel({ open, onOpenChange, invoice, options, defaults, t
       }
       toast.success("Concept opgeslagen");
       onOpenChange(false);
+      if (thenSend) onSend(next.id);
     });
   }
 
@@ -73,6 +76,7 @@ export function InvoicePanel({ open, onOpenChange, invoice, options, defaults, t
       title={invoice ? `${noun} bewerken` : "Nieuwe factuur"}
       description="Concept: het nummer volgt bij definitief maken"
       submitLabel="Concept opslaan"
+      extraSubmitLabel="Opslaan en versturen"
       pending={pending}
       error={result.ok ? undefined : result.message}
       onSubmit={save}

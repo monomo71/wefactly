@@ -18,23 +18,31 @@ export function MailedOn({ date }: { date: string | null }) {
 }
 
 /** Paneel om een offerte of factuur te mailen. Zet `panel` op de pagina en roep `open` aan. */
-export function useSendPanel(kind: DocumentKind) {
+export function useSendPanel(kind: DocumentKind, canMail: boolean) {
   const router = useRouter();
   const [state, setState] = useState<{ open: boolean; key: number; id: string; draft: MailDraft | null }>({ open: false, key: 0, id: "", draft: null });
   const [loading, startLoading] = useTransition();
 
+  /** Geeft een melding en false als e-mail nog niet is ingesteld. */
+  function checkSetup() {
+    if (!canMail) {
+      toast.error("Stel eerst in waarmee je e-mail verstuurt.", {
+        duration: 10_000,
+        action: { label: "Instellen", onClick: () => router.push("/instellingen/e-mail") },
+      });
+    }
+    return canMail;
+  }
+
   function open(id: string) {
-    if (loading) return;
+    if (loading || !checkSetup()) return;
     startLoading(async () => {
       const result = await getMailDraft(kind, id);
       if (result.ok) {
         setState((current) => ({ open: true, key: current.key + 1, id, draft: result.draft }));
         return;
       }
-      toast.error(result.message, {
-        duration: 10_000,
-        action: result.needsSetup ? { label: "Instellen", onClick: () => router.push("/instellingen/e-mail") } : undefined,
-      });
+      toast.error(result.message, { duration: 10_000 });
     });
   }
 
@@ -48,7 +56,7 @@ export function useSendPanel(kind: DocumentKind) {
       onOpenChange={(isOpen) => setState((current) => ({ ...current, open: isOpen }))}
     />
   );
-  return { open, panel };
+  return { open, checkSetup, panel };
 }
 
 type SendPanelProps = { kind: DocumentKind; id: string; draft: MailDraft; open: boolean; onOpenChange: (open: boolean) => void };

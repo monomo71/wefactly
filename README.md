@@ -97,7 +97,7 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 
 | Wat wil je aanpassen? | Waar? |
 | --- | --- |
-| Kleuren, hoeken, titels, labels en marges | `src/app/globals.css` |
+| Kleuren, statuskleuren, hoeken, titels, labels en marges | `src/app/globals.css` |
 | Lettertypes | `src/app/layout.tsx` |
 | Menu-onderdelen | `src/lib/navigation.ts` |
 | Menu en bovenbalk | `src/components/template/app-shell.tsx` |

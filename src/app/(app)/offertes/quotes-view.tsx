@@ -10,8 +10,8 @@ import { DataTable, type Column } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
 import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
+import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { StatTiles } from "@/components/template/stat-tiles";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import type { DocumentOptions } from "@/lib/document-lines";
@@ -23,12 +23,12 @@ import { createInvoiceFromQuote, deleteQuote, setQuoteStatus } from "./actions";
 import { getQuoteStatus, type Quote, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
 import { QuotePanel } from "./quote-panel";
 
-type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string };
+type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean };
 
-const badgeVariant = (status: QuoteStatus) => (status === "expired" ? "destructive" : status === "sent" || status === "accepted" ? "default" : "secondary");
+const tones: Record<QuoteStatus, Tone> = { draft: "neutral", sent: "blue", expired: "red", accepted: "green", declined: "amber", invoiced: "purple" };
 const sum = (quotes: Quote[]) => quotes.reduce((total, quote) => total + Math.round(quote.totalIncl * 100), 0) / 100;
 
-export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps) {
+export function QuotesView({ quotes, options, defaults, today, canMail }: QuotesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; quote: Quote | null }>({ open: false, key: 0, quote: null });
@@ -36,7 +36,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
   const [deleting, setDeleting] = useState<Quote | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [pending, startTransition] = useTransition();
-  const mail = useSendPanel("quote");
+  const mail = useSendPanel("quote", canMail);
 
   const statusOf = (quote: Quote) => getQuoteStatus(quote, today);
   const withStatus = (status: QuoteStatus) => quotes.filter((quote) => statusOf(quote) === status);
@@ -70,7 +70,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
       header: "Status",
       cell: (quote) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge variant={badgeVariant(statusOf(quote))}>{quoteStatuses[statusOf(quote)]}</Badge>
+          <StatusPill tone={tones[statusOf(quote)]}>{quoteStatuses[statusOf(quote)]}</StatusPill>
           <MailedOn date={quote.mailedOn} />
         </span>
       ),
@@ -120,7 +120,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
             onClick: (quote) => mail.open(quote.id),
           },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
-          { label: "Markeer als verstuurd", icon: SendIcon, isVisible: isDraft, onClick: moveTo("sent", "Offerte gemarkeerd als verstuurd") },
+          { label: "Markeer als verzonden", icon: SendIcon, isVisible: isDraft, onClick: moveTo("sent", "Offerte gemarkeerd als verzonden") },
           {
             label: "Verwijderen",
             icon: Trash2Icon,
@@ -140,7 +140,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
           { label: "Afgewezen", icon: ThumbsDownIcon, isVisible: canBecome("declined"), onClick: moveTo("declined", "Offerte is afgewezen") },
           { label: "Terug naar concept", icon: Undo2Icon, isVisible: canBecome("draft"), onClick: moveTo("draft", "Offerte is weer een concept") },
           {
-            label: "Terug naar verstuurd",
+            label: "Terug naar verzonden",
             icon: Undo2Icon,
             isVisible: (quote) => !isDraft(quote) && canBecome("sent")(quote),
             onClick: moveTo("sent", "Offerte wacht weer op antwoord"),
@@ -158,6 +158,7 @@ export function QuotesView({ quotes, options, defaults, today }: QuotesViewProps
         key={panel.key}
         open={panel.open}
         onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}
+        onSend={mail.open}
         quote={panel.quote}
         options={options}
         defaults={defaults}

@@ -16,20 +16,22 @@ import type { Quote } from "./quote";
 type QuotePanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Na "Opslaan en versturen". Het concept is dan opgeslagen. */
+  onSend: (id: string) => void;
   quote: Quote | null;
   options: DocumentOptions;
   defaults: { vatRate: number; validUntil: string };
   today: string;
 };
 
-export function QuotePanel({ open, onOpenChange, quote, options, defaults, today }: QuotePanelProps) {
+export function QuotePanel({ open, onOpenChange, onSend, quote, options, defaults, today }: QuotePanelProps) {
   const [customerId, setCustomerId] = useState(quote?.customerId ?? "");
   const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(quote?.lines ?? []));
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
   const errors = result.ok ? {} : (result.errors ?? {});
 
-  function save(data: FormData) {
+  function save(data: FormData, thenSend: boolean) {
     startTransition(async () => {
       const text = (name: string) => String(data.get(name) ?? "");
       const next = await saveQuote(quote?.id ?? null, {
@@ -47,6 +49,7 @@ export function QuotePanel({ open, onOpenChange, quote, options, defaults, today
       }
       toast.success(quote ? "Offerte bijgewerkt" : "Offerte opgeslagen als concept");
       onOpenChange(false);
+      if (thenSend) onSend(next.id);
     });
   }
 
@@ -57,6 +60,7 @@ export function QuotePanel({ open, onOpenChange, quote, options, defaults, today
       title={quote ? "Offerte bewerken" : "Nieuwe offerte"}
       description={quote ? quote.number : "Het offertenummer volgt bij het opslaan"}
       submitLabel="Concept opslaan"
+      extraSubmitLabel="Opslaan en versturen"
       pending={pending}
       error={result.ok ? undefined : result.message}
       onSubmit={save}

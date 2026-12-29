@@ -16,7 +16,10 @@ type FormPanelProps = {
   pending?: boolean;
   /** Algemene fout, die niet bij één veld hoort. */
   error?: string;
-  onSubmit: (data: FormData) => void;
+  /** Tweede knop die ook opslaat, bijvoorbeeld "Opslaan en versturen". Enter gebruikt altijd de gewone knop. */
+  extraSubmitLabel?: string;
+  /** `isExtra` is true als de tweede knop is gebruikt. */
+  onSubmit: (data: FormData, isExtra: boolean) => void;
   children: React.ReactNode;
 };
 
@@ -27,6 +30,7 @@ export function FormPanel({
   title,
   description,
   submitLabel = "Opslaan",
+  extraSubmitLabel,
   pending = false,
   error,
   onSubmit,
@@ -43,7 +47,8 @@ export function FormPanel({
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
-            onSubmit(new FormData(event.currentTarget));
+            const { submitter } = event.nativeEvent as SubmitEvent;
+            onSubmit(new FormData(event.currentTarget), submitter?.dataset.extra === "true");
           }}
         >
           <div className="flex items-start justify-between gap-4 border-b px-6 py-6 lg:px-10">
@@ -59,9 +64,10 @@ export function FormPanel({
             {error && <FieldError className="mb-8 border border-destructive p-4">{error}</FieldError>}
             {children}
           </div>
-          <div className="flex justify-end gap-3 border-t bg-muted px-6 py-4 lg:px-10">
+          <div className="flex flex-wrap justify-end gap-3 border-t bg-muted px-6 py-4 lg:px-10">
             <SheetClose render={<Button variant="outline" size="sm" />}>Annuleren</SheetClose>
-            <Button type="submit" size="sm" disabled={pending}>{pending ? "Bezig..." : submitLabel}</Button>
+            <Button type="submit" size="sm" variant={extraSubmitLabel ? "outline" : "default"} disabled={pending}>{pending ? "Bezig..." : submitLabel}</Button>
+            {extraSubmitLabel && <Button type="submit" size="sm" data-extra="true" disabled={pending}>{extraSubmitLabel}</Button>}
           </div>
         </form>
       </SheetContent>

@@ -33,6 +33,19 @@
     --chart-4: oklch(0.367 0.016 35.7);
     --chart-5: oklch(0.268 0.011 36.5);
     --radius: 0rem;
+    /* Zachte kleuren voor statussen. */
+    --tone-neutral: #efedec;
+    --tone-neutral-foreground: #5c5753;
+    --tone-blue: #e4eefa;
+    --tone-blue-foreground: #2b5a8c;
+    --tone-green: #e3f3e8;
+    --tone-green-foreground: #2a6a42;
+    --tone-amber: #fbf0d9;
+    --tone-amber-foreground: #7d5710;
+    --tone-red: #fbe7e5;
+    --tone-red-foreground: #a3342b;
+    --tone-purple: #eee8f8;
+    --tone-purple-foreground: #62479a;
     --sidebar: #f3f1f1;
     --sidebar-foreground: #111111;
     --sidebar-primary: #111111;
@@ -44,6 +57,19 @@
 }
 
 .dark {
+    /* Zachte kleuren voor statussen. */
+    --tone-neutral: #2c2a29;
+    --tone-neutral-foreground: #bdb8b4;
+    --tone-blue: #1c2a3a;
+    --tone-blue-foreground: #a3c6ec;
+    --tone-green: #1b2e22;
+    --tone-green-foreground: #9dd3b0;
+    --tone-amber: #332916;
+    --tone-amber-foreground: #e6c37f;
+    --tone-red: #3a2120;
+    --tone-red-foreground: #f0aaa3;
+    --tone-purple: #2a2338;
+    --tone-purple-foreground: #c8b5ee;
     --tab: #222222;
     --tab-active: #3d3b3a;
     --background: #111111;
@@ -80,6 +106,18 @@
 }
 
 @theme inline {
+    --color-tone-neutral: var(--tone-neutral);
+    --color-tone-neutral-foreground: var(--tone-neutral-foreground);
+    --color-tone-blue: var(--tone-blue);
+    --color-tone-blue-foreground: var(--tone-blue-foreground);
+    --color-tone-green: var(--tone-green);
+    --color-tone-green-foreground: var(--tone-green-foreground);
+    --color-tone-amber: var(--tone-amber);
+    --color-tone-amber-foreground: var(--tone-amber-foreground);
+    --color-tone-red: var(--tone-red);
+    --color-tone-red-foreground: var(--tone-red-foreground);
+    --color-tone-purple: var(--tone-purple);
+    --color-tone-purple-foreground: var(--tone-purple-foreground);
     --color-tab: var(--tab);
     --color-tab-active: var(--tab-active);
     --font-sans: var(--font-sans);

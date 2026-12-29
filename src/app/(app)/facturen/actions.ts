@@ -9,7 +9,7 @@ import { invoice, invoiceLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
-import type { FormResult } from "@/lib/form-result";
+import type { FormResult, SaveResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
@@ -17,11 +17,11 @@ import { takeNextNumber } from "@/lib/settings";
 import { invoiceSchema, type InvoiceValues } from "./invoice";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
-const gone: FormResult = { ok: false, message: "Deze factuur bestaat niet meer." };
-const locked: FormResult = { ok: false, message: "Deze factuur is al definitief en kan niet meer wijzigen." };
+const gone: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze factuur bestaat niet meer." };
+const locked: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze factuur is al definitief en kan niet meer wijzigen." };
 const ofInvoice = (id: string, organizationId: string) => and(eq(invoice.id, id), eq(invoice.organizationId, organizationId));
 
-export async function saveInvoice(id: string | null, values: InvoiceValues): Promise<FormResult> {
+export async function saveInvoice(id: string | null, values: InvoiceValues): Promise<SaveResult> {
   const { organization } = await requireOrganization();
   const organizationId = organization.id;
   if (id !== null && !isId(id)) return gone;
@@ -33,7 +33,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
   if (!prepared.ok) return prepared;
 
   const row = { ...fields, ...totalColumns(parsed.totals), dueDate: addDays(fields.invoiceDate, fields.paymentTermDays) };
-  const result = await db.transaction(async (tx): Promise<FormResult> => {
+  const result = await db.transaction(async (tx): Promise<SaveResult> => {
     let invoiceId = id;
     if (invoiceId) {
       const where = ofInvoice(invoiceId, organizationId);
@@ -49,7 +49,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
     }
     const savedId = invoiceId;
     await tx.insert(invoiceLine).values(prepared.rows.map((line) => ({ ...line, invoiceId: savedId })));
-    return { ok: true };
+    return { ok: true, id: savedId };
   });
   revalidatePath("/facturen");
   return result;

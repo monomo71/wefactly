@@ -9,8 +9,8 @@ import { DataTable, type Column } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
 import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
+import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { StatTiles } from "@/components/template/stat-tiles";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import type { DocumentOptions } from "@/lib/document-lines";
@@ -29,28 +29,41 @@ type InvoicesViewProps = {
   options: DocumentOptions;
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
+  canMail: boolean;
 };
 
-type Confirmation = "finalize" | "credit" | "undoPayment" | "delete";
+type Confirmation = "finalize" | "send" | "credit" | "undoPayment" | "delete";
 
-const badgeVariant = (status: InvoiceStatus) => (status === "overdue" ? "destructive" : status === "open" ? "default" : "secondary");
+const tones: Record<InvoiceStatus, Tone> = {
+  draft: "neutral",
+  open: "amber",
+  sent: "blue",
+  overdue: "red",
+  paid: "green",
+  credited: "purple",
+  offset: "purple",
+};
 const sum = (invoices: Invoice[]) => invoices.reduce((total, invoice) => total + Math.round(invoice.totalIncl * 100), 0) / 100;
 
-export function InvoicesView({ invoices, options, defaults, today }: InvoicesViewProps) {
+export function InvoicesView({ invoices, options, defaults, today, canMail }: InvoicesViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
   const [payment, setPayment] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
-  const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; invoice: Invoice | null }>({ open: false, kind: "delete", invoice: null });
+  const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; id: string; invoice?: Invoice }>({ open: false, kind: "delete", id: "" });
   const [statusFilter, setStatusFilter] = useState("");
   const [, startTransition] = useTransition();
-  const mail = useSendPanel("invoice");
+  const mail = useSendPanel("invoice", canMail);
 
   const statusOf = (invoice: Invoice) => getInvoiceStatus(invoice, today);
   const numberOf = (invoice: Invoice) => invoice.number ?? "Concept";
   const unsettled = invoices.filter((invoice) => invoice.status === "final" && !invoice.settledOn);
   const visible = statusFilter ? invoices.filter((invoice) => statusOf(invoice) === statusFilter) : invoices;
   const openPanel = (invoice: Invoice | null) => setPanel((current) => ({ open: true, key: current.key + 1, invoice }));
-  const ask = (kind: Confirmation) => (invoice: Invoice) => setConfirm({ open: true, kind, invoice });
+  const ask = (kind: Confirmation) => (invoice: Invoice) => setConfirm({ open: true, kind, id: invoice.id, invoice });
+  /** Een concept wordt eerst definitief, want alleen dan heeft de factuur een nummer. */
+  const askSend = (id: string, invoice?: Invoice) => {
+    if (mail.checkSetup()) setConfirm({ open: true, kind: "send", id, invoice });
+  };
 
   const columns: Column<Invoice>[] = [
     { id: "number", header: "Nummer", cell: (invoice) => <span className="font-medium tabular-nums">{numberOf(invoice)}</span>, sortValue: numberOf },
@@ -76,7 +89,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
       header: "Status",
       cell: (invoice) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge variant={badgeVariant(statusOf(invoice))}>{invoiceStatuses[statusOf(invoice)]}</Badge>
+          <StatusPill tone={tones[statusOf(invoice)]}>{invoiceStatuses[statusOf(invoice)]}</StatusPill>
           <MailedOn date={invoice.mailedOn} />
         </span>
       ),
@@ -86,12 +99,21 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
     { id: "totalIncl", header: "Incl. btw", align: "right", cell: (invoice) => formatEuro(invoice.totalIncl), sortValue: (invoice) => invoice.totalIncl },
   ];
 
-  const current = confirm.invoice;
+  // Een net opgeslagen concept staat alleen in de lijst.
+  const current = confirm.invoice ?? invoices.find((invoice) => invoice.id === confirm.id);
   const confirmations: Record<Confirmation, { title: string; description: string; label: string; done: string; destructive: boolean; run: (id: string) => Promise<FormResult> }> = {
     finalize: {
       title: "Factuur definitief maken?",
       description: `${current?.customerName ?? ""}, ${formatEuro(current?.totalIncl ?? 0)}, factuurdatum ${current ? formatDate(current.invoiceDate) : ""}. De factuur krijgt een nummer en kan daarna niet meer worden gewijzigd of verwijderd.`,
       label: "Definitief maken",
+      done: "Factuur is definitief",
+      destructive: false,
+      run: finalizeInvoice,
+    },
+    send: {
+      title: "Factuur definitief maken en versturen?",
+      description: `${current?.customerName ?? ""}, ${formatEuro(current?.totalIncl ?? 0)}, factuurdatum ${current ? formatDate(current.invoiceDate) : ""}. De factuur krijgt een nummer en kan daarna niet meer worden gewijzigd. Daarna zie je de e-mail en kun je die nog aanpassen.`,
+      label: "Definitief maken en doorgaan",
       done: "Factuur is definitief",
       destructive: false,
       run: finalizeInvoice,
@@ -124,13 +146,14 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
   const confirmation = confirmations[confirm.kind];
 
   function runConfirmed() {
-    if (!current) return;
+    if (!confirm.id) return;
     startTransition(async () => {
-      const result = await confirmation.run(current.id);
+      const result = await confirmation.run(confirm.id);
       setConfirm((state) => ({ ...state, open: false }));
       if (result.ok) {
         const canSend = confirm.kind === "finalize";
-        toast.success(confirmation.done, canSend ? { duration: 10_000, action: { label: "Versturen", onClick: () => mail.open(current.id) } } : undefined);
+        toast.success(confirmation.done, canSend ? { duration: 10_000, action: { label: "Versturen", onClick: () => mail.open(confirm.id) } } : undefined);
+        if (confirm.kind === "send") mail.open(confirm.id);
       }
       else toast.error(result.message, { duration: 10_000 });
     });
@@ -170,7 +193,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
         }
         rowActions={[
           { label: "Pdf openen", icon: FileTextIcon, onClick: (invoice) => window.open(`/api/facturen/${invoice.id}/pdf`, "_blank", "noopener") },
-          { label: "Versturen per e-mail", icon: MailIcon, isVisible: (invoice) => !isDraft(invoice), onClick: (invoice) => mail.open(invoice.id) },
+          { label: "Versturen per e-mail", icon: MailIcon, onClick: (invoice) => (isDraft(invoice) ? askSend(invoice.id, invoice) : mail.open(invoice.id)) },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
           { label: "Definitief maken", icon: StampIcon, isVisible: isDraft, onClick: ask("finalize") },
           { label: "Verwijderen", icon: Trash2Icon, isVisible: isDraft, onClick: ask("delete") },
@@ -200,6 +223,7 @@ export function InvoicesView({ invoices, options, defaults, today }: InvoicesVie
         key={`factuur-${panel.key}`}
         open={panel.open}
         onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}
+        onSend={askSend}
         invoice={panel.invoice}
         options={options}
         defaults={defaults}

@@ -19,7 +19,7 @@ export type QuoteValues = z.input<typeof quoteSchema>;
 export type QuoteState = "draft" | "sent" | "accepted" | "declined";
 export const quoteStatuses = {
   draft: "Concept",
-  sent: "Verstuurd",
+  sent: "Verzonden",
   expired: "Verlopen",
   accepted: "Geaccepteerd",
   declined: "Afgewezen",
