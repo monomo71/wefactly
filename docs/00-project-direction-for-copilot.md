@@ -7,16 +7,14 @@ WeFactly is Maartens droomproject: een modern facturatie- en administratiesystee
 
 Doel: administratie makkelijk, prettig en bijna leuk maken.
 
-## Huidige status
-- De app is al behoorlijk ver gebouwd.
-- Alles werkt momenteel met mock/mockup data.
-- De app voelt snel; snelheid en rust moeten behouden blijven.
-- Nog belangrijk te bouwen/uitwerken:
-  - Facturen
-  - Offertes
-  - Dashboard
-  - Administratie-menu
-- Maarten bouwt voorlopig door in Visual Studio Code op zijn Mac totdat er een product staat.
+## Huidige status (v7)
+- Op 29-12-2026 is bewust besloten opnieuw te beginnen op branch `v7`.
+- Techniek: Next.js, shadcn/ui (stijl Sera, Base UI) en Tailwind.
+- Gepland: PostgreSQL met Drizzle, Better Auth en Docker Compose.
+- Stap 1, de template, staat er. Klanten werkt met voorbeeldgegevens; Instellingen is een opmaakvoorbeeld.
+- De oude Vite-versie staat op `ui-rebuild` en wordt verwijderd zodra v7 een werkende versie is.
+
+De volgorde staat in `docs/04-build-order.md`. Hoe de template werkt staat in `README.md`.
 
 ## Belangrijke technische wijziging
 Appwrite is voorlopig geparkeerd.
@@ -70,7 +68,7 @@ Belangrijk:
 - alles hoekig: `rounded-none`;
 - geen zachte shadows;
 - geen overbodige badges;
-- Geist font;
+- Geist voor tekst, Playfair Display voor titels;
 - microcopy klein, uppercase, bold, ruime tracking;
 - 60% SlideOver voor create/edit/detail;
 - vaste sidebar;
@@ -80,9 +78,9 @@ Belangrijk:
 Zie: `docs/06_design/09-strict-ui-blueprint.md`.
 
 ## Bouwregels
-- Niet opnieuw beginnen zonder expliciete beslissing.
+- Niet nog een keer opnieuw beginnen.
 - Eerst bestaande opbouw respecteren en verbeteren.
-- Mock data is toegestaan totdat Core flows af zijn.
+- Elk onderdeel wordt meteen met de echte database gebouwd (vanaf stap 2).
 - Geen Appwrite-code toevoegen.
 - Geen marketplacefeature in Core proppen.
 - Bij twijfel: documenteer als NIET-Core module.

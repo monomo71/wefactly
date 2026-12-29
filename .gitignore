@@ -25,3 +25,13 @@ dist-ssr
 
 # Vite dependency cache
 .vite
+
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment
+.env*
+!.env.example

@@ -88,16 +88,7 @@ export interface InvoiceRepository {
 ```
 
 ## 5. Ontwikkelvolgorde voor data
-WeFactly is nu nog snel en mock-data based. Dat is goed voor UI/UX en flow-validatie.
-
-Volgorde:
-
-1. **Mock repositories behouden** zolang de core flows nog niet af zijn.
-2. Facturen, Offertes, Dashboard en Administratie-menu eerst functioneel maken in mock mode.
-3. Domeinmodellen stabiliseren.
-4. PostgreSQL schema + migraties toevoegen.
-5. Repositories stapsgewijs omzetten van mock naar echte database.
-6. Pas daarna SaaS billing, marketplace en self-hosted licenties technisch aansluiten.
+Sinds v7 wordt elk onderdeel direct op PostgreSQL gebouwd. Mock repositories worden niet meer gebruikt. Zie `docs/04-build-order.md`.
 
 ## 6. Verplaatsbaarheidseisen
 WeFactly moet makkelijk te verhuizen zijn.

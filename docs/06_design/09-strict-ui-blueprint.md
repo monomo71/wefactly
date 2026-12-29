@@ -5,6 +5,8 @@ Dit document is de "Single Source of Truth" (SSOT) voor alle vormgeving, compone
 
 Elke AI (Copilot / LLM) MOET deze ruleset als absolute en onbreekbare wet beschouwen bij het schrijven van frontend code.
 
+> **v7:** kleuren, hoeken en typografie staan in `src/app/globals.css`, de opmaak in `src/components/template`. Waar de losse klassen hieronder daarvan afwijken, geldt de template. Titels gebruiken Playfair Display.
+
 ---
 
 ## 1. KERNPRINCIPES (De "Sera / Neo-Brutalist" Stijl)

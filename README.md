@@ -1,73 +1,30 @@
-# React + TypeScript + Vite
+# weFactly
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Facturatie en administratie. De richting en bouwvolgorde staan in [docs](docs/00-project-direction-for-copilot.md).
 
-Currently, two official plugins are available:
+## Starten
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Het adres staat in de terminal, meestal http://localhost:3000.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## De template
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Wat wil je aanpassen? | Waar? |
+| --- | --- |
+| Kleuren, hoeken, titels, labels en marges | `src/app/globals.css` |
+| Lettertypes | `src/app/layout.tsx` |
+| Menu-onderdelen | `src/lib/navigation.ts` |
+| Menu en bovenbalk | `src/components/template/app-shell.tsx` |
+| Titel en knoppen van een pagina | `src/components/template/page.tsx` |
+| Overzichten | `src/components/template/data-table.tsx` |
+| Paneel voor toevoegen en bewerken | `src/components/template/form-panel.tsx` |
+| Formuliervelden | `src/components/template/form.tsx` |
+| Instellingen met tabs | `src/components/template/settings-tabs.tsx` |
+
+Pagina's gebruiken deze bouwstenen en krijgen geen eigen opmaak. `src/app/(app)/klanten` is het voorbeeld voor een nieuw onderdeel.
+
+Componenten in `src/components/ui` komen van shadcn. Een nieuwe voeg je toe met `npx shadcn@latest add <naam>`.
