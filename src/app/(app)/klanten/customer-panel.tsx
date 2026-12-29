@@ -80,7 +80,7 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
             content: (
               <>
                 <FormSection title="Klant">
-                  <TextField name="name" label="Naam" required defaultValue={customer?.name} error={errors.name} />
+                  <TextField name="name" label="Bedrijfsnaam" required description="Particulier? Vul dan de naam van de persoon in." defaultValue={customer?.name} error={errors.name} />
                   <SelectField
                     name="groupId"
                     label="Klantgroep"

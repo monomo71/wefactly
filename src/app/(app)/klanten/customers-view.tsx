@@ -30,7 +30,7 @@ const columns: Column<Customer>[] = [
     cell: (customer) => <span className="text-muted-foreground tabular-nums">{customer.number}</span>,
     sortValue: (customer) => customer.number,
   },
-  { id: "name", header: "Naam", cell: (customer) => <span className="font-medium">{customer.name}</span>, sortValue: (customer) => customer.name },
+  { id: "name", header: "Bedrijfsnaam", cell: (customer) => <span className="font-medium">{customer.name}</span>, sortValue: (customer) => customer.name },
   {
     id: "contact",
     header: "Contactpersoon",
