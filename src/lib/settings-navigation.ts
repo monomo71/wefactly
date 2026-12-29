@@ -19,7 +19,7 @@ export const settingsNavigation: SettingsGroup[] = [
     items: [
       { title: "Bedrijf", description: "Gegevens op je offertes en facturen", href: "/instellingen/bedrijf", icon: BuildingIcon },
       { title: "Nummering", description: "Nummerreeksen per onderdeel", href: "/instellingen/nummering", icon: HashIcon },
-      { title: "Btw en betaling", description: "Standaardwaarden voor facturen", href: "/instellingen/btw", icon: PercentIcon },
+      { title: "Btw en betaling", description: "Standaardwaarden voor offertes en facturen", href: "/instellingen/btw", icon: PercentIcon },
     ],
   },
   {

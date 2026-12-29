@@ -8,6 +8,13 @@
       "when": 1798549364548,
       "tag": "0000_fundament",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798550092762,
+      "tag": "0001_instellingen_en_klanten",
+      "breakpoints": true
     }
   ]
 }

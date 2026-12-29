@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
 
-import { FormSection, TextField } from "@/components/template/form";
-import { Page } from "@/components/template/page";
+import { currentYear } from "@/lib/numbering";
+import { canManageOrganization } from "@/lib/roles";
+import { requireOrganization } from "@/lib/session";
+import { getSequences } from "@/lib/settings";
 
-import { SaveButton } from "../save-button";
+import { NumberingForm } from "./numbering-form";
 
 export const metadata: Metadata = { title: "Nummering" };
 
-export default function NumberingSettingsPage() {
+export default async function NumberingSettingsPage() {
+  const { organization } = await requireOrganization();
   return (
-    <Page title="Nummering" description="Nummerreeksen per onderdeel" actions={<SaveButton />}>
-      <div className="max-w-4xl">
-        <FormSection title="Voorvoegsels">
-          <TextField name="customerPrefix" label="Klanten" defaultValue="KLT-" />
-          <TextField name="productPrefix" label="Producten" defaultValue="PRD-" />
-          <TextField name="quotePrefix" label="Offertes" defaultValue="OFF-" />
-          <TextField name="invoicePrefix" label="Facturen" defaultValue="FAC-" />
-        </FormSection>
-      </div>
-    </Page>
+    <NumberingForm
+      sequences={await getSequences(organization.id)}
+      year={currentYear()}
+      canEdit={canManageOrganization(organization.role)}
+    />
   );
 }

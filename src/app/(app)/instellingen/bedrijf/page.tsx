@@ -1,31 +1,14 @@
 import type { Metadata } from "next";
 
-import { FormSection, TextField } from "@/components/template/form";
-import { Page } from "@/components/template/page";
+import { canManageOrganization } from "@/lib/roles";
+import { requireOrganization } from "@/lib/session";
+import { getSettings } from "@/lib/settings";
 
-import { SaveButton } from "../save-button";
+import { CompanyForm } from "./company-form";
 
 export const metadata: Metadata = { title: "Bedrijf" };
 
-export default function CompanySettingsPage() {
-  return (
-    <Page title="Bedrijf" description="Gegevens op je offertes en facturen" actions={<SaveButton />}>
-      <div className="max-w-4xl">
-        <FormSection title="Bedrijfsgegevens">
-          <TextField name="companyName" label="Bedrijfsnaam" wide />
-          <TextField name="cocNumber" label="KVK-nummer" />
-          <TextField name="vatNumber" label="Btw-nummer" />
-        </FormSection>
-        <FormSection title="Adres">
-          <TextField name="street" label="Straat en huisnummer" wide />
-          <TextField name="zipCode" label="Postcode" />
-          <TextField name="city" label="Plaats" />
-        </FormSection>
-        <FormSection title="Bankrekening">
-          <TextField name="iban" label="IBAN" />
-          <TextField name="accountHolder" label="Tenaamstelling" />
-        </FormSection>
-      </div>
-    </Page>
-  );
+export default async function CompanySettingsPage() {
+  const { organization } = await requireOrganization();
+  return <CompanyForm settings={await getSettings(organization)} canEdit={canManageOrganization(organization.role)} />;
 }

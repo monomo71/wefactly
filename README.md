@@ -46,6 +46,8 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Paneel voor toevoegen en bewerken | `src/components/template/form-panel.tsx` |
 | Inloggen en registreren | `src/components/template/auth-card.tsx` |
 | Formuliervelden | `src/components/template/form.tsx` |
+| Tabs in een formulier | `src/components/template/form-tabs.tsx` |
+| Instellingenpagina met Opslaan | `src/components/template/settings-form.tsx` |
 | Submenu van Instellingen | `src/lib/settings-navigation.ts` |
 | Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |
 

@@ -3,7 +3,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user as userTable } from "@/db/schema";
-import { canManageUsers } from "@/lib/roles";
+import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
 
 import { UsersView } from "./users-view";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Gebruikers" };
 
 export default async function UsersPage() {
   const { user, organization } = await requireOrganization();
-  const canManage = canManageUsers(organization.role);
+  const canManage = canManageOrganization(organization.role);
 
   const [members, invitations] = await Promise.all([
     db

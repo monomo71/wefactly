@@ -12,7 +12,8 @@ Doel: administratie makkelijk, prettig en bijna leuk maken.
 - Techniek: Next.js, shadcn/ui (stijl Sera, Base UI) en Tailwind.
 - PostgreSQL met Drizzle, Better Auth en Docker Compose.
 - Elke pagina en actie met bedrijfsdata begint met `requireOrganization()` en filtert op `organization.id`.
-- Stap 1 (template) en stap 2 (login, organisaties, beheer) staan er. Klanten werkt met voorbeeldgegevens; Instellingen is een opmaakvoorbeeld.
+- Stap 1 (template), 2 (login, organisaties, beheer) en 3 (instellingen en klanten) staan er.
+- Nummers uitgeven gaat altijd via `takeNextNumber()`, binnen de transactie van het opslaan.
 - De oude Vite-versie staat op `ui-rebuild` en wordt verwijderd zodra v7 een werkende versie is.
 
 De volgorde staat in `docs/04-build-order.md`. Hoe de template werkt staat in `README.md`.

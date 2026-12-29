@@ -1,23 +1,53 @@
 import { z } from "zod";
 
-export const customerGroups = [
-  { value: "zakelijk", label: "Zakelijk" },
-  { value: "particulier", label: "Particulier" },
-];
+import {
+  checkDutchFields,
+  countryCode,
+  days,
+  normalizeZipCode,
+  optionalEmail,
+  optionalIban,
+  optionalText,
+  optionalVatNumber,
+  optionalWebsite,
+} from "@/lib/validation";
 
-const optionalText = z.string().trim();
-
-export const customerSchema = z.object({
-  name: z.string().trim().min(2, "Vul een naam van minimaal 2 tekens in."),
-  group: z.enum(["zakelijk", "particulier"], "Kies een klantgroep."),
-  contact: optionalText,
-  email: z.union([z.literal(""), z.email("Vul een geldig e-mailadres in.")]),
+const contactSchema = z.object({
+  /** Leeg bij een nieuwe contactpersoon. */
+  id: z.uuid().nullable(),
+  name: z.string().trim().min(2, "Vul een naam in.").max(200, "Gebruik maximaal 200 tekens."),
+  jobTitle: optionalText,
+  email: optionalEmail,
   phone: optionalText,
-  street: optionalText,
-  zipCode: optionalText,
-  city: optionalText,
-  notes: optionalText,
+  isPrimary: z.boolean(),
 });
 
-export type CustomerInput = z.infer<typeof customerSchema>;
-export type Customer = CustomerInput & { id: string; number: string };
+export const customerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Vul een naam van minimaal 2 tekens in.").max(200, "Gebruik maximaal 200 tekens."),
+    groupId: z.union([z.literal("").transform(() => null), z.uuid("Kies een klantgroep.")]),
+    email: optionalEmail,
+    phone: optionalText,
+    website: optionalWebsite,
+    street: optionalText,
+    zipCode: optionalText,
+    city: optionalText,
+    country: countryCode,
+    cocNumber: optionalText,
+    vatNumber: optionalVatNumber,
+    iban: optionalIban,
+    paymentTermDays: z.union([z.literal("").transform(() => null), days(365)]),
+    notes: z.string().trim().max(5000, "Gebruik maximaal 5000 tekens."),
+    contacts: z
+      .array(contactSchema)
+      .max(50, "Voeg maximaal 50 contactpersonen toe.")
+      .refine((contacts) => contacts.length === 0 || contacts.filter((contact) => contact.isPrimary).length === 1, "Kies één hoofdcontact."),
+  })
+  .superRefine(checkDutchFields)
+  .transform(normalizeZipCode);
+
+export type CustomerContact = z.output<typeof contactSchema>;
+export type CustomerGroup = { id: string; name: string };
+export type Customer = z.output<typeof customerSchema> & { id: string; number: string };
+/** Ruwe invoer uit het formulier. De server controleert die met customerSchema. */
+export type CustomerFormValues = Record<string, FormDataEntryValue | CustomerContact[]> & { contacts: CustomerContact[] };

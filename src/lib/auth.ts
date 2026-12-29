@@ -12,7 +12,17 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, minPasswordLength: 10 },
   plugins: [
     // Een organisatie is een klant van weFactly. Alle bedrijfsdata hangt aan een organisatie.
-    organization({ organizationLimit: 5 }),
+    organization({
+      organizationLimit: 5,
+      organizationHooks: {
+        afterCreateOrganization: async ({ organization: created }) => {
+          await db
+            .insert(schema.customerGroup)
+            .values(["Zakelijk", "Particulier"].map((name) => ({ organizationId: created.id, name })))
+            .onConflictDoNothing();
+        },
+      },
+    }),
     // Rol "admin" op een gebruiker is de beheerder van heel weFactly, niet van een organisatie.
     admin(),
     // Moet als laatste staan.

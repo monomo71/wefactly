@@ -1,19 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { DataTable, type Column } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
-import { FormSection, SelectField, TextareaField, TextField } from "@/components/template/form";
-import { FormPanel } from "@/components/template/form-panel";
 import { Page } from "@/components/template/page";
 import { StatTiles } from "@/components/template/stat-tiles";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { customerGroups, customerSchema, type Customer, type CustomerInput } from "./customer";
+import { deleteCustomer } from "./actions";
+import type { Customer, CustomerGroup } from "./customer";
+import { CustomerPanel } from "./customer-panel";
+
+const primaryContact = (customer: Customer) => customer.contacts.find((contact) => contact.isPrimary);
+const emailOf = (customer: Customer) => customer.email || primaryContact(customer)?.email || "";
+const phoneOf = (customer: Customer) => customer.phone || primaryContact(customer)?.phone || "";
 
 const columns: Column<Customer>[] = [
   {
@@ -22,57 +27,44 @@ const columns: Column<Customer>[] = [
     cell: (customer) => <span className="text-muted-foreground tabular-nums">{customer.number}</span>,
     sortValue: (customer) => customer.number,
   },
+  { id: "name", header: "Naam", cell: (customer) => <span className="font-medium">{customer.name}</span>, sortValue: (customer) => customer.name },
   {
-    id: "name",
-    header: "Naam",
-    cell: (customer) => <span className="font-medium">{customer.name}</span>,
-    sortValue: (customer) => customer.name,
+    id: "contact",
+    header: "Contactpersoon",
+    cell: (customer) => primaryContact(customer)?.name ?? "-",
+    sortValue: (customer) => primaryContact(customer)?.name ?? "",
   },
-  { id: "contact", header: "Contactpersoon", cell: (customer) => customer.contact || "-", sortValue: (customer) => customer.contact },
-  { id: "email", header: "E-mail", cell: (customer) => customer.email || "-", sortValue: (customer) => customer.email },
-  { id: "phone", header: "Telefoon", cell: (customer) => customer.phone || "-", sortValue: (customer) => customer.phone },
+  { id: "email", header: "E-mail", cell: (customer) => emailOf(customer) || "-", sortValue: emailOf },
+  { id: "phone", header: "Telefoon", cell: (customer) => phoneOf(customer) || "-", sortValue: phoneOf },
   { id: "city", header: "Plaats", cell: (customer) => customer.city || "-", sortValue: (customer) => customer.city },
 ];
 
-type Errors = Partial<Record<keyof CustomerInput, string>>;
+type CustomersViewProps = { customers: Customer[]; groups: CustomerGroup[]; defaultPaymentTermDays: number };
 
-export function CustomersView({ initialCustomers }: { initialCustomers: Customer[] }) {
-  const [customers, setCustomers] = useState(initialCustomers);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [editing, setEditing] = useState<Customer | null>(null);
-  const [errors, setErrors] = useState<Errors>({});
+export function CustomersView({ customers, groups, defaultPaymentTermDays }: CustomersViewProps) {
+  // Een nieuw nummer per keer openen geeft elk paneel een schone start.
+  const [panel, setPanel] = useState<{ open: boolean; key: number; customer: Customer | null }>({ open: false, key: 0, customer: null });
+  const [groupFilter, setGroupFilter] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<Customer | null>(null);
+  const [, startTransition] = useTransition();
 
-  function openPanel(customer: Customer | null) {
-    setEditing(customer);
-    setErrors({});
-    setPanelOpen(true);
-  }
+  const openPanel = (customer: Customer | null) => setPanel((current) => ({ open: true, key: current.key + 1, customer }));
+  const largestGroups = groups
+    .map((group) => ({ label: group.name, value: customers.filter((customer) => customer.groupId === group.id).length }))
+    .toSorted((a, b) => b.value - a.value)
+    .slice(0, 3);
+  const visible = groupFilter ? customers.filter((customer) => customer.groupId === groupFilter) : customers;
+  const groupOptions = [{ value: "", label: "Alle groepen" }, ...groups.map((group) => ({ value: group.id, label: group.name }))];
 
-  function save(data: FormData) {
-    const result = customerSchema.safeParse(Object.fromEntries(data));
-    if (!result.success) {
-      const next: Errors = {};
-      for (const issue of result.error.issues) {
-        next[issue.path[0] as keyof CustomerInput] ??= issue.message;
-      }
-      setErrors(next);
-      return;
-    }
-
-    if (editing) {
-      setCustomers((current) => current.map((item) => (item.id === editing.id ? { ...item, ...result.data } : item)));
-      toast.success("Klant bijgewerkt");
-    } else {
-      const highest = Math.max(0, ...customers.map((item) => Number(item.number.replace(/\D/g, ""))));
-      setCustomers((current) => [
-        { ...result.data, id: crypto.randomUUID(), number: `KLT-${String(highest + 1).padStart(4, "0")}` },
-        ...current,
-      ]);
-      toast.success("Klant toegevoegd");
-    }
-    setPanelOpen(false);
+  function remove() {
+    if (!deleting) return;
+    startTransition(async () => {
+      const result = await deleteCustomer(deleting.id);
+      setDeleteOpen(false);
+      if (result.ok) toast.success("Klant verwijderd");
+      else toast.error(result.message);
+    });
   }
 
   const newButton = (
@@ -83,24 +75,38 @@ export function CustomersView({ initialCustomers }: { initialCustomers: Customer
 
   return (
     <Page title="Klanten" description="Klantenbestand en relatiebeheer" actions={newButton}>
-      <StatTiles
-        stats={[
-          { label: "Totaal", value: customers.length },
-          ...customerGroups.map((group) => ({
-            label: group.label,
-            value: customers.filter((customer) => customer.group === group.value).length,
-          })),
-        ]}
-      />
+      <StatTiles stats={[{ label: "Totaal", value: customers.length }, ...largestGroups]} />
 
       <DataTable
-        rows={customers}
+        rows={visible}
         columns={columns}
         getRowId={(customer) => customer.id}
         getRowLabel={(customer) => customer.name}
-        getSearchText={(customer) => [customer.number, customer.name, customer.contact, customer.email, customer.phone, customer.city].join(" ")}
+        getSearchText={(customer) =>
+          [
+            customer.number,
+            customer.name,
+            customer.email,
+            customer.phone,
+            customer.city,
+            ...customer.contacts.flatMap((contact) => [contact.name, contact.email, contact.phone]),
+          ].join(" ")
+        }
         searchPlaceholder="Zoek klanten"
-        filters={<p className="text-xs text-muted-foreground">Voorbeeldgegevens, na verversen beginnen ze opnieuw.</p>}
+        filters={
+          groups.length > 0 && (
+            <Select items={groupOptions} value={groupFilter} onValueChange={(value) => setGroupFilter(value ?? "")}>
+              <SelectTrigger className="w-48" aria-label="Filter op klantgroep">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {groupOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )
+        }
         rowActions={[
           { label: "Bewerken", icon: PencilIcon, onClick: openPanel },
           {
@@ -113,45 +119,30 @@ export function CustomersView({ initialCustomers }: { initialCustomers: Customer
           },
         ]}
         emptyState={
-          <EmptyState icon={UsersIcon} title="Nog geen klanten" description="Voeg je eerste klant toe om te beginnen." action={newButton} />
+          customers.length === 0 ? (
+            <EmptyState icon={UsersIcon} title="Nog geen klanten" description="Voeg je eerste klant toe om te beginnen." action={newButton} />
+          ) : (
+            <EmptyState icon={UsersIcon} title="Geen klanten" description="Er zitten nog geen klanten in deze groep." />
+          )
         }
       />
 
-      <FormPanel
-        open={panelOpen}
-        onOpenChange={setPanelOpen}
-        title={editing ? editing.name : "Nieuwe klant"}
-        description={editing ? editing.number : "Klantgegevens en adres"}
-        onSubmit={save}
-      >
-        <FormSection title="Algemeen">
-          <TextField name="name" label="Naam" required defaultValue={editing?.name} error={errors.name} />
-          <SelectField name="group" label="Klantgroep" required options={customerGroups} defaultValue={editing?.group ?? "zakelijk"} error={errors.group} />
-          <TextField name="contact" label="Contactpersoon" defaultValue={editing?.contact} />
-          <TextField name="email" label="E-mailadres" type="email" defaultValue={editing?.email} error={errors.email} />
-          <TextField name="phone" label="Telefoonnummer" type="tel" defaultValue={editing?.phone} />
-        </FormSection>
-        <FormSection title="Adres">
-          <TextField name="street" label="Straat en huisnummer" wide defaultValue={editing?.street} />
-          <TextField name="zipCode" label="Postcode" defaultValue={editing?.zipCode} />
-          <TextField name="city" label="Plaats" defaultValue={editing?.city} />
-        </FormSection>
-        <FormSection title="Notities">
-          <TextareaField name="notes" label="Interne notities" description="Komt nooit op een offerte of factuur." defaultValue={editing?.notes} />
-        </FormSection>
-      </FormPanel>
+      <CustomerPanel
+        key={panel.key}
+        open={panel.open}
+        onOpenChange={(open) => setPanel((current) => ({ ...current, open }))}
+        customer={panel.customer}
+        groups={groups}
+        defaultPaymentTermDays={defaultPaymentTermDays}
+      />
 
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Klant verwijderen?"
-        description={`${deleting?.name ?? "Deze klant"} wordt definitief verwijderd.`}
+        description={`${deleting?.name ?? "Deze klant"} wordt definitief verwijderd, met alle contactpersonen.`}
         confirmLabel="Verwijderen"
-        onConfirm={() => {
-          setCustomers((current) => current.filter((item) => item.id !== deleting?.id));
-          setDeleteOpen(false);
-          toast.success("Klant verwijderd");
-        }}
+        onConfirm={remove}
       />
     </Page>
   );

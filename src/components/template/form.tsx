@@ -93,10 +93,16 @@ export function SelectField({ name, label, required, description, error, wide, o
   );
 }
 
-type SwitchFieldProps = { name: string; label: string; description?: string; defaultChecked?: boolean };
+type SwitchFieldProps = {
+  name: string;
+  label: string;
+  description?: string;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+};
 
 /** Aan/uit-schakelaar over de volle breedte. In FormData staat de naam alleen als hij aanstaat. */
-export function SwitchField({ name, label, description, defaultChecked }: SwitchFieldProps) {
+export function SwitchField({ name, label, description, defaultChecked, onCheckedChange }: SwitchFieldProps) {
   const id = useId();
   return (
     <div className="flex items-center justify-between gap-6 border-b pb-6 sm:col-span-2">
@@ -104,7 +110,7 @@ export function SwitchField({ name, label, description, defaultChecked }: Switch
         <label htmlFor={id} className="text-sm font-medium">{label}</label>
         {description && <p id={`${id}-uitleg`} className="text-xs text-muted-foreground">{description}</p>}
       </div>
-      <Switch id={id} name={name} defaultChecked={defaultChecked} aria-describedby={description ? `${id}-uitleg` : undefined} />
+      <Switch id={id} name={name} defaultChecked={defaultChecked} onCheckedChange={onCheckedChange} aria-describedby={description ? `${id}-uitleg` : undefined} />
     </div>
   );
 }

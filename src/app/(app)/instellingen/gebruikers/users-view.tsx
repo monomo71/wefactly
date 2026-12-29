@@ -12,7 +12,7 @@ import { FormPanel } from "@/components/template/form-panel";
 import { Page } from "@/components/template/page";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { canManageUsers, organizationRoles, roleLabel } from "@/lib/roles";
+import { canManageOrganization, organizationRoles, roleLabel } from "@/lib/roles";
 
 import { cancelInvitation, changeRole, inviteUser, removeUser } from "./actions";
 
@@ -51,7 +51,7 @@ export function UsersView({ members, invitations, currentUserId, currentRole }: 
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const canManage = canManageUsers(currentRole);
+  const canManage = canManageOrganization(currentRole);
   const isOwner = currentRole === "owner";
   const roles = isOwner ? organizationRoles : organizationRoles.filter((role) => role.value !== "owner");
   const canEdit = (row: Member) => canManage && row.userId !== currentUserId && (isOwner || row.role !== "owner");
