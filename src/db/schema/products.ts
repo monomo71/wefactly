@@ -25,6 +25,16 @@ export const productGroup = pgTable(
   ],
 );
 
+/** Waarin je een product telt, zoals stuk of uur. */
+export const productUnit = pgTable(
+  "product_unit",
+  { id: uuid("id").primaryKey().defaultRandom(), organizationId: organizationId(), name: text("name").notNull(), ...timestamps },
+  (table) => [
+    unique("product_unit_org_id_key").on(table.organizationId, table.id),
+    uniqueIndex("product_unit_org_name_key").on(table.organizationId, sql`lower(${table.name})`),
+  ],
+);
+
 export const product = pgTable(
   "product",
   {
@@ -35,6 +45,7 @@ export const product = pgTable(
     name: text("name").notNull(),
     description: text("description").default("").notNull(),
     groupId: uuid("group_id"),
+    unitId: uuid("unit_id"),
     /** Vier decimalen, zodat een ronde prijs inclusief btw precies terug te rekenen is. */
     priceExcl: numeric("price_excl", { precision: 12, scale: 4 }).notNull(),
     priceIncl: numeric("price_incl", { precision: 12, scale: 2 }).notNull(),
@@ -52,10 +63,16 @@ export const product = pgTable(
     unique("product_org_number_key").on(table.organizationId, table.number),
     unique("product_image_key").on(table.imageId),
     index("product_group_idx").on(table.groupId),
+    index("product_unit_idx").on(table.unitId),
     foreignKey({
       name: "product_group_fk",
       columns: [table.organizationId, table.groupId],
       foreignColumns: [productGroup.organizationId, productGroup.id],
+    }),
+    foreignKey({
+      name: "product_unit_fk",
+      columns: [table.organizationId, table.unitId],
+      foreignColumns: [productUnit.organizationId, productUnit.id],
     }),
   ],
 );

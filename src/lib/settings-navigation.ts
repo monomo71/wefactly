@@ -3,6 +3,7 @@ import {
   HashIcon,
   LayersIcon,
   PercentIcon,
+  RulerIcon,
   ShieldIcon,
   TagsIcon,
   type LucideIcon,
@@ -31,6 +32,7 @@ export const settingsNavigation: SettingsGroup[] = [
     title: "Producten",
     items: [
       { title: "Productgroepen", description: "Groepen om producten in te delen", href: "/instellingen/productgroepen", icon: LayersIcon },
+      { title: "Eenheden", description: "Waarin je telt, zoals stuk, uur en meter", href: "/instellingen/eenheden", icon: RulerIcon },
     ],
   },
   {

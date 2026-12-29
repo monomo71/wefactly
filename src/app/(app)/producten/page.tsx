@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { asc, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { product, productGroup } from "@/db/schema";
+import { product, productGroup, productUnit } from "@/db/schema";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Producten" };
 
 export default async function ProductsPage() {
   const { organization } = await requireOrganization();
-  const [products, groups, settings] = await Promise.all([
+  const [products, groups, units, settings] = await Promise.all([
     db
       .select({
         id: product.id,
@@ -20,6 +20,7 @@ export default async function ProductsPage() {
         name: product.name,
         description: product.description,
         groupId: product.groupId,
+        unitId: product.unitId,
         priceExcl: product.priceExcl,
         priceIncl: product.priceIncl,
         priceBasis: product.priceBasis,
@@ -35,6 +36,11 @@ export default async function ProductsPage() {
       .from(productGroup)
       .where(eq(productGroup.organizationId, organization.id))
       .orderBy(asc(productGroup.name)),
+    db
+      .select({ id: productUnit.id, name: productUnit.name })
+      .from(productUnit)
+      .where(eq(productUnit.organizationId, organization.id))
+      .orderBy(asc(productUnit.name)),
     getSettings(organization),
   ]);
 
@@ -42,6 +48,7 @@ export default async function ProductsPage() {
     <ProductsView
       products={products.map((item) => ({ ...item, priceExcl: Number(item.priceExcl), priceIncl: Number(item.priceIncl) }))}
       groups={groups}
+      units={units}
       defaultVatRate={settings.defaultVatRate}
     />
   );

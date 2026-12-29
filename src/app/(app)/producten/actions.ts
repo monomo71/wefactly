@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { product, productGroup } from "@/db/schema";
+import { product, productGroup, productUnit } from "@/db/schema";
 import type { FormResult } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/product-images";
@@ -30,6 +30,14 @@ export async function saveProduct(id: string | null, data: FormData): Promise<Fo
       .from(productGroup)
       .where(and(eq(productGroup.id, fields.groupId), eq(productGroup.organizationId, organizationId)));
     if (!group) return { ok: false, errors: { groupId: "Deze groep bestaat niet meer." } };
+  }
+
+  if (fields.unitId) {
+    const [unit] = await db
+      .select({ id: productUnit.id })
+      .from(productUnit)
+      .where(and(eq(productUnit.id, fields.unitId), eq(productUnit.organizationId, organizationId)));
+    if (!unit) return { ok: false, errors: { unitId: "Deze eenheid bestaat niet meer." } };
   }
 
   const upload = data.get("image");

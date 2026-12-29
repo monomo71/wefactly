@@ -29,6 +29,13 @@
       "when": 1798552163894,
       "tag": "0003_producten",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798552740529,
+      "tag": "0004_eenheden",
+      "breakpoints": true
     }
   ]
 }

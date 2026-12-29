@@ -23,11 +23,15 @@ type GroupsViewProps = {
   description: string;
   /** Wat er in een groep zit, bijvoorbeeld "Klanten". */
   itemsLabel: string;
+  /** Hoe één regel en meer regels heten. */
+  noun?: string;
+  nounPlural?: string;
   groups: Group[];
   canEdit: boolean;
 };
 
-export function GroupsView({ kind, title, description, itemsLabel, groups, canEdit }: GroupsViewProps) {
+export function GroupsView({ kind, title, description, itemsLabel, noun = "groep", nounPlural = "groepen", groups, canEdit }: GroupsViewProps) {
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   const columns: Column<Group>[] = [
     { id: "name", header: "Naam", cell: (group) => <span className="font-medium">{group.name}</span>, sortValue: (group) => group.name },
     { id: "items", header: itemsLabel, cell: (group) => group.itemCount, sortValue: (group) => group.itemCount },
@@ -50,7 +54,7 @@ export function GroupsView({ kind, title, description, itemsLabel, groups, canEd
       const next = await saveGroup(kind, editing?.id ?? null, { name: String(data.get("name")) });
       setResult(next);
       if (!next.ok) return;
-      toast.success(editing ? "Groep bijgewerkt" : "Groep toegevoegd");
+      toast.success(`${Noun} ${editing ? "bijgewerkt" : "toegevoegd"}`);
       setPanelOpen(false);
     });
   }
@@ -60,14 +64,14 @@ export function GroupsView({ kind, title, description, itemsLabel, groups, canEd
     startTransition(async () => {
       const next = await deleteGroup(kind, deleting.id);
       setDeleteOpen(false);
-      if (next.ok) toast.success("Groep verwijderd");
+      if (next.ok) toast.success(`${Noun} verwijderd`);
       else toast.error(next.message);
     });
   }
 
   const newButton = canEdit && (
     <Button size="sm" onClick={() => openPanel(null)}>
-      <PlusIcon data-icon="inline-start" /> Nieuwe groep
+      <PlusIcon data-icon="inline-start" /> Nieuwe {noun}
     </Button>
   );
 
@@ -79,7 +83,7 @@ export function GroupsView({ kind, title, description, itemsLabel, groups, canEd
         getRowId={(group) => group.id}
         getRowLabel={(group) => group.name}
         getSearchText={(group) => group.name}
-        searchPlaceholder="Zoek groepen"
+        searchPlaceholder={`Zoek ${nounPlural}`}
         rowActions={
           canEdit
             ? [
@@ -95,12 +99,12 @@ export function GroupsView({ kind, title, description, itemsLabel, groups, canEd
               ]
             : []
         }
-        emptyState={<EmptyState icon={TagsIcon} title="Nog geen groepen" description={`${description}.`} action={newButton} />}
+        emptyState={<EmptyState icon={TagsIcon} title={`Nog geen ${nounPlural}`} description={`${description}.`} action={newButton} />}
       />
       <FormPanel
         open={panelOpen}
         onOpenChange={setPanelOpen}
-        title={editing ? editing.name : "Nieuwe groep"}
+        title={editing ? editing.name : `Nieuwe ${noun}`}
         description={title}
         pending={pending}
         error={result.ok ? undefined : result.message}
@@ -113,11 +117,11 @@ export function GroupsView({ kind, title, description, itemsLabel, groups, canEd
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Groep verwijderen?"
+        title={`${Noun} verwijderen?`}
         description={
           deleting?.itemCount
-            ? `${deleting.name} wordt verwijderd. De ${itemsLabel.toLowerCase()} blijven bestaan (${deleting.itemCount}), maar hebben daarna geen groep.`
-            : `${deleting?.name ?? "Deze groep"} wordt verwijderd.`
+            ? `${deleting.name} wordt verwijderd. De ${itemsLabel.toLowerCase()} blijven bestaan (${deleting.itemCount}), maar hebben daarna geen ${noun}.`
+            : `${deleting?.name ?? `Deze ${noun}`} wordt verwijderd.`
         }
         confirmLabel="Verwijderen"
         onConfirm={remove}

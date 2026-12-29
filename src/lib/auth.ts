@@ -20,6 +20,10 @@ export const auth = betterAuth({
             .insert(schema.customerGroup)
             .values(["Zakelijk", "Particulier"].map((name) => ({ organizationId: created.id, name })))
             .onConflictDoNothing();
+          await db
+            .insert(schema.productUnit)
+            .values(["stuk", "uur", "dag", "maand", "meter", "m²", "kg", "km"].map((name) => ({ organizationId: created.id, name })))
+            .onConflictDoNothing();
         },
       },
     }),

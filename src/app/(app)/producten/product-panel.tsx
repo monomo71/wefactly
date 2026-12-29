@@ -10,17 +10,18 @@ import type { FormResult } from "@/lib/form-result";
 
 import { saveProduct } from "./actions";
 import { PriceFields } from "./price-fields";
-import { imageUrl, type Product, type ProductGroup } from "./product";
+import { imageUrl, type Product, type ProductGroup, type ProductUnit } from "./product";
 
 type ProductPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product: Product | null;
   groups: ProductGroup[];
+  units: ProductUnit[];
   defaultVatRate: number;
 };
 
-export function ProductPanel({ open, onOpenChange, product, groups, defaultVatRate }: ProductPanelProps) {
+export function ProductPanel({ open, onOpenChange, product, groups, units, defaultVatRate }: ProductPanelProps) {
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
   const errors = result.ok ? {} : (result.errors ?? {});
@@ -67,6 +68,14 @@ export function ProductPanel({ open, onOpenChange, product, groups, defaultVatRa
           basis={product?.priceBasis ?? "excl"}
           vatRate={product?.vatRate ?? defaultVatRate}
           errors={errors}
+        />
+        <SelectField
+          name="unitId"
+          label="Eenheid"
+          description="De prijs geldt per eenheid, bijvoorbeeld per uur."
+          options={[{ value: "", label: "Geen eenheid" }, ...units.map((unit) => ({ value: unit.id, label: unit.name }))]}
+          defaultValue={product?.unitId ?? ""}
+          error={errors.unitId}
         />
         <TextField
           name="maxQuantity"

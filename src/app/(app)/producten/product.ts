@@ -8,6 +8,7 @@ const productSchema = z.object({
   name: z.string().trim().min(2, "Vul een productnaam in.").max(200, "Gebruik maximaal 200 tekens."),
   description: z.string().trim().max(5000, "Gebruik maximaal 5000 tekens."),
   groupId: z.union([z.literal("").transform(() => null), z.uuid("Kies een productgroep.")]),
+  unitId: z.union([z.literal("").transform(() => null), z.uuid("Kies een eenheid.")]),
   priceBasis: z.enum(["excl", "incl"]),
   vatRate: z.enum(vatRateValues, "Kies een btw-tarief.").transform(Number),
   maxQuantity: z.union([
@@ -36,12 +37,14 @@ export function parseProduct(data: FormData) {
 }
 
 export type ProductGroup = { id: string; name: string };
+export type ProductUnit = { id: string; name: string };
 export type Product = {
   id: string;
   number: string;
   name: string;
   description: string;
   groupId: string | null;
+  unitId: string | null;
   priceExcl: number;
   priceIncl: number;
   priceBasis: "excl" | "incl";

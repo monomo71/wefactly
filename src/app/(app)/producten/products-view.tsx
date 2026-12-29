@@ -15,12 +15,12 @@ import { Button } from "@/components/ui/button";
 import { formatEuro } from "@/lib/price";
 
 import { deleteProduct } from "./actions";
-import { imageUrl, type Product, type ProductGroup } from "./product";
+import { imageUrl, type Product, type ProductGroup, type ProductUnit } from "./product";
 import { ProductPanel } from "./product-panel";
 
-type ProductsViewProps = { products: Product[]; groups: ProductGroup[]; defaultVatRate: number };
+type ProductsViewProps = { products: Product[]; groups: ProductGroup[]; units: ProductUnit[]; defaultVatRate: number };
 
-export function ProductsView({ products, groups, defaultVatRate }: ProductsViewProps) {
+export function ProductsView({ products, groups, units, defaultVatRate }: ProductsViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; product: Product | null }>({ open: false, key: 0, product: null });
   const [groupFilter, setGroupFilter] = useState("");
@@ -30,6 +30,8 @@ export function ProductsView({ products, groups, defaultVatRate }: ProductsViewP
 
   const groupNames = new Map(groups.map((group) => [group.id, group.name]));
   const groupOf = (product: Product) => (product.groupId && groupNames.get(product.groupId)) || "";
+  const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
+  const unitOf = (product: Product) => (product.unitId && unitNames.get(product.unitId)) || "";
   const visible = groupFilter ? products.filter((product) => product.groupId === groupFilter) : products;
   const openPanel = (product: Product | null) => setPanel((current) => ({ open: true, key: current.key + 1, product }));
 
@@ -58,6 +60,7 @@ export function ProductsView({ products, groups, defaultVatRate }: ProductsViewP
       sortValue: (product) => product.name,
     },
     { id: "group", header: "Groep", cell: (product) => groupOf(product) || "-", sortValue: groupOf },
+    { id: "unit", header: "Eenheid", cell: (product) => unitOf(product) || "-", sortValue: unitOf },
     { id: "maxQuantity", header: "Max.", align: "right", cell: (product) => product.maxQuantity ?? "-", sortValue: (product) => product.maxQuantity ?? Infinity },
     { id: "vatRate", header: "Btw", align: "right", cell: (product) => `${product.vatRate}%`, sortValue: (product) => product.vatRate },
     { id: "priceExcl", header: "Excl. btw", align: "right", cell: (product) => formatEuro(product.priceExcl), sortValue: (product) => product.priceExcl },
@@ -122,6 +125,7 @@ export function ProductsView({ products, groups, defaultVatRate }: ProductsViewP
         onOpenChange={(open) => setPanel((current) => ({ ...current, open }))}
         product={panel.product}
         groups={groups}
+        units={units}
         defaultVatRate={defaultVatRate}
       />
       <ConfirmDialog
