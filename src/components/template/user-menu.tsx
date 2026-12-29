@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, CheckIcon, LogOutIcon, ShieldIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, CodeIcon, LogOutIcon, ShieldIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { switchOrganization } from "@/lib/organization-actions";
 import { authClient } from "@/lib/auth-client";
+import { sourceCodeUrl } from "@/lib/source-code";
 
 export type UserMenuProps = {
   area: "app" | "admin";
@@ -81,6 +82,9 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
             </DropdownMenuItem>
           )
         )}
+        <DropdownMenuItem render={<a href={sourceCodeUrl} target="_blank" rel="noreferrer" />}>
+          <CodeIcon /> Broncode (AGPL)
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon /> Uitloggen
         </DropdownMenuItem>

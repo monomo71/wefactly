@@ -1,21 +1,61 @@
 # weFactly
 
-Facturatie en administratie. De richting en bouwvolgorde staan in [docs](docs/00-project-direction-for-copilot.md).
+Open-source programma voor facturen en administratie, in het Nederlands. Je draait het op je eigen computer of server.
 
-## Starten
+- **Klanten** met meerdere contactpersonen en eigen klantgroepen
+- **Producten** met prijs in- en exclusief btw, eenheden en afbeelding
+- **Offertes** met pdf, die je met één klik omzet naar een factuur
+- **Facturen** met doorlopende nummering, pdf met je logo, betalingen en creditfacturen
+- **Dashboard** met omzet, openstaande en verlopen facturen
+- Meerdere bedrijven en gebruikers, met rollen
 
-Eerste keer: kopieer `.env.example` naar `.env` en vul de waarden in. Daarna:
+weFactly is nog in ontwikkeling. Versturen per e-mail en wachtwoord vergeten zitten er nog niet in. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
+
+## Installeren
+
+Je hebt [Node.js](https://nodejs.org) 22 of nieuwer, [Docker](https://www.docker.com) en Git nodig.
+
+1. Haal de code op:
+
+   ```bash
+   git clone https://github.com/monomo71/wefactly.git
+   cd wefactly
+   npm ci
+   cp .env.example .env
+   ```
+
+2. Vul `.env` in. Maak met `openssl rand -hex 32` twee verschillende geheimen: één voor `POSTGRES_PASSWORD` en één voor `BETTER_AUTH_SECRET`. Zet het databasewachtwoord ook in `DATABASE_URL`, op de plek van `WACHTWOORD`.
+
+3. Start de database en de app:
+
+   ```bash
+   npm run db:start      # database starten (Docker)
+   npm run db:migrate    # tabellen aanmaken
+   npm run build
+   npm run start
+   ```
+
+4. Open http://localhost:3200 en maak een account. Vul daarna bij Instellingen > Bedrijf je gegevens en logo in.
+
+Jezelf beheerder van de hele installatie maken: registreer eerst in de app en voer dan `npm run beheerder -- jouw@email.nl` uit. De beheeromgeving staat op `/beheer`.
+
+### Bijwerken
+
+Maak eerst een back-up met `npm run db:backup` en stop de app. Daarna:
 
 ```bash
-npm install
-npm run db:start      # database starten (Docker)
-npm run db:migrate    # tabellen aanmaken of bijwerken
-npm run dev           # app starten
+git pull
+npm ci
+npm run db:migrate
+npm run build
+npm run start
 ```
 
-De app draait op http://localhost:3200 en de database op poort 5532. Die poorten zijn gekozen zodat weFactly naast LeadKompas kan draaien.
+## Ontwikkelen
 
-Jezelf beheerder van weFactly maken: registreer eerst in de app en voer dan `npm run beheerder -- jouw@email.nl` uit. De beheeromgeving staat op `/beheer`.
+Gebruik `npm run dev` in plaats van `build` en `start`; wijzigingen zie je dan direct. Controleer je code met `npm run lint` en `npm run build`. De richting en bouwvolgorde staan in [docs](docs/00-project-direction-for-copilot.md).
+
+De app gebruikt poort 3200 en de database poort 5532, zodat ze andere programma's niet in de weg zitten.
 
 ## Database
 
@@ -56,3 +96,11 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 Pagina's gebruiken deze bouwstenen en krijgen geen eigen opmaak. `src/app/(app)/klanten` is het voorbeeld voor een nieuw onderdeel.
 
 Componenten in `src/components/ui` komen van shadcn. Een nieuwe voeg je toe met `npx shadcn@latest add <naam>`.
+
+## Licentie
+
+Copyright (C) 2026 de makers van weFactly.
+
+weFactly is vrije software onder de [GNU Affero General Public License, versie 3](LICENSE) (AGPL-3.0-only). Je mag het gratis gebruiken, aanpassen en verspreiden. Verspreid je een aangepaste versie, of laat je anderen die via het internet gebruiken, dan moet je de broncode van die versie onder dezelfde licentie beschikbaar stellen. Pas in dat geval ook het adres in `src/lib/source-code.ts` aan. Er is geen garantie.
+
+Het lettertype Geist in `assets/fonts` heeft een eigen licentie, zie [Geist-LICENSE.txt](assets/fonts/Geist-LICENSE.txt).
