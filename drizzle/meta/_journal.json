@@ -15,6 +15,13 @@
       "when": 1798550092762,
       "tag": "0001_instellingen_en_klanten",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798551029140,
+      "tag": "0002_mobiel_en_contactnotities",
+      "breakpoints": true
     }
   ]
 }

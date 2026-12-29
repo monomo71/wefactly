@@ -9,12 +9,12 @@ export function FormTabs({ tabs, value, onValueChange }: FormTabsProps) {
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(String(next))} className="gap-8">
       <div className="overflow-x-auto">
-        <TabsList className="min-w-full bg-secondary p-0 dark:bg-muted">
+        <TabsList className="min-w-full bg-tab p-0">
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="type-label h-full border-0 data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background"
+              className="type-label h-full border-0 after:hidden hover:bg-tab-active data-active:bg-tab-active dark:data-active:bg-tab-active"
             >
               {tab.label}
               {tab.hasError && <span role="img" aria-label="bevat een fout" className="size-1.5 bg-destructive" />}

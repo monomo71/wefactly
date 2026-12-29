@@ -46,7 +46,7 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
     startTransition(async () => {
       const next = await saveCustomer(customer?.id ?? null, {
         ...Object.fromEntries(data),
-        contacts: contacts.map(({ id, name, jobTitle, email, phone, isPrimary }) => ({ id, name, jobTitle, email, phone, isPrimary })),
+        contacts: contacts.map(({ id, name, jobTitle, email, phone, mobile, notes, isPrimary }) => ({ id, name, jobTitle, email, phone, mobile, notes, isPrimary })),
       });
       setResult(next);
       if (next.ok) {
@@ -89,8 +89,9 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
                     error={errors.groupId}
                   />
                   <TextField name="email" label="E-mailadres" type="email" defaultValue={customer?.email} error={errors.email} />
-                  <TextField name="phone" label="Telefoonnummer" type="tel" defaultValue={customer?.phone} error={errors.phone} />
                   <TextField name="website" label="Website" defaultValue={customer?.website} error={errors.website} />
+                  <TextField name="phone" label="Telefoonnummer" type="tel" defaultValue={customer?.phone} error={errors.phone} />
+                  <TextField name="mobile" label="Mobiel nummer" type="tel" defaultValue={customer?.mobile} error={errors.mobile} />
                 </FormSection>
                 <FormSection title="Adres">
                   <TextField name="street" label="Straat en huisnummer" wide defaultValue={customer?.street} error={errors.street} />

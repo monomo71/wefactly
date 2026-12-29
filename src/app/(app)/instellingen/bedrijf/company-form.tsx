@@ -21,8 +21,9 @@ export function CompanyForm({ settings, canEdit }: CompanyFormProps) {
           </FormSection>
           <FormSection title="Contact">
             <TextField name="email" label="E-mailadres" type="email" defaultValue={settings.email} error={errors.email} />
-            <TextField name="phone" label="Telefoonnummer" type="tel" defaultValue={settings.phone} error={errors.phone} />
             <TextField name="website" label="Website" defaultValue={settings.website} error={errors.website} />
+            <TextField name="phone" label="Telefoonnummer" type="tel" defaultValue={settings.phone} error={errors.phone} />
+            <TextField name="mobile" label="Mobiel nummer" type="tel" defaultValue={settings.mobile} error={errors.mobile} />
           </FormSection>
           <FormSection title="Adres">
             <TextField name="street" label="Straat en huisnummer" wide defaultValue={settings.street} error={errors.street} />

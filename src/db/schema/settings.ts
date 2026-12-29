@@ -16,6 +16,7 @@ export const organizationSettings = pgTable("organization_settings", {
   companyName: text("company_name").default("").notNull(),
   email: text("email").default("").notNull(),
   phone: text("phone").default("").notNull(),
+  mobile: text("mobile").default("").notNull(),
   website: text("website").default("").notNull(),
   street: text("street").default("").notNull(),
   zipCode: text("zip_code").default("").notNull(),

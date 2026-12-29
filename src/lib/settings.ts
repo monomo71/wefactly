@@ -13,6 +13,7 @@ export async function getSettings(organization: { id: string; name: string }) {
       companyName: organization.name,
       email: "",
       phone: "",
+      mobile: "",
       website: "",
       street: "",
       zipCode: "",

@@ -18,7 +18,10 @@ import { CustomerPanel } from "./customer-panel";
 
 const primaryContact = (customer: Customer) => customer.contacts.find((contact) => contact.isPrimary);
 const emailOf = (customer: Customer) => customer.email || primaryContact(customer)?.email || "";
-const phoneOf = (customer: Customer) => customer.phone || primaryContact(customer)?.phone || "";
+const phoneOf = (customer: Customer) => {
+  const contact = primaryContact(customer);
+  return customer.phone || customer.mobile || contact?.phone || contact?.mobile || "";
+};
 
 const columns: Column<Customer>[] = [
   {
@@ -88,8 +91,9 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
             customer.name,
             customer.email,
             customer.phone,
+            customer.mobile,
             customer.city,
-            ...customer.contacts.flatMap((contact) => [contact.name, contact.email, contact.phone]),
+            ...customer.contacts.flatMap((contact) => [contact.name, contact.email, contact.phone, contact.mobile]),
           ].join(" ")
         }
         searchPlaceholder="Zoek klanten"

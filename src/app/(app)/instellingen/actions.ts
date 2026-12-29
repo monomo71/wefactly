@@ -28,6 +28,7 @@ const companySchema = z
     companyName: z.string().trim().min(2, "Vul je bedrijfsnaam in.").max(200, "Gebruik maximaal 200 tekens."),
     email: optionalEmail,
     phone: optionalText,
+    mobile: optionalText,
     website: optionalWebsite,
     street: optionalText,
     zipCode: optionalText,

@@ -33,6 +33,7 @@ export default async function CustomersPage() {
         groupId: item.groupId,
         email: item.email,
         phone: item.phone,
+        mobile: item.mobile,
         website: item.website,
         street: item.street,
         zipCode: item.zipCode,
@@ -43,12 +44,14 @@ export default async function CustomersPage() {
         iban: item.iban,
         paymentTermDays: item.paymentTermDays,
         notes: item.notes,
-        contacts: (contactsByCustomer.get(item.id) ?? []).map(({ id, name, jobTitle, email, phone, isPrimary }) => ({
+        contacts: (contactsByCustomer.get(item.id) ?? []).map(({ id, name, jobTitle, email, phone, mobile, notes, isPrimary }) => ({
           id,
           name,
           jobTitle,
           email,
           phone,
+          mobile,
+          notes,
           isPrimary,
         })),
       }))}

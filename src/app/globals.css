@@ -6,6 +6,9 @@
 
 /* WEFACTLY THEMA: kleuren en hoeken voor de hele app. Pas ze alleen hier aan. */
 :root {
+    /* Tabs: de balk, en de tint bij aanwijzen en op de geopende tab. */
+    --tab: #edebea;
+    --tab-active: #d2cecc;
     --background: #ffffff;
     --foreground: #111111;
     --card: #ffffff;
@@ -41,6 +44,8 @@
 }
 
 .dark {
+    --tab: #222222;
+    --tab-active: #3d3b3a;
     --background: #111111;
     --foreground: #f3f1f1;
     --card: #1a1a1a;
@@ -75,6 +80,8 @@
 }
 
 @theme inline {
+    --color-tab: var(--tab);
+    --color-tab-active: var(--tab-active);
     --font-sans: var(--font-sans);
     --font-heading: var(--font-heading);
     --color-sidebar-ring: var(--sidebar-ring);

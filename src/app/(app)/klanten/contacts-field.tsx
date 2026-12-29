@@ -2,7 +2,7 @@
 
 import { PlusIcon, StarIcon, Trash2Icon } from "lucide-react";
 
-import { TextField } from "@/components/template/form";
+import { TextareaField, TextField } from "@/components/template/form";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import type { FieldErrors } from "@/lib/form-result";
@@ -31,7 +31,7 @@ export function ContactsField({ contacts, onChange, errors }: ContactsFieldProps
   function add() {
     onChange([
       ...contacts,
-      { key: crypto.randomUUID(), id: null, name: "", jobTitle: "", email: "", phone: "", isPrimary: contacts.length === 0 },
+      { key: crypto.randomUUID(), id: null, name: "", jobTitle: "", email: "", phone: "", mobile: "", notes: "", isPrimary: contacts.length === 0 },
     ]);
   }
 
@@ -62,8 +62,17 @@ export function ContactsField({ contacts, onChange, errors }: ContactsFieldProps
           <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             <TextField name={`contacts.${index}.name`} label="Naam" required value={contact.name} onChange={(event) => update(contact.key, { name: event.target.value })} error={errors[`contacts.${index}.name`]} />
             <TextField name={`contacts.${index}.jobTitle`} label="Functie" value={contact.jobTitle} onChange={(event) => update(contact.key, { jobTitle: event.target.value })} error={errors[`contacts.${index}.jobTitle`]} />
-            <TextField name={`contacts.${index}.email`} label="E-mailadres" type="email" value={contact.email} onChange={(event) => update(contact.key, { email: event.target.value })} error={errors[`contacts.${index}.email`]} />
+            <TextField name={`contacts.${index}.email`} label="E-mailadres" type="email" wide value={contact.email} onChange={(event) => update(contact.key, { email: event.target.value })} error={errors[`contacts.${index}.email`]} />
             <TextField name={`contacts.${index}.phone`} label="Telefoonnummer" type="tel" value={contact.phone} onChange={(event) => update(contact.key, { phone: event.target.value })} error={errors[`contacts.${index}.phone`]} />
+            <TextField name={`contacts.${index}.mobile`} label="Mobiel nummer" type="tel" value={contact.mobile} onChange={(event) => update(contact.key, { mobile: event.target.value })} error={errors[`contacts.${index}.mobile`]} />
+            <TextareaField
+              name={`contacts.${index}.notes`}
+              label="Notities"
+              description="Bijvoorbeeld verjaardag of bereikbaarheid. Alleen voor intern gebruik."
+              value={contact.notes}
+              onChange={(event) => update(contact.key, { notes: event.target.value })}
+              error={errors[`contacts.${index}.notes`]}
+            />
           </div>
         </fieldset>
       ))}

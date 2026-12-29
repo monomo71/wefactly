@@ -19,6 +19,8 @@ const contactSchema = z.object({
   jobTitle: optionalText,
   email: optionalEmail,
   phone: optionalText,
+  mobile: optionalText,
+  notes: z.string().trim().max(5000, "Gebruik maximaal 5000 tekens."),
   isPrimary: z.boolean(),
 });
 
@@ -28,6 +30,7 @@ export const customerSchema = z
     groupId: z.union([z.literal("").transform(() => null), z.uuid("Kies een klantgroep.")]),
     email: optionalEmail,
     phone: optionalText,
+    mobile: optionalText,
     website: optionalWebsite,
     street: optionalText,
     zipCode: optionalText,
