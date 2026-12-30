@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { z } from "zod";
 
@@ -12,7 +12,7 @@ import { addonModules } from "@/lib/modules";
 import { getPlanSettings, listPlans } from "@/lib/plans";
 
 import { readReleases } from "./changelog";
-import { firstPages, frameTemplate } from "./defaults";
+import { firstPages, frameTemplate, STARTER_VERSION } from "./defaults";
 import { DEFAULT_LOCALE, type SiteContent, type SiteData } from "./shared";
 
 /** Lezen en opslaan van de openbare website. */
@@ -23,14 +23,25 @@ const MAX_CONTENT_BYTES = 1_000_000;
 export const isSiteEnabled = cache(async () => (await db.select().from(siteSettings))[0]?.isEnabled ?? false);
 export const setSiteEnabled = (isEnabled: boolean) => db.insert(siteSettings).values({ id: 1, isEnabled }).onConflictDoUpdate({ target: siteSettings.id, set: { isEnabled } });
 
-/** Zet de eerste pagina's klaar. Bestaan ze al, dan verandert er niets. */
+/**
+ * Zet de startpagina's klaar, ook als een nieuwe versie van weFactly er meer heeft. Een verwijderde pagina komt niet terug.
+ * Startpagina's die nog nooit zijn bewerkt of gepubliceerd, krijgen de nieuwste tekst.
+ */
 export async function ensureWebsite() {
-  const [frame] = await db.select({ id: sitePage.id }).from(sitePage).where(eq(sitePage.kind, "frame")).limit(1);
-  if (frame) return;
-  await db
-    .insert(sitePage)
-    .values([{ kind: "frame" as const, slug: "", title: "Menu en onderkant", draft: frameTemplate }, ...firstPages.map(({ content, ...page }) => ({ ...page, draft: content }))])
-    .onConflictDoNothing();
+  const [settings] = await db.select().from(siteSettings);
+  const from = settings?.starterVersion ?? 0;
+  if (from >= STARTER_VERSION) return;
+  const starters = [{ kind: "frame" as const, slug: "", title: "Menu en onderkant", since: 1, content: frameTemplate }, ...firstPages.map((page) => ({ kind: "page" as const, ...page }))];
+  await db.transaction(async (tx) => {
+    for (const { since, content, ...page } of starters) {
+      if (since > from) await tx.insert(sitePage).values({ ...page, draft: content }).onConflictDoNothing();
+      await tx
+        .update(sitePage)
+        .set({ draft: content })
+        .where(and(eq(sitePage.kind, page.kind), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, page.slug), eq(sitePage.revision, 1), isNull(sitePage.published)));
+    }
+    await tx.insert(siteSettings).values({ id: 1, starterVersion: STARTER_VERSION }).onConflictDoUpdate({ target: siteSettings.id, set: { starterVersion: STARTER_VERSION } });
+  });
 }
 
 /** Alles wat blokken zelf ophalen. */

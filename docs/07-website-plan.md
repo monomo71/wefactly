@@ -26,6 +26,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 - **Rechten:** de beperkingen in Puck gelden alleen op het scherm. De server controleert elke opgeslagen pagina zelf.
 - **Opslag:** elke pagina heeft een concept en een gepubliceerde versie (`src/db/schema/website.ts`). De laatste 30 versies blijven bewaard. Bezoekers krijgen alleen de gepubliceerde versie.
 - **Vaste woorden:** `[prijs]`, `[gratis]` en `[jaar]` in een tekst worden vanzelf ingevuld.
+- **Startpagina's:** staan in `src/lib/website/defaults.ts`. Komt er een bij of verandert een tekst, verhoog dan `STARTER_VERSION`. Wat de beheerder al heeft bewerkt, gepubliceerd of verwijderd, blijft zoals het is.
 - **Adressen:** een pagina kan geen adres krijgen dat de app zelf gebruikt. Komt er een map bij in `src/app`, zet die dan ook in `appSlugs` in `src/lib/website/shared.ts`.
 - **Automatische blokken:** prijzen uit Pakketten, versies uit `CHANGELOG.md`, modules, vergelijkingstabellen, vragen en kennisbank. Ze lezen op de server en zijn altijd actueel.
 - **Talen:** eerst alles in het Nederlands. Daarna in één keer de website en de app. Pagina's hebben al een taal en een koppeling tussen vertalingen. Het worden Nederlands, Engels, Duits, Frans en Spaans, elk met een eigen adres (`/en/...`). Elke taal verwijst naar alle andere (hreflang) en naar een standaardtaal. Een taal komt pas online als de vertaling is nagekeken.
@@ -39,7 +40,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 
 1. Ontwerp van de homepage (klaar).
 2. Puck in Beheer: pagina's maken, slepen, teksten en afbeeldingen aanpassen, concept, voorbeeld, publiceren en een vorige versie terugzetten. Ook landingspagina's, menu en onderkant (klaar).
-3. Prijzen, functies, vergelijkingstabellen en wijzigingen als automatische blokken, met hun pagina's.
+3. Prijzen, functies, vergelijkingstabellen en wijzigingen als automatische blokken, met hun pagina's (klaar).
 4. Kennisbank, veelgestelde vragen en blog: rubrieken, zoeken, en aangeven of een antwoord hielp.
 5. Vindbaarheid en deelafbeeldingen. De talen volgen als alles in het Nederlands af is.
 6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding.

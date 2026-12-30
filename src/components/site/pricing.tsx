@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 
-import { type Surcharges, type Term, termPrice, terms } from "@/lib/plan-prices";
+import { type Surcharges, type Term, termPrice, terms, wholeEuro as euro } from "@/lib/plan-prices";
 import { cn } from "@/lib/utils";
+import type { SiteLink } from "@/lib/website/shared";
 
 import { SiteButton } from "./site-button";
 
-const euro = (cents: number) => `€ ${(cents / 100).toLocaleString("nl-NL", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
-
 export type SitePlan = { id: string; name: string; description: string; yearPrice: number; invoiceLimit: number | null };
-export type PricingProps = { anchor?: string; title: React.ReactNode; text: React.ReactNode; note: React.ReactNode; plans: SitePlan[]; surcharges: Surcharges };
+export type PricingProps = { anchor?: string; title: React.ReactNode; text: React.ReactNode; note: React.ReactNode; link?: SiteLink; plans: SitePlan[]; surcharges: Surcharges };
 
 /** Prijzen uit Beheer, Pakketten. Alleen wat daar openbaar is. */
-export function Pricing({ anchor, title, text, note, plans, surcharges }: PricingProps) {
+export function Pricing({ anchor, title, text, note, link, plans, surcharges }: PricingProps) {
   const [term, setTerm] = useState<Term>("year");
   return (
     <section id={anchor || undefined} className="site-ink site-section">
@@ -49,7 +48,10 @@ export function Pricing({ anchor, title, text, note, plans, surcharges }: Pricin
             );
           })}
         </ul>
-        <p className="mt-8 text-muted-foreground">{note}</p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
+          <p className="text-muted-foreground">{note}</p>
+          {link?.label && <SiteButton href={link.href} look="outline">{link.label}</SiteButton>}
+        </div>
       </div>
     </section>
   );

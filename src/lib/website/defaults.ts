@@ -36,6 +36,70 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
       { name: "Meerdere gebruikers", text: "Nodig collega's uit en bepaal wat ze mogen." },
       { name: "Je gegevens blijven van jou", text: "Download je hele administratie wanneer je wilt: Excel, CSV en alle pdf's." },
     ],
+    link: { label: "Bekijk alle functies", href: "/functies" },
+  },
+  FeatureList: {
+    anchor: "",
+    title: "Alles op een rij",
+    text: "Dit zit in elk pakket, ook in Gratis.",
+    groups: [
+      {
+        title: "Offertes en facturen",
+        items: [
+          { name: "Van offerte naar factuur", text: "Regels, prijzen en btw gaan vanzelf mee." },
+          { name: "Doorlopende nummers", text: "Je kiest zelf hoe een nummer eruitziet. weFactly telt door." },
+          { name: "Pdf met je eigen logo", text: "Je kiest hoe groot het logo op de pagina staat." },
+          { name: "Creditfacturen", text: "Herstel een fout of geef geld terug. Het bedrag wordt meteen verrekend." },
+          { name: "Dupliceren", text: "Maak in één klik een kopie van een offerte of factuur." },
+          { name: "Aanbetalingen", text: "Vraag eerst een deel, met een eigen betaaldatum." },
+        ],
+      },
+      {
+        title: "Betaald krijgen",
+        items: [
+          { name: "Online betalen", text: "Een betaalknop en QR-code in de mail, via je eigen Mollie-account." },
+          { name: "Herinneringen en aanmaningen", text: "Automatisch of met de hand, met je eigen dagen en teksten." },
+          { name: "Deelbetalingen", text: "Op de factuur staat wat er is betaald en wat er nog openstaat." },
+          { name: "Bedankmail", text: "Je klant krijgt na een online betaling vanzelf een bericht." },
+        ],
+      },
+      {
+        title: "Mailen",
+        items: [
+          { name: "Vanaf je eigen adres", text: "Via Gmail, Microsoft 365 of je eigen mailserver." },
+          { name: "Je eigen teksten en kleuren", text: "Met invulwoorden voor bijvoorbeeld de naam en het bedrag." },
+          { name: "Logboek", text: "Zie elke verstuurde mail terug, met de pdf die erbij zat." },
+          { name: "Apart adres voor facturen", text: "Stuur facturen naar de administratie van je klant." },
+        ],
+      },
+      {
+        title: "Klanten en producten",
+        items: [
+          { name: "Meerdere contactpersonen", text: "Per klant, elk met eigen gegevens en notities." },
+          { name: "Klantgroepen", text: "Verdeel je klanten zoals het jou uitkomt." },
+          { name: "Zakelijk en particulier", text: "Een particulier krijgt nooit extra kosten bij een herinnering." },
+          { name: "Producten", text: "Met afbeelding, eenheid en prijs in- of exclusief btw." },
+        ],
+      },
+      {
+        title: "Overzicht",
+        items: [
+          { name: "Je eigen dashboard", text: "Versleep tegels, maak ze breder of verberg ze." },
+          { name: "Omzet vergelijken", text: "Per week, maand, kwartaal of jaar, naast een eerdere periode." },
+          { name: "Wat aandacht nodig heeft", text: "Je ziet welke facturen te laat zijn en wat je kunt doen." },
+          { name: "Beste klanten en producten", text: "Zie waar je omzet vandaan komt." },
+        ],
+      },
+      {
+        title: "Samenwerken en gegevens",
+        items: [
+          { name: "Collega's uitnodigen", text: "Geef iedereen een eigen rol." },
+          { name: "Meerdere bedrijven", text: "Wissel van bedrijf in hetzelfde account." },
+          { name: "Je administratie downloaden", text: "Excel, CSV en alle pdf's, van één jaar of alles." },
+          { name: "Hulp in de app", text: "Stel een vraag of stuur een idee, met een schermafbeelding erbij." },
+        ],
+      },
+    ],
   },
   ModuleBuilder: {
     anchor: "modules",
@@ -56,6 +120,13 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
     title: "Eerlijk, en makkelijk te onthouden",
     text: "Begin gratis. Stuur je meer facturen, dan neem je Basis. Daarna is er geen limiet meer.",
     note: "Prijzen exclusief btw. Per kwartaal of per maand is duurder, omdat elke betaling ons geld kost.",
+    link: { label: "Vergelijk de pakketten", href: "/prijzen#vergelijken" },
+  },
+  PlanTable: {
+    anchor: "vergelijken",
+    title: "Je betaalt niet voor functies",
+    text: "Alles zit in elk pakket. Het verschil is hoeveel facturen je per maand maakt. Prijzen zijn exclusief btw.",
+    rows: ["Offertes", "Onbeperkt klanten en producten", "Betaalknop en QR-code via Mollie", "Automatische herinneringen", "Mailen vanaf je eigen adres", "Eigen mailteksten en kleuren", "Creditfacturen en deelbetalingen", "Dashboard met omzet", "Collega's met eigen rollen", "Meerdere bedrijven", "Je administratie downloaden", "Hulp van weFactly"].map((name) => ({ name })),
   },
   Questions: {
     anchor: "vragen",
@@ -87,7 +158,7 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   SiteFooter: {
     statement: "Factureren zoals jij het wilt.",
     columns: [
-      { title: "Product", links: [{ label: "Functies", href: "/#functies" }, { label: "Modules", href: "/#modules" }, { label: "Prijzen", href: "/#prijzen" }, { label: "Wijzigingen", href: "/wijzigingen" }] },
+      { title: "Product", links: [{ label: "Alle functies", href: "/functies" }, { label: "Modules", href: "/#modules" }, { label: "Prijzen vergelijken", href: "/prijzen" }, { label: "Wijzigingen", href: "/wijzigingen" }] },
       { title: "Hulp", links: [{ label: "Kennisbank", href: "/kennisbank" }, { label: "Veelgestelde vragen", href: "/veelgestelde-vragen" }, { label: "Contact", href: "/contact" }] },
       { title: "weFactly", links: [{ label: "Blog", href: "/blog" }, { label: "Broncode op GitHub", href: "https://github.com/monomo71/wefactly" }, { label: "Inloggen", href: "/inloggen" }] },
     ],
@@ -96,26 +167,81 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   },
 };
 
-const page = (...types: BlockType[]): SiteContent => ({
+/** Per blok het type, of het type met teksten die anders zijn dan de standaard. */
+type Start = BlockType | { [Type in BlockType]: [Type, Partial<BlockProps[Type]>] }[BlockType];
+const page = (...starts: Start[]): SiteContent => ({
   version: 1,
   root: { props: {} },
-  content: types.map((type, index) => ({ type, props: { ...structuredClone(blockDefaults[type]), id: `${type}-${index + 1}` } })),
+  content: starts.map((start, index) => {
+    const [type, own] = typeof start === "string" ? [start, {}] : start;
+    return { type, props: { ...structuredClone(blockDefaults[type]), ...own, id: `${type}-${index + 1}` } };
+  }),
 });
 
 export const frameTemplate = page("SiteHeader", "SiteFooter");
 
+const pricesPage = page(
+  ["PageTitle", { title: "Eén prijs. Alles erin.", text: "Begin gratis en betaal pas als je meer facturen stuurt. Je krijgt vanaf de eerste dag alle functies." }],
+  ["Pricing", { anchor: "", title: "Kies hoe je begint", text: "Overstappen kan altijd. Alles wat je hebt gemaakt, blijft staan.", link: none }],
+  "PlanTable",
+  "Savings",
+  [
+    "Questions",
+    {
+      title: "Over betalen",
+      items: [
+        { question: "Wat telt mee als factuur?", answer: "Alleen facturen die je definitief maakt. Offertes, concepten en creditfacturen tellen niet mee." },
+        { question: "Waarom is per maand betalen duurder?", answer: "Bij elke betaling rekent onze betaalprovider kosten. Twaalf kleine betalingen kosten dus meer dan één. Betaal je per jaar, dan betaal je die kosten niet." },
+        { question: "Wordt mijn pakket vanzelf verlengd?", answer: "Ja. Een week voor elke afschrijving krijg je een bericht. Opzeggen doe je zelf in de app." },
+        { question: "Wat gebeurt er als ik opzeg?", answer: "Je houdt je pakket tot het einde van de periode die je hebt betaald. Daarna ga je terug naar Gratis en blijven al je gegevens bewaard." },
+        { question: "Wat als een betaling mislukt?", answer: "Je krijgt meteen bericht en een paar dagen de tijd om opnieuw te betalen. In die tijd blijft alles werken." },
+        { question: "Krijg ik een factuur?", answer: "Ja, na elke betaling per mail." },
+      ],
+    },
+  ],
+  "Closing",
+);
+const featuresPage = page(
+  ["PageTitle", { title: "Alles wat je nodig hebt om te factureren", text: "Van de eerste offerte tot de laatste betaling. Alle functies zitten in elk pakket, ook in Gratis." }],
+  [
+    "Features",
+    {
+      anchor: "",
+      title: "Past bij hoe jij werkt",
+      text: "Je klanten zien jouw bedrijf. Je collega's zien wat ze nodig hebben.",
+      items: [
+        { title: "Mails die klinken als jij", text: "Schrijf je eigen teksten en kies je eigen kleuren. De naam, het nummer en het bedrag vult weFactly in.", picture: "mail", image: null, band: "blue", isWide: true },
+        { title: "Je kent je klanten", text: "Contactpersonen, notities en alle facturen staan bij elkaar op één kaart.", picture: "customer", image: null, band: "purple", isWide: false },
+        { title: "Samen met je collega's", text: "Nodig ze uit en geef iedereen een eigen rol.", picture: "team", image: null, band: "orange", isWide: false },
+        { title: "Je kunt altijd bij je gegevens", text: "Download je hele administratie, van één jaar of van alles. Handig voor je boekhouder.", picture: "download", image: null, band: "pink", isWide: true },
+      ],
+      more: [],
+      link: none,
+    },
+  ],
+  "FeatureList",
+  "ModuleBuilder",
+  "Closing",
+);
+
 export const pageTemplates = {
   text: { label: "Gewone pagina", description: "Een titel en vrije tekst. Goed voor voorwaarden of contact.", content: page("PageTitle", "RichText") },
   landing: { label: "Landingspagina", description: "Kop met beeld, functies, prijzen, vragen en een laatste oproep.", content: page("Hero", "Features", "Pricing", "Questions", "Closing") },
+  prices: { label: "Prijzen", description: "Prijzen, pakketten naast elkaar, rekenhulp en vragen over betalen.", content: pricesPage },
+  features: { label: "Functies", description: "Beelden uit de app en alle functies per onderwerp.", content: featuresPage },
   empty: { label: "Leeg", description: "Je bouwt alles zelf op.", content: page() },
 };
 export type TemplateId = keyof typeof pageTemplates;
 
-const changelog = page("PageTitle", "Changelog");
-Object.assign(changelog.content[0].props, { title: "Wat er nieuw is", text: "Elke versie van weFactly, met wat er is bijgekomen en verbeterd." });
+const changelog = page(["PageTitle", { title: "Wat er nieuw is", text: "Elke versie van weFactly, met wat er is bijgekomen en verbeterd." }], "Changelog");
+
+/** Gaat omhoog als er een startpagina bij komt of een tekst verandert. Een nieuwe pagina krijgt dat nummer als `since`. */
+export const STARTER_VERSION = 2;
 
 /** De pagina's waarmee een nieuwe website begint, nog niet gepubliceerd. */
 export const firstPages = [
-  { slug: "", title: "Homepage", seoTitle: "Onbeperkt factureren voor € [prijs] per jaar | weFactly", seoDescription: "Maak offertes en facturen, laat klanten online betalen en breid uit met modules. Gratis tot [gratis] facturen per maand, daarna € [prijs] per jaar.", content: page("Hero", "Savings", "Features", "ModuleBuilder", "Audience", "Pricing", "Questions", "Closing") },
-  { slug: "wijzigingen", title: "Wijzigingen", seoTitle: "Wijzigingen per versie | weFactly", seoDescription: "Bekijk wat er per versie nieuw en verbeterd is in weFactly.", content: changelog },
+  { since: 1, slug: "", title: "Homepage", seoTitle: "Onbeperkt factureren voor € [prijs] per jaar | weFactly", seoDescription: "Maak offertes en facturen, laat klanten online betalen en breid uit met modules. Gratis tot [gratis] facturen per maand, daarna € [prijs] per jaar.", content: page("Hero", "Savings", "Features", "ModuleBuilder", "Audience", "Pricing", "Questions", "Closing") },
+  { since: 1, slug: "wijzigingen", title: "Wijzigingen", seoTitle: "Wijzigingen per versie | weFactly", seoDescription: "Bekijk wat er per versie nieuw en verbeterd is in weFactly.", content: changelog },
+  { since: 2, slug: "prijzen", title: "Prijzen", seoTitle: "Prijzen: gratis of € [prijs] per jaar | weFactly", seoDescription: "Vergelijk Gratis en Basis. Alle functies zitten in elk pakket. Voor € [prijs] per jaar stuur je onbeperkt facturen, exclusief btw.", content: pricesPage },
+  { since: 2, slug: "functies", title: "Functies", seoTitle: "Alle functies voor offertes en facturen | weFactly", seoDescription: "Offertes, facturen, online betalen, herinneringen, eigen mailteksten en een dashboard. Bekijk alles wat in weFactly zit, ook gratis.", content: featuresPage },
 ];

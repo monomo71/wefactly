@@ -5,8 +5,18 @@ import type { SiteContent } from "@/lib/website/shared";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
-/** Of de openbare website aan staat. Er is altijd hoogstens één rij. */
-export const siteSettings = pgTable("site_settings", { id: integer("id").primaryKey().default(1), isEnabled: boolean("is_enabled").default(false).notNull() }, (table) => [check("site_settings_one_check", sql`${table.id} = 1`)]);
+/** Er is altijd hoogstens één rij. */
+export const siteSettings = pgTable(
+  "site_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** Of de openbare website aan staat. */
+    isEnabled: boolean("is_enabled").default(false).notNull(),
+    /** Tot welk nummer de startpagina's van weFactly al zijn klaargezet. */
+    starterVersion: integer("starter_version").default(0).notNull(),
+  },
+  (table) => [check("site_settings_one_check", sql`${table.id} = 1`)],
+);
 
 /** Pagina's van de openbare website. Bezoekers zien alleen `published`. */
 export const sitePage = pgTable(

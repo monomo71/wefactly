@@ -11,7 +11,8 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Openbare website van weFactly, die je zelf beheert in Beheer. Standaard staat hij uit en komen bezoekers op de inlogpagina
 - Pagina's maken en bewerken door blokken te slepen, met eigen teksten en afbeeldingen, een voorbeeld voor computer, tablet en telefoon, en automatisch bewaren als concept
 - Publiceren, offline halen en een vorige versie terugzetten
-- Prijzen en wijzigingen op de website vullen zichzelf in
+- Prijzen, een vergelijking van je pakketten en de wijzigingen per versie vullen zichzelf in
+- Kant-en-klare pagina's voor prijzen, functies en wijzigingen
 - Het dashboard van de app staat nu op `/dashboard`
 
 ## 0.12.0

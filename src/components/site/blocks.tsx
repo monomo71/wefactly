@@ -6,9 +6,11 @@ import { appSlugs, safeHref, type SiteBlock, type SiteData } from "@/lib/website
 import { Audience, type AudienceProps } from "./audience";
 import { Changelog } from "./changelog";
 import { Closing, type ClosingProps } from "./closing";
+import { FeatureList, type FeatureListProps } from "./feature-list";
 import { Features, type FeaturesProps } from "./features";
 import { Hero, type HeroProps } from "./hero";
 import { ModuleBuilder, type ModuleBuilderProps } from "./module-builder";
+import { PlanTable, type PlanTableProps } from "./plan-table";
 import { Pricing, type PricingProps } from "./pricing";
 import { Questions, type QuestionsProps } from "./questions";
 import { Savings, type SavingsProps } from "./savings";
@@ -22,9 +24,11 @@ export type BlockProps = {
   PageTitle: PageTitleProps;
   Savings: Omit<SavingsProps, "yearPrice">;
   Features: FeaturesProps;
+  FeatureList: FeatureListProps;
   ModuleBuilder: Omit<ModuleBuilderProps, "modules">;
   Audience: AudienceProps;
   Pricing: Omit<PricingProps, "plans" | "surcharges">;
+  PlanTable: Omit<PlanTableProps, "plans" | "surcharges">;
   Questions: QuestionsProps;
   RichText: RichTextProps;
   ImageText: ImageTextProps;
@@ -42,9 +46,11 @@ export const blocks: { [Type in BlockType]: (props: BlockProps[Type], data: Site
   PageTitle: (props) => <PageTitle {...props} />,
   Savings: (props, data) => <Savings {...props} yearPrice={data.yearPrice} />,
   Features: (props) => <Features {...props} />,
+  FeatureList: (props) => <FeatureList {...props} />,
   ModuleBuilder: (props, data) => <ModuleBuilder {...props} modules={data.modules} />,
   Audience: (props) => <Audience {...props} />,
   Pricing: (props, data) => <Pricing {...props} plans={data.plans} surcharges={data.surcharges} />,
+  PlanTable: (props, data) => <PlanTable {...props} plans={data.plans} surcharges={data.surcharges} />,
   Questions: (props) => <Questions {...props} />,
   RichText: (props) => <RichText {...props} />,
   ImageText: (props) => <ImageText {...props} />,
@@ -88,6 +94,8 @@ export function prepare(value: unknown, options: PrepareOptions, key = ""): unkn
   }
   if (Array.isArray(value)) return value.filter((item) => !options.hideMissing || !isMissing(item, options.data.publishedSlugs)).map((item) => prepare(item, options));
   if (typeof value !== "object" || value === null || isValidElement(value)) return value;
+  // Een knop zonder tekst wordt niet getekend.
+  if (options.hideMissing && isMissing(value, options.data.publishedSlugs)) return { label: "", href: "" };
   return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, prepare(item, options, name)]));
 }
 

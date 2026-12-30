@@ -18,3 +18,6 @@ export function termPrice(yearPrice: number, term: Term, surcharges: Surcharges)
 
 /** Centen als tekst voor een invoerveld. */
 export const centsInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+/** Bedrag voor de website: zonder centen als die er niet zijn. */
+export const wholeEuro = (cents: number) => `€\u00a0${(cents / 100).toLocaleString("nl-NL", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
