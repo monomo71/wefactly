@@ -72,9 +72,28 @@ export const sendPlanRenewalMail = (owner: Person, values: PlanValues & { verlen
 export const sendPlanReminderMail = (owner: Person, values: PlanValues & { einddatum: string }) => sendTemplate("planReminder", owner, planUrl(), values);
 export const sendPlanFailedMail = (owner: Person, values: PlanValues & { gevolg: string }) => sendTemplate("planFailed", owner, planUrl(), values);
 
+const getAdmins = () => db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));
+
+type TicketValues = { organisatie: string; ticket: string; onderwerp: string; bericht: string };
+/** Aan alle beheerders van weFactly. */
+export async function sendTicketReceivedMail(id: string, values: TicketValues & { soort: string }) {
+  for (const admin of await getAdmins()) await sendTemplate("ticketReceived", admin, `${appUrl()}/beheer/tickets?bekijk=${id}`, values);
+}
+/** Aan wie het ticket heeft gemaakt. */
+export const sendTicketReplyMail = (person: Person, id: string, values: TicketValues) => sendTemplate("ticketReply", person, `${appUrl()}/hulp?bekijk=${id}`, values);
+
+/** Aan een eigenaar van een bedrijf waar lang niemand heeft ingelogd. */
+export const sendInactiveMail = (owner: Person, values: { organisatie: string; "laatst actief": string; "reageren tot": string }) => sendTemplate("inactive", owner, appUrl(), values);
+/** Aan alle beheerders van weFactly. Geeft terug of het bij iemand is aangekomen. */
+export async function sendInactiveListMail(companies: string) {
+  let isSent = false;
+  for (const admin of await getAdmins()) isSent = (await sendTemplate("inactiveList", admin, `${appUrl()}/beheer`, { bedrijven: companies })) || isSent;
+  return isSent;
+}
+
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {
-  const admins = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));
+  const admins = await getAdmins();
   for (const admin of admins) await sendTemplate("backupFailed", admin, `${appUrl()}/beheer/back-ups`, { probleem: problem, "laatste back-up": lastGood });
 }
 

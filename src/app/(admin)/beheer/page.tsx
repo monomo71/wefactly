@@ -4,6 +4,7 @@ import { StatusPill } from "@/components/template/status-pill";
 import { getLastGood } from "@/lib/backups/service";
 import { addDays, formatMoment, today } from "@/lib/dates";
 import { listDeleted } from "@/lib/deletions";
+import { getPlatformSettings } from "@/lib/mail/account";
 import { listOrganizations } from "@/lib/organizations";
 import { FREE_PLAN, listPlans } from "@/lib/plans";
 import { requirePlatformAdmin } from "@/lib/session";
@@ -21,11 +22,12 @@ export const metadata: Metadata = { title: "Bedrijven" };
 
 export default async function OrganizationsPage() {
   await requirePlatformAdmin();
-  const [organizations, lastGood, deleted, plans] = await Promise.all([listOrganizations(), getLastGood(), listDeleted(), listPlans()]);
+  const [organizations, lastGood, deleted, plans, settings] = await Promise.all([listOrganizations(), getLastGood(), listDeleted(), listPlans(), getPlatformSettings()]);
   return (
     <OrganizationsView
       plans={plans.map(({ id, name, description }) => ({ id, name, description }))}
       freePlanId={FREE_PLAN}
+      inactivity={{ months: settings.inactiveMonths, days: settings.inactiveResponseDays }}
       now={new Date().getTime()}
       today={today()}
       defaultDeleteOn={addDays(today(), 30)}

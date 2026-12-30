@@ -16,6 +16,8 @@ const kinds = {
   producten: { extension: "webp", sizes: { groot: 1200, klein: 160 }, fit: "inside" },
   // Een pdf kan geen WebP bevatten, vandaar PNG.
   logo: { extension: "png", sizes: { groot: 800 }, fit: "inside" },
+  // Groot genoeg om de tekst op een schermafbeelding te lezen.
+  tickets: { extension: "webp", sizes: { groot: 2400 }, fit: "inside" },
   // Een profielfoto is altijd vierkant.
   avatar: { extension: "webp", sizes: { groot: 256 }, fit: "cover" },
 } as const;

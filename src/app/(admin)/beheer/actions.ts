@@ -14,6 +14,8 @@ import { confirmPassword } from "@/lib/confirm-password";
 import { addDays, today } from "@/lib/dates";
 import { announceDeletion, cancelDeletion, deleteOrganization } from "@/lib/deletions";
 import { requestExport } from "@/lib/export/start";
+import { keepInactive } from "@/lib/inactivity";
+import { savePlatformSettings } from "@/lib/mail/account";
 import { type FormResult, invalid } from "@/lib/form-result";
 import { addonModules, type ModuleKey } from "@/lib/modules";
 import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
@@ -66,6 +68,27 @@ export async function changeAccess(organizationId: string, values: { access: str
   const result = await setAccess(String(organizationId), parsed.data.access, parsed.data.reason, user.name);
   revalidatePath("/beheer");
   return result;
+}
+
+const whole = (min: number, max: number) => z.string().trim().regex(/^\d{1,3}$/, `Vul een heel getal in van ${min} tot en met ${max}.`).transform(Number).refine((value) => value >= min && value <= max, `Vul een heel getal in van ${min} tot en met ${max}.`);
+const inactivitySchema = z.object({ inactiveMonths: whole(0, 60), inactiveResponseDays: whole(7, 180) });
+
+/** Wanneer een bedrijf dat niet wordt gebruikt bericht krijgt. */
+export async function saveInactivitySettings(values: Record<string, FormDataEntryValue>): Promise<FormResult> {
+  await requirePlatformAdmin();
+  const parsed = inactivitySchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error);
+  await savePlatformSettings(parsed.data);
+  revalidatePath("/beheer");
+  return { ok: true };
+}
+
+/** Houdt een ongebruikt bedrijf. De telling begint opnieuw. */
+export async function keepOrganization(organizationId: string): Promise<ActionResult> {
+  await requirePlatformAdmin();
+  const isKept = await keepInactive(String(organizationId));
+  revalidatePath("/beheer");
+  return isKept ? { ok: true } : { ok: false, message: "Dit bedrijf heeft al gereageerd. Vernieuw de pagina." };
 }
 
 const visitSchema = z.object({ reason: reasonText.refine((value) => value.length >= 5, NO_REASON), canEdit: z.boolean() });

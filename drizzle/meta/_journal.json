@@ -176,6 +176,13 @@
       "when": 1798646686525,
       "tag": "0024_mislukte_betaling_en_meekijken",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798648108865,
+      "tag": "0025_tickets_en_inactief",
+      "breakpoints": true
     }
   ]
 }

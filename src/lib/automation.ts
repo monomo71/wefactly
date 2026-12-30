@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { customer, invoice, mailMessage, notification, organization, organizationRestriction, quote, reminderSettings } from "@/db/schema";
 import { addDays, currentHour, today } from "@/lib/dates";
 import { remindDeletions } from "@/lib/deletions";
+import { checkInactivity } from "@/lib/inactivity";
 import { getDue, toDueFields } from "@/lib/invoice";
 import { runSubscriptions } from "@/lib/billing/subscriptions";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
@@ -153,6 +154,11 @@ export async function runAutomation() {
     await remindDeletions();
   } catch (error) {
     console.error("Herinneringen aan het verwijderen van een bedrijf mislukt", error);
+  }
+  try {
+    await checkInactivity();
+  } catch (error) {
+    console.error("Controleren op ongebruikte bedrijven mislukt", error);
   }
   const owners = await db
     .select({ id: organization.id, name: organization.name })

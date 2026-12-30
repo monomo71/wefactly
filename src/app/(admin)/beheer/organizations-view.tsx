@@ -16,15 +16,17 @@ import { Panel } from "@/components/template/panel";
 import { StatTiles } from "@/components/template/stat-tiles";
 import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { type SummaryItem, SummaryList } from "@/components/template/summary-list";
+import { Button } from "@/components/ui/button";
 import { accessLabels, type Restriction, restrictionLabels } from "@/lib/access";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 
 import { AccessPanel } from "./access-panel";
-import { cancelOrganizationDeletion, downloadOrganization, loadOrganization, setOrganizationModules } from "./actions";
+import { cancelOrganizationDeletion, downloadOrganization, keepOrganization, loadOrganization, setOrganizationModules } from "./actions";
 import { AnnounceDeletionPanel, DeleteForGoodPanel } from "./deletion-panels";
 import { GiftPanel, type PlanOption } from "./gift-panel";
 import { formatDay, OrganizationCard } from "./organization-card";
+import { InactivityPanel } from "./inactivity-panel";
 import { VisitPanel } from "./visit-panel";
 
 export type Organization = {
@@ -43,6 +45,8 @@ export type Organization = {
   paidPlan: string | null;
   /** Modules die bij het pakket horen. */
   planModules: string[];
+  /** De mail over lang niet gebruiken is verstuurd en er is nog niet gereageerd. */
+  inactivity: { noticedLabel: string; respondByLabel: string; isOverdue: boolean } | null;
   gift: { planId: string; until: string | null; note: string; hasEnded: boolean } | null;
 };
 
@@ -51,6 +55,7 @@ const activities = {
   new: { label: "Nieuw", tone: "blue" },
   active: { label: "Actief", tone: "green" },
   quiet: { label: "Stil", tone: "amber" },
+  unanswered: { label: "Geen reactie", tone: "red" },
   paused: { label: accessLabels.paused, tone: "purple" },
   blocked: { label: accessLabels.blocked, tone: "red" },
   closing: { label: restrictionLabels.closing, tone: "red" },
@@ -59,6 +64,7 @@ const activities = {
 /** Een gepauzeerd of geblokkeerd bedrijf heeft alleen die status. Nieuw is de eerste 30 dagen. Daarna telt of er de laatste 30 dagen iemand bezig is geweest. */
 function getActivity(row: Organization, now: number): keyof typeof activities {
   if (row.restriction) return row.restriction.kind;
+  if (row.inactivity?.isOverdue) return "unanswered";
   if (now - row.createdAt < MONTH) return "new";
   return row.lastActiveAt !== null && now - row.lastActiveAt < MONTH ? "active" : "quiet";
 }
@@ -73,9 +79,10 @@ type OrganizationsViewProps = {
   lastBackup: string;
   plans: PlanOption[];
   freePlanId: string;
+  inactivity: { months: number; days: number };
 };
 
-export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup, plans, freePlanId }: OrganizationsViewProps) {
+export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup, plans, freePlanId, inactivity }: OrganizationsViewProps) {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isViewing, setIsViewing] = useState(false);
@@ -83,6 +90,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
   const [isEditing, setIsEditing] = useState(false);
   const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
   const [giftPanel, setGiftPanel] = useState({ open: false, key: 0 });
+  const [inactivityPanel, setInactivityPanel] = useState({ open: false, key: 0 });
   const [visitPanel, setVisitPanel] = useState({ open: false, key: 0 });
   const [exportPanel, setExportPanel] = useState({ open: false, key: 0 });
   const [deletionPanel, setDeletionPanel] = useState<{ open: boolean; key: number; step: "announce" | "delete" }>({ open: false, key: 0, step: "announce" });
@@ -158,6 +166,15 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
     setDeletionPanel((current) => ({ open: true, key: current.key + 1, step }));
   }
 
+  function keep(row: Organization) {
+    setIsViewing(false);
+    startTransition(async () => {
+      const result = await keepOrganization(row.id);
+      if (result.ok) toast.success(`${row.name} blijft bewaard`);
+      else toast.error(result.message);
+    });
+  }
+
   function cancelDeletion() {
     if (!selected) return;
     setIsCanceling(false);
@@ -181,7 +198,8 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
   }
 
   return (
-    <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken">
+    <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken" actions={<Button size="sm" variant="outline" onClick={() => setInactivityPanel(({ key }) => ({ open: true, key: key + 1 }))}>Lang niet gebruikt</Button>}>
+      <InactivityPanel key={`inactief-${inactivityPanel.key}`} open={inactivityPanel.open} onOpenChange={(open) => setInactivityPanel((current) => ({ ...current, open }))} months={inactivity.months} days={inactivity.days} />
       <StatTiles
         stats={[
           { label: "Bedrijven", value: organizations.length, hint: `${organizations.filter((item) => now - item.createdAt < MONTH).length} nieuw in de laatste 30 dagen` },
@@ -208,7 +226,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
         ]}
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditPlan={editPlan} onEditAccess={editAccess} onDownload={download} onVisit={visit}
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditPlan={editPlan} onEditAccess={editAccess} onDownload={download} onVisit={visit} onKeep={keep}
         onAnnounceDeletion={(row) => openDeletion(row, "announce")}
         onCancelDeletion={(row) => {
           setSelectedId(row.id);

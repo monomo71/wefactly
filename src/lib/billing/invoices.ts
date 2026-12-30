@@ -47,8 +47,8 @@ async function ensureCustomer(tx: Transaction, seller: Organization, buyer: Orga
 }
 
 /**
- * Maakt de factuur en boekt de betaling. Bij een testbetaling blijft het een concept, zodat er geen echt nummer aan opgaat.
- * Dat gebeurt ook als er gegevens ontbreken: de betaling is dan wel binnen, maar de factuur moet met de hand worden afgemaakt.
+ * Maakt de factuur meteen definitief en zet hem op betaald, ook bij een testbetaling.
+ * Alleen als er gegevens ontbreken blijft het een concept: de betaling is dan wel binnen, maar de factuur moet met de hand worden afgemaakt.
  */
 export async function createPlanInvoice(tx: Transaction, seller: Organization, buyer: Organization, owner: typeof subscription.$inferSelect, payment: Payment, period: { start: string; end: string }, paidOn: string) {
   const customerId = await ensureCustomer(tx, seller, buyer, owner.customerId);
@@ -64,7 +64,7 @@ export async function createPlanInvoice(tx: Transaction, seller: Organization, b
       invoiceDate,
       paymentTermDays,
       dueDate: addDays(invoiceDate, paymentTermDays),
-      notes: payment.isTest ? "Testbetaling. Dit concept mag weg." : "",
+      notes: payment.isTest ? "Testbetaling. Er is niets echt betaald." : "",
       ...totalColumns(totals),
     })
     .returning({ id: invoice.id });
@@ -80,12 +80,12 @@ export async function createPlanInvoice(tx: Transaction, seller: Organization, b
     vatRate: line.vatRate,
   });
   const parties = await getCurrentParties(tx, seller, customerId);
-  if (payment.isTest || missingOfCompany(parties.company).length > 0 || missingOfCustomer(parties.customer).length > 0) return { customerId, invoiceId: draft.id, bookingId: null, number: null };
+  if (missingOfCompany(parties.company).length > 0 || missingOfCustomer(parties.customer).length > 0) return { customerId, invoiceId: draft.id, bookingId: null, number: null };
 
   const number = await numberInvoice(tx, seller.id, draft.id, { parties });
   const [booking] = await tx
     .insert(invoicePayment)
-    .values({ organizationId: seller.id, invoiceId: draft.id, amount: toEuros(payment.amountIncl), paidOn, method: "online", createdByName: "Mollie" })
+    .values({ organizationId: seller.id, invoiceId: draft.id, amount: toEuros(payment.amountIncl), paidOn, method: "online", createdByName: payment.isTest ? "Mollie (test)" : "Mollie" })
     .returning({ id: invoicePayment.id });
   await updateSettlement(tx, seller.id, draft.id);
   return { customerId, invoiceId: draft.id, bookingId: booking.id, number };

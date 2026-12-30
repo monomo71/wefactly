@@ -26,13 +26,14 @@ type OrganizationCardProps = {
   onEditAccess: (organization: Organization) => void;
   onDownload: (organization: Organization) => void;
   onVisit: (organization: Organization) => void;
+  onKeep: (organization: Organization) => void;
   onAnnounceDeletion: (organization: Organization) => void;
   onCancelDeletion: (organization: Organization) => void;
   onDeleteForGood: (organization: Organization) => void;
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onVisit, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onVisit, onKeep, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
   const contact = details?.contact;
   const isClosing = organization?.restriction?.kind === "closing";
   return (
@@ -51,6 +52,7 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               </>
             ) : (
               <>
+                {organization.inactivity && <Button size="sm" variant="outline" onClick={() => onKeep(organization)}>Bewaren</Button>}
                 <Button size="sm" variant="outline" onClick={() => onAnnounceDeletion(organization)}>Verwijderen</Button>
                 <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
                 <Button size="sm" variant="outline" onClick={() => onEditPlan(organization)}>Pakket weggeven</Button>
@@ -81,6 +83,17 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
           {organization.restriction && !isClosing && (
             <DetailSection title="Toegang">
               <DetailList items={[{ label: "Nu", value: restrictionLabels[organization.restriction.kind] }, { label: "Reden", value: organization.restriction.reason, wide: true }]} />
+            </DetailSection>
+          )}
+          {organization.inactivity && !isClosing && (
+            <DetailSection title="Lang niet gebruikt">
+              <DetailList
+                items={[
+                  { label: "Mail verstuurd", value: organization.inactivity.noticedLabel },
+                  { label: "Kan reageren tot en met", value: organization.inactivity.respondByLabel },
+                  { label: "Nu", value: organization.inactivity.isOverdue ? "Niemand heeft ingelogd. Kies Bewaren of Verwijderen." : "We wachten op een reactie.", wide: true },
+                ]}
+              />
             </DetailSection>
           )}
           <DetailSection title="Pakket">

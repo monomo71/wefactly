@@ -97,13 +97,13 @@ export async function getNotifications(organizationId: string, userId: string): 
     syncQuotes(organizationId, date),
     db
       .delete(notification)
-      .where(and(eq(notification.organizationId, organizationId), inArray(notification.kind, ["member_joined", "reminder_failed", "payment_received", "payment_returned", "plan_failed", "platform_visit"]), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
+      .where(and(eq(notification.organizationId, organizationId), inArray(notification.kind, ["member_joined", "reminder_failed", "payment_received", "payment_returned", "plan_failed", "platform_visit", "ticket_reply"]), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
   ]);
   const rows = await db
     .select({ item: notification, readAt: notificationRead.readAt })
     .from(notification)
     .leftJoin(notificationRead, and(eq(notificationRead.notificationId, notification.id), eq(notificationRead.userId, userId)))
-    .where(and(eq(notification.organizationId, organizationId), or(isNull(notification.actorId), ne(notification.actorId, userId))))
+    .where(and(eq(notification.organizationId, organizationId), or(isNull(notification.actorId), ne(notification.actorId, userId)), or(isNull(notification.recipientId), eq(notification.recipientId, userId))))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(MAX_ITEMS);
   return rows.map(({ item, readAt }) => ({

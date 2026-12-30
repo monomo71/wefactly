@@ -176,7 +176,7 @@ async function settleReturnedInvoice(tx: Transaction, seller: Organization, row:
   if (!earlier) return null;
   const [booking] = await tx
     .insert(invoicePayment)
-    .values({ organizationId: seller.id, invoiceId: earlier.invoiceId, amount: toEuros(row.amountIncl), paidOn, method: "online", createdByName: "Mollie" })
+    .values({ organizationId: seller.id, invoiceId: earlier.invoiceId, amount: toEuros(row.amountIncl), paidOn, method: "online", createdByName: row.isTest ? "Mollie (test)" : "Mollie" })
     .returning({ id: invoicePayment.id });
   await updateSettlement(tx, seller.id, earlier.invoiceId);
   return { invoiceId: earlier.invoiceId, bookingId: booking.id, number: earlier.number };
@@ -246,7 +246,7 @@ export async function syncPlanPayment(id: string): Promise<ProviderPayment | nul
           kind: "payment_received",
           subjectKey: id,
           title: `${buyer.name} heeft een pakket betaald${row.isTest ? " (test)" : ""}`,
-          body: `${euro(row.amountIncl)} inclusief btw. ${reused ? `Factuur ${made.number} is nu betaald.` : made.number ? `Factuur ${made.number} is gemaakt.` : row.isTest ? "Er staat een conceptfactuur klaar, die mag weg." : "Er staat een conceptfactuur klaar. Vul de ontbrekende gegevens aan en maak hem definitief."}`,
+          body: `${euro(row.amountIncl)} inclusief btw. ${reused ? `Factuur ${made.number} is nu betaald.` : made.number ? `Factuur ${made.number} is gemaakt en op betaald gezet.` : "Er staat een conceptfactuur klaar. Vul de ontbrekende gegevens aan en maak hem definitief."}`,
           href: `/facturen?bekijk=${made.invoiceId}`,
         })
         .onConflictDoNothing();

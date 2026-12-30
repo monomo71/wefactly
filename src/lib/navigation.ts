@@ -4,6 +4,7 @@ import {
   FileTextIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  LifeBuoyIcon,
   MailIcon,
   MailOpenIcon,
   PackageIcon,
@@ -26,12 +27,14 @@ export const mainNavigation: NavItem[] = [
 ];
 
 export const footerNavigation: NavItem[] = [
+  { title: "Hulp", href: "/hulp", icon: LifeBuoyIcon },
   { title: "Instellingen", href: "/instellingen", icon: SettingsIcon },
 ];
 
 /** Het menu van de beheeromgeving, alleen voor de beheerder van weFactly. */
 export const adminNavigation: NavItem[] = [
   { title: "Bedrijven", href: "/beheer", icon: Building2Icon },
+  { title: "Tickets", href: "/beheer/tickets", icon: LifeBuoyIcon },
   { title: "Pakketten", href: "/beheer/pakketten", icon: LayersIcon },
   { title: "E-mail", href: "/beheer/e-mail", icon: MailIcon },
   { title: "Mailteksten", href: "/beheer/mailteksten", icon: MailOpenIcon },

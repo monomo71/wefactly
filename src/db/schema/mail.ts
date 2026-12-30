@@ -72,6 +72,10 @@ export const platformSettings = pgTable(
     microsoftTenant: text("microsoft_tenant").default("common").notNull(),
     /** Na het terugzetten van een back-up gaat er niets automatisch de deur uit, tot de beheerder dat weer aanzet. */
     automationPausedAt: timestamp("automation_paused_at", { withTimezone: true }),
+    /** Na zoveel maanden zonder inloggen krijgt een bedrijf bericht. 0 is uit. */
+    inactiveMonths: integer("inactive_months").default(12).notNull(),
+    /** Zoveel dagen heeft het bedrijf daarna om te reageren. */
+    inactiveResponseDays: integer("inactive_response_days").default(30).notNull(),
     updatedAt: updatedAt(),
   },
   (table) => [check("platform_settings_single_check", sql`${table.id} = 1`)],

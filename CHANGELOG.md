@@ -19,6 +19,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Bericht een week voor elke automatische afschrijving, en als een betaling niet lukt of wordt teruggeboekt
 - Na een mislukte betaling 14 dagen de tijd om opnieuw te betalen, met een betaalknop en herinneringen halverwege en op de laatste dag. Het aantal dagen is in te stellen in Beheer
 - Als beheerder inloggen bij een bedrijf om mee te kijken, met een reden. Het bedrijf ziet dat meteen op het scherm en kan het later terugzien bij Gebruikers. Standaard kun je alleen bekijken
+- Hulp: elk bedrijf kan een vraag stellen, een probleem melden of een idee insturen, met een schermafbeelding
+- Tickets in Beheer: antwoorden, notities maken, een status kiezen en meteen meekijken bij het bedrijf. Beide kanten krijgen een mail bij een nieuw bericht
+- Bericht aan bedrijven waar 12 maanden niemand heeft ingelogd, en daarna aan de beheerder. Het aantal maanden is in te stellen
 
 ## 0.11.0
 

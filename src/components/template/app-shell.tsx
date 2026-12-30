@@ -36,11 +36,13 @@ type AppShellProps = {
   /** De gewone app of de beheeromgeving van weFactly. */
   area: "app" | "admin";
   account: UserMenuProps;
+  /** Aantal dat aandacht vraagt per menu-onderdeel, op adres. */
+  counts?: Record<string, number>;
   children: React.ReactNode;
 };
 
 /** Vaste omlijsting van elke pagina: menu links, bovenbalk met kruimelpad en gebruikersmenu. */
-export function AppShell({ area, account, children }: AppShellProps) {
+export function AppShell({ area, account, counts = {}, children }: AppShellProps) {
   const isAdmin = area === "admin";
 
   return (
@@ -52,11 +54,11 @@ export function AppShell({ area, account, children }: AppShellProps) {
           </Link>
         </SidebarHeader>
         <SidebarContent className="py-4">
-          <NavMenu items={isAdmin ? adminNavigation : mainNavigation} label="Hoofdmenu" />
+          <NavMenu items={isAdmin ? adminNavigation : mainNavigation} counts={counts} label="Hoofdmenu" />
         </SidebarContent>
         {!isAdmin && (
           <SidebarFooter className="border-t border-sidebar-border px-0 py-4">
-            <NavMenu items={footerNavigation} label="Beheer" />
+            <NavMenu items={footerNavigation} counts={counts} label="Beheer" />
           </SidebarFooter>
         )}
       </Sidebar>
@@ -68,7 +70,7 @@ export function AppShell({ area, account, children }: AppShellProps) {
   );
 }
 
-function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
+function NavMenu({ items, counts, label }: { items: NavItem[]; counts: Record<string, number>; label: string }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -92,6 +94,7 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
                 >
                   <item.icon />
                   <span>{item.title}</span>
+                  {counts[item.href] > 0 && <span className="ml-auto text-xs font-bold tabular-nums">{counts[item.href]}<span className="sr-only"> ongelezen</span></span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             );

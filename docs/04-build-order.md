@@ -44,8 +44,8 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Betalen en automatisch verlengen via Mollie van de eigenaar van weFactly, met een factuur voor het bedrijf (klaar). Bundels en losse modules zijn nog niet te koop; dat volgt als er modules zijn.
    - Niet betaald: 14 dagen om alsnog te betalen, met herinneringen, en daarna terug naar Gratis (klaar).
    - Als beheerder inloggen bij een bedrijf om mee te kijken (klaar).
-   - Een mail na 12 maanden niet inloggen. Reageert niemand, dan krijgt de beheerder een bericht en kan die het verwijderen aankondigen.
-   - Tickets: bedrijven stellen vragen, melden problemen en doen ideeën aan de beheerder van weFactly (nog te bespreken).
+   - Een mail na 12 maanden niet inloggen, instelbaar. Reageert niemand, dan krijgt de beheerder een bericht en kan die het bedrijf bewaren of het verwijderen aankondigen (klaar).
+   - Tickets: bedrijven stellen vragen, melden problemen en doen ideeën aan de beheerder van weFactly (klaar).
 10. **CMS:** de openbare website van weFactly zelf beheren.
 11. **Mailings:** mailings naar de klanten van weFactly.
 12. **Online zetten:** het basis-facturatiesysteem, versie 1.0.0.
@@ -69,7 +69,8 @@ Besloten:
 - **Verlengen:** weFactly bepaalt zelf wanneer er wordt afgeschreven: op de eerste dag van de nieuwe periode, met een bericht een week vooraf. Zolang de afschrijving loopt houdt het bedrijf het pakket. Lopende klanten houden hun eigen prijs als de prijs in Beheer verandert. Bij een pauze, een cadeau of uitgezette pakketten wordt er niet afgeschreven.
 - **Mislukte betaling:** het bedrijf houdt het pakket nog 14 dagen (instelbaar) en krijgt meteen, halverwege en op de laatste dag een mail. Daarna geldt het gratis pakket. Wie binnen die dagen betaalt, betaalt de gemiste periode tegen de afgesproken prijs. Geeft de beheerder het geld zelf terug, dan stopt het pakket zonder herinneringen.
 - **Inloggen bij een bedrijf:** de beheerder kijkt mee met het eigen account en een reden, een uur lang, standaard zonder iets te kunnen wijzigen. Het bedrijf ziet het meteen en kan het terugzien. Gebruikers beheren en de administratie downloaden kan zo niet.
-- **Facturen voor pakketten:** komen in het eigen bedrijf van de beheerder, dat zelf geen limiet heeft. In de testmodus blijven het concepten. Zelf betalen kan alleen voor bedrijven in Nederland, omdat voor het buitenland andere btw-regels gelden.
+- **Tickets:** een eigenaar of beheerder ziet alle tickets van het bedrijf, een medewerker alleen die van zichzelf. Een bedrijf dat is gepauzeerd kan ook tickets sturen. Bedrijven zien elkaars ideeën niet; stemmen op ideeën kan later.
+- **Facturen voor pakketten:** komen in het eigen bedrijf van de beheerder, dat zelf geen limiet heeft. Ze worden meteen definitief, op betaald gezet en gemaild, ook bij een testbetaling. Zelf betalen kan alleen voor bedrijven in Nederland, omdat voor het buitenland andere btw-regels gelden.
 - **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
 
 ## Vragen bij elke nieuwe functie

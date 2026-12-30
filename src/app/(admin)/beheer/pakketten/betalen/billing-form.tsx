@@ -51,7 +51,7 @@ export function BillingForm({ settings, companies, problem }: BillingFormProps) 
                 {settings ? (
                   <>
                     <StatusPill tone={settings.isTest ? "amber" : "green"}>{settings.isTest ? "Testmodus" : "Actief"}</StatusPill>
-                    <span>{settings.isTest ? "Een testbetaling geeft een klant wel het pakket. De factuur blijft een concept en gaat niet per mail." : "Klanten kunnen zelf een pakket kiezen en betalen."}</span>
+                    <span>{settings.isTest ? "Een testbetaling geeft een klant wel het pakket. De factuur krijgt een gewoon nummer uit je eigen bedrijf en gaat per mail naar de klant." : "Klanten kunnen zelf een pakket kiezen en betalen."}</span>
                   </>
                 ) : (
                   "Klanten kunnen nog niet zelf betalen."

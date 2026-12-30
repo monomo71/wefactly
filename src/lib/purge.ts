@@ -34,7 +34,12 @@ async function listFiles(client: Pick<pg.ClientBase, "query">, { organizationId,
      union select 'avatar/' || avatar_id || '-groot.webp' from "user" where id = any($2) and avatar_id is not null`,
     [organizationId, userIds],
   );
-  return rows.map((row) => row.name);
+  // Een oudere back-up heeft nog geen tickets.
+  const { rows: found } = await client.query<{ exists: boolean }>("select to_regclass('public.ticket_message') is not null as exists");
+  const { rows: images } = found[0].exists
+    ? await client.query<{ name: string }>("select 'tickets/' || m.image_id || '-groot.webp' as name from ticket_message m join ticket t on t.id = m.ticket_id where t.organization_id = $1 and m.image_id is not null", [organizationId])
+    : { rows: [] };
+  return [...rows, ...images].map((row) => row.name);
 }
 
 /** Verwijdert alles binnen de lopende transactie. Geeft de bestanden die daarna ook weg moeten, of null als er niets van dit bedrijf in stond. */
