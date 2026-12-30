@@ -21,6 +21,7 @@ import { addonModules, type ModuleKey } from "@/lib/modules";
 import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
 import { type AccessResult, setAccess } from "@/lib/restrictions";
 import { requirePlatformAdmin } from "@/lib/session";
+import { resetTwoFactor } from "@/lib/two-factor";
 import { startVisit } from "@/lib/visits";
 
 const inputSchema = z.object({
@@ -151,4 +152,13 @@ export async function loadOrganization(id: string): Promise<DetailsResult> {
   const [found] = await db.select({ id: organization.id }).from(organization).where(eq(organization.id, String(id)));
   if (!found) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
   return { ok: true, details: await getOrganizationDetails(found.id) };
+}
+
+/** Voor wie zijn telefoon en herstelcodes kwijt is. Diegene stelt de tweede stap daarna opnieuw in. */
+export async function resetLogin(organizationId: string, values: { userId: string; isChecked: boolean; password: string }): Promise<FormResult> {
+  await requirePlatformAdmin();
+  if (values.isChecked !== true) return { ok: false, message: "Controleer eerst of je echt met deze persoon te maken hebt, en zet dan de schakelaar aan." };
+  const wrong = await confirmPassword(String(values.password));
+  if (wrong) return { ok: false, message: CHECK_FIELDS, errors: { password: wrong } };
+  return resetTwoFactor(String(organizationId), String(values.userId));
 }

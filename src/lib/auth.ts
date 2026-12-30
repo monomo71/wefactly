@@ -1,14 +1,20 @@
+import { randomInt } from "node:crypto";
 import { after } from "next/server";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { admin, organization } from "better-auth/plugins";
+import { admin, organization, twoFactor } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { notifyMemberJoined } from "@/lib/notifications";
-import { sendPasswordMail, sendVerificationMail } from "@/lib/mail/platform";
+import { sendPasswordMail, sendTwoFactorMail, sendVerificationMail } from "@/lib/mail/platform";
+
+/** Zonder letters en cijfers die op elkaar lijken, want deze codes schrijft iemand misschien over van papier. */
+const CODE_LETTERS = "23456789abcdefghjkmnpqrstuvwxyz";
+const createRecoveryCode = () => Array.from({ length: 12 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("").replace(/(.{4})(?=.)/g, "$1-");
 
 export const auth = betterAuth({
   appName: "weFactly",
@@ -33,7 +39,19 @@ export const auth = betterAuth({
   },
   // Mailen gebeurt na het antwoord. Zo is aan de wachttijd niet te zien of een account bestaat.
   advanced: { backgroundTasks: { handler: (task) => after(() => task) } },
+  hooks: {
+    after: createAuthMiddleware(async (context) => {
+      if (context.context.returned instanceof APIError) return;
+      const user = context.context.newSession?.user ?? context.context.session?.user;
+      if (!user) return;
+      if (context.path === "/two-factor/disable") await sendTwoFactorMail(user, "Je hebt gekozen om inloggen in twee stappen opnieuw in te stellen. Je oude app en herstelcodes werken niet meer.");
+      if (context.path === "/two-factor/verify-backup-code") await sendTwoFactorMail(user, "Er is ingelogd met een van je herstelcodes. Die code werkt nu niet meer.");
+      if (context.path === "/two-factor/generate-backup-codes") await sendTwoFactorMail(user, "Er zijn nieuwe herstelcodes gemaakt. De oude werken niet meer.");
+    }),
+  },
   plugins: [
+    // Verplicht voor iedereen. requireSession stuurt wie dit nog niet heeft naar /beveiligen.
+    twoFactor({ issuer: "weFactly", backupCodeOptions: { customBackupCodesGenerate: () => Array.from({ length: 10 }, createRecoveryCode) } }),
     // Een organisatie is een klant van weFactly. Alle bedrijfsdata hangt aan een organisatie.
     organization({
       organizationLimit: 5,

@@ -9,7 +9,8 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 1. **Alles samenvoegen.** De website, nieuwsbrieven en mailings gaan naar de hoofdversie en komen uit als 0.13.0.
 2. **Domein en mail.** Een eigen domein registreren, met een postvak en de regels SPF, DKIM en DMARC. Zonder die regels weigert Gmail de mail.
 3. **Klaar voor internet.** Beveiliging die op een eigen computer niet nodig is:
-   - inloggen in twee stappen, verplicht voor iedereen, zonder uitzondering;
+   - inloggen in twee stappen, verplicht voor iedereen, zonder uitzondering (gebouwd, met een authenticator-app en herstelcodes);
+   - daarna, als snelle extra manier: inloggen met vingerafdruk of gezicht (passkey). Die werkt alleen op het adres waarop hij is gemaakt, dus pas zinvol als het definitieve adres er is;
    - grenzen aan registreren, inloggen en mails aanvragen die niet te omzeilen zijn door een vals adres mee te sturen;
    - instellingen die de browser vertellen wat wel en niet mag op de pagina's;
    - een beveiligingscontrole van de hele app, met aandacht voor het scheiden van bedrijven.
@@ -43,7 +44,6 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 ## Nog te kiezen
 
 - **Server:** welke aanbieder. Gewone webhosting is niet geschikt, omdat weFactly een eigen database en een programma nodig heeft dat altijd draait.
-- **Inloggen in twee stappen:** welke manieren we aanbieden.
 - **Wie de juridische teksten controleert.**
 
 ## Klaar als

@@ -9,10 +9,13 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
 
+import { SecondStep } from "./second-step";
+
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,8 +37,29 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       );
       return;
     }
+    if ("twoFactorRedirect" in result.data) {
+      setPending(false);
+      setNeedsCode(true);
+      return;
+    }
+    enter();
+  }
+
+  function enter() {
     router.push(redirectTo);
     router.refresh();
+  }
+
+  if (needsCode) {
+    return (
+      <SecondStep
+        onDone={enter}
+        onExpired={() => {
+          setNeedsCode(false);
+          setError("Dat duurde te lang of ging te vaak mis. Log opnieuw in.");
+        }}
+      />
+    );
   }
 
   return (

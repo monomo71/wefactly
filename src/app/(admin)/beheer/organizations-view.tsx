@@ -27,6 +27,7 @@ import { AnnounceDeletionPanel, DeleteForGoodPanel } from "./deletion-panels";
 import { GiftPanel, type PlanOption } from "./gift-panel";
 import { formatDay, OrganizationCard } from "./organization-card";
 import { InactivityPanel } from "./inactivity-panel";
+import { ResetLoginPanel } from "./reset-login-panel";
 import { VisitPanel } from "./visit-panel";
 
 export type Organization = {
@@ -92,6 +93,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
   const [giftPanel, setGiftPanel] = useState({ open: false, key: 0 });
   const [inactivityPanel, setInactivityPanel] = useState({ open: false, key: 0 });
   const [visitPanel, setVisitPanel] = useState({ open: false, key: 0 });
+  const [resetPanel, setResetPanel] = useState({ open: false, key: 0 });
   const [exportPanel, setExportPanel] = useState({ open: false, key: 0 });
   const [deletionPanel, setDeletionPanel] = useState<{ open: boolean; key: number; step: "announce" | "delete" }>({ open: false, key: 0, step: "announce" });
   const [isCanceling, setIsCanceling] = useState(false);
@@ -227,6 +229,10 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
       <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditPlan={editPlan} onEditAccess={editAccess} onDownload={download} onVisit={visit} onKeep={keep}
+        onResetLogin={() => {
+          setIsViewing(false);
+          setResetPanel((current) => ({ open: true, key: current.key + 1 }));
+        }}
         onAnnounceDeletion={(row) => openDeletion(row, "announce")}
         onCancelDeletion={(row) => {
           setSelectedId(row.id);
@@ -237,6 +243,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
       />
       <AccessPanel key={accessPanel.key} open={accessPanel.open} onOpenChange={(open) => setAccessPanel((current) => ({ ...current, open }))} organization={selected} />
       {selected && <GiftPanel key={`pakket-${giftPanel.key}`} open={giftPanel.open} onOpenChange={(open) => setGiftPanel((current) => ({ ...current, open }))} organization={selected} plans={plans} freePlanId={freePlanId} today={today} />}
+      {selected && details?.id === selectedId && <ResetLoginPanel key={`herstellen-${resetPanel.key}`} open={resetPanel.open} onOpenChange={(open) => setResetPanel((current) => ({ ...current, open }))} organization={selected} users={details.data.users} />}
       {selected && <VisitPanel key={`inloggen-${visitPanel.key}`} open={visitPanel.open} onOpenChange={(open) => setVisitPanel((current) => ({ ...current, open }))} organization={selected} />}
       {selected && (
         <ExportPanel

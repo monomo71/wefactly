@@ -47,6 +47,8 @@ Je hebt [Node.js](https://nodejs.org) 22 of nieuwer, [Docker](https://www.docker
 
 Jezelf beheerder van de hele installatie maken: registreer eerst in de app en voer dan `npm run beheerder -- jouw@email.nl` uit. De beheeromgeving staat op `/beheer`.
 
+Iedereen logt in met een wachtwoord en een code uit een authenticator-app. Ben je als beheerder je telefoon én je herstelcodes kwijt, voer dan op de server `npm run inloggen:herstel -- jouw@email.nl` uit. Andere gebruikers herstel je in `/beheer`, op de kaart van het bedrijf.
+
 Op een eigen installatie kan elk bedrijf zonder limiet factureren. Wil je weFactly aan anderen aanbieden met pakketten en een limiet, zet die dan aan bij `/beheer/pakketten`. Klanten laten betalen stel je in bij `/beheer/pakketten/betalen`. Daarvoor heb je een Mollie-account nodig waarin iDEAL en SEPA-incasso aanstaan.
 
 ### E-mail instellen
@@ -62,7 +64,7 @@ E-mail stel je op twee plekken in:
 - **Gmail of Google Workspace:** maak een app-wachtwoord. De stappen staan op de pagina.
 - **Microsoft 365 of Exchange Online:** de beheerder maakt één keer een app-registratie, zie `/beheer/microsoft`. Daarna verbindt elk bedrijf zijn postvak met één knop.
 
-Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_SECRET`: bewaar die apart van je back-up. Verander je hem, dan moet iedereen zijn mailwachtwoord opnieuw invullen.
+Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_SECRET`: bewaar die apart van je back-up. Verander je hem, dan moet iedereen zijn mailwachtwoord opnieuw invullen en kan niemand meer inloggen tot je `npm run inloggen:herstel -- --iedereen` uitvoert.
 
 `BETTER_AUTH_URL` moet het adres zijn waarop gebruikers de app openen, want de links in de mails beginnen ermee. Bedrijven mogen geen mailserver in het interne netwerk van de server kiezen. Draai je weFactly alleen voor jezelf en is dat juist nodig, zet dan `MAIL_ALLOW_INTERNAL_HOSTS=true`.
 
@@ -120,7 +122,7 @@ Bij Beheer, Back-ups maakt weFactly elke nacht een back-up van de database, de a
 - De databasegebruiker heeft het recht `CREATEDB` nodig voor de proefdatabase, en moet verbinding kunnen maken met de database `postgres`.
 - weFactly gebruikt `pg_dump` en `pg_restore` van de server. Ontbreken die, dan gebruikt het de databasecontainer uit `compose.yaml`.
 - Verwijder je een bedrijf definitief, dan haalt weFactly het standaard ook uit alle back-ups in de lijst, ook uit de kopie in online opslag. Bestanden die je zelf hebt gedownload of met `npm run db:backup` hebt gemaakt, blijven zoals ze zijn. Zet je zo'n oude back-up later terug in de app op dezelfde server, dan komt het verwijderde bedrijf niet terug.
-- `BETTER_AUTH_SECRET` zit niet in de back-up. Bewaar die apart: zonder deze sleutel moeten mailwachtwoorden en betaalsleutels opnieuw worden ingevuld.
+- `BETTER_AUTH_SECRET` zit niet in de back-up. Bewaar die apart: zonder deze sleutel moeten mailwachtwoorden en betaalsleutels opnieuw worden ingevuld, en moet iedereen inloggen in twee stappen opnieuw instellen (`npm run inloggen:herstel -- --iedereen`).
 - Een back-up is een gewoon `.tar`-bestand met `database.dump`, de map `bestanden` en een inhoudsopgave. Je kunt hem dus ook zonder weFactly terugzetten met `pg_restore`.
 
 ### Verhuizen naar een andere server

@@ -31,6 +31,7 @@ export const placeholders = {
     description: "Wat er gebeurt als de klant niet betaalt, met de wettelijke incassokosten. Laat dit staan: zonder deze zin mag je een particulier later geen incassokosten rekenen",
     sample: "Betaalt u niet binnen 14 dagen, gerekend vanaf de dag na ontvangst van deze e-mail, dan brengen we € 40,00 aan wettelijke incassokosten in rekening.",
   },
+  gebeurtenis: { description: "Wat er is veranderd, als hele zin", sample: "Er zijn nieuwe herstelcodes gemaakt. De oude werken niet meer." },
   gebruiker: { description: "Voornaam van de gebruiker", sample: "Anna" },
   uitnodiger: { description: "Wie de uitnodiging stuurt", sample: "Bram Jansen" },
   organisatie: { description: "Naam van het bedrijf", sample: "Bakkerij De Vries" },
@@ -247,6 +248,18 @@ export const mailTemplates = {
       'Heb je dit niet zelf gedaan? Stel dan meteen een nieuw wachtwoord in via "Wachtwoord vergeten" op de inlogpagina.',
     ),
     fields: ["gebruiker"],
+  },
+  twoFactorChanged: {
+    scope: "platform",
+    title: "Inloggen in twee stappen gewijzigd",
+    description: "Melding als iemand de tweede stap opnieuw instelt of een herstelcode gebruikt",
+    subject: "Je beveiliging van weFactly is gewijzigd",
+    body: letter(
+      "Hallo [gebruiker],",
+      "[gebeurtenis]",
+      "Was jij dit niet? Stel dan meteen een nieuw wachtwoord in via \"Wachtwoord vergeten\" op de inlogpagina en laat het ons weten.",
+    ),
+    fields: ["gebruiker", "gebeurtenis"],
   },
   invitation: {
     scope: "platform",

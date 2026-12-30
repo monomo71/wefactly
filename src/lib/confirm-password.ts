@@ -5,7 +5,7 @@ import { APIError } from "better-auth/api";
 
 import { auth } from "@/lib/auth";
 import { decrypt, encrypt } from "@/lib/secrets";
-import { getSession } from "@/lib/session";
+import { getReadySession } from "@/lib/session";
 
 /** Voor handelingen met grote gevolgen vult iemand eerst opnieuw het eigen wachtwoord in. Dat geldt daarna even voor deze sessie. */
 
@@ -19,7 +19,7 @@ const contextOf = (sessionId: string) => `bevestigd:${sessionId}`;
 
 /** Geeft een melding als het wachtwoord niet klopt, anders null. */
 export async function confirmPassword(password: string): Promise<string | null> {
-  const session = await getSession();
+  const session = await getReadySession();
   if (!session) return "Log opnieuw in.";
   if (!password) return "Vul je wachtwoord in.";
   const userId = session.user.id;
@@ -47,7 +47,7 @@ export async function confirmPassword(password: string): Promise<string | null> 
 
 /** Is het wachtwoord in deze sessie zojuist bevestigd? */
 export async function isPasswordConfirmed() {
-  const [session, store] = await Promise.all([getSession(), cookies()]);
+  const [session, store] = await Promise.all([getReadySession(), cookies()]);
   const value = store.get(COOKIE)?.value;
   return Boolean(session && value && Number(decrypt(value, contextOf(session.session.id))) > Date.now());
 }

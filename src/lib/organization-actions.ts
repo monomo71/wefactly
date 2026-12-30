@@ -11,7 +11,7 @@ import { db } from "@/db";
 import { invitation, organizationRestriction } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getRestrictedOwnership } from "@/lib/restrictions";
-import { requireSession } from "@/lib/session";
+import { getSession, requireSession } from "@/lib/session";
 
 export async function createOrganization(name: string): Promise<ActionResult> {
   const parsed = z.string().trim().min(2).max(100).safeParse(name);
@@ -38,11 +38,13 @@ export async function createOrganization(name: string): Promise<ActionResult> {
 }
 
 export async function switchOrganization(organizationId: string) {
+  await requireSession();
   await auth.api.setActiveOrganization({ headers: await headers(), body: { organizationId } });
   redirect("/dashboard");
 }
 
 export async function acceptInvitation(invitationId: string): Promise<ActionResult> {
+  if (!(await getSession())?.user.twoFactorEnabled) redirect("/beveiligen");
   const [restricted] = await db
     .select({ id: invitation.id })
     .from(invitation)

@@ -8,7 +8,14 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
-Nog niets.
+**Let op bij het bijwerken:** iedereen stelt bij het eerstvolgende gebruik één keer inloggen in twee stappen in. Houd je telefoon bij de hand.
+
+- Inloggen in twee stappen, verplicht voor iedereen: na je wachtwoord vul je een code in uit een authenticator-app
+- Tien herstelcodes voor als je je telefoon kwijt bent, te downloaden of te kopiëren
+- Op een eigen apparaat kun je de code 30 dagen overslaan
+- Zelf een nieuwe telefoon koppelen of nieuwe herstelcodes maken, via je gebruikersmenu
+- Een mail als er iets aan deze beveiliging verandert, met een eigen tekst bij Mailteksten
+- De beheerder kan het inloggen van een gebruiker herstellen, op de kaart van het bedrijf. Voor een beheerder zelf kan dat op de server met `npm run inloggen:herstel`
 
 ## 0.13.0
 

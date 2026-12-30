@@ -58,7 +58,7 @@ export const pathOf = (kind: PageKind, slug: string) => (kind === "article" ? `$
 
 /** Adressen van de app zelf. Een nieuwe map in src/app hoort hier ook bij; een test controleert dat. */
 export const appSlugs = [
-  "afsluiten", "api", "beheer", "betalen", "bevestigen", "dashboard", "facturen", "geblokkeerd", "hulp", "inloggen", "instellingen", "klanten", "nieuwsbrief", "offertes", "producten", "registreren", "uitnodiging", "wachtwoord-herstellen", "wachtwoord-vergeten", "website", "welkom",
+  "afsluiten", "api", "beheer", "betalen", "beveiligen", "bevestigen", "dashboard", "facturen", "geblokkeerd", "hulp", "inloggen", "instellingen", "klanten", "nieuwsbrief", "offertes", "producten", "registreren", "uitnodiging", "wachtwoord-herstellen", "wachtwoord-vergeten", "website", "welkom",
 ];
 export const isReservedSlug = (slug: string) => [...appSlugs, ...futureLocales, DEFAULT_LOCALE].includes(slug);
 

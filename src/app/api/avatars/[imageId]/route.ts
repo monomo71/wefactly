@@ -4,12 +4,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { member, user } from "@/db/schema";
 import { readImage } from "@/lib/images";
-import { getCurrentOrganization, getSession } from "@/lib/session";
+import { getCurrentOrganization, getReadySession } from "@/lib/session";
 
 /** Profielfoto, alleen voor de gebruiker zelf en voor wie in dezelfde organisatie zit. */
 export async function GET(_request: Request, { params }: { params: Promise<{ imageId: string }> }) {
   const notFound = new Response(null, { status: 404 });
-  const session = await getSession();
+  const session = await getReadySession();
   const imageId = z.uuid().safeParse((await params).imageId);
   if (!session || !imageId.success) return notFound;
 

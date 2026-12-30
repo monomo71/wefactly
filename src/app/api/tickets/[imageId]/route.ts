@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import { readImage } from "@/lib/images";
-import { getCurrentOrganization, getSession } from "@/lib/session";
+import { getCurrentOrganization, getReadySession } from "@/lib/session";
 import { canSeeTicketImage } from "@/lib/ticket-store";
 import { scopeOf } from "@/lib/ticket-scope";
 
 /** Schermafbeelding bij een ticket, voor de beheerder van weFactly en voor wie het ticket mag zien. */
 export async function GET(_request: Request, { params }: { params: Promise<{ imageId: string }> }) {
   const notFound = new Response(null, { status: 404 });
-  const session = await getSession();
+  const session = await getReadySession();
   const imageId = z.uuid().safeParse((await params).imageId);
   if (!session || !imageId.success) return notFound;
   if (session.user.role !== "admin") {

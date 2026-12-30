@@ -13,13 +13,21 @@ import { auth } from "@/lib/auth";
 import { isVerificationRequired } from "@/lib/mail/account";
 import { endVisit, findVisit, PLATFORM_NAME } from "@/lib/visits";
 
+/** Wie er is ingelogd, ook als diegene nog iets moet afmaken. Gebruik buiten de inlogpagina's requireSession of getReadySession. */
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/inloggen");
   if (await mustVerify(session.user)) redirect("/bevestigen");
+  if (!session.user.twoFactorEnabled) redirect("/beveiligen");
   return session;
+}
+
+/** Voor adressen die een bestand of antwoord geven: null als iemand niet helemaal is ingelogd. */
+export async function getReadySession() {
+  const session = await getSession();
+  return session?.user.twoFactorEnabled && !(await mustVerify(session.user)) ? session : null;
 }
 
 /** Een beheerder van weFactly kan altijd verder, ook als de mail verkeerd is ingesteld. */

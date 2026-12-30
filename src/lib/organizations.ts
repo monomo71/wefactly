@@ -98,7 +98,7 @@ export async function getOrganizationDetails(id: string) {
       .from(organizationSettings)
       .where(eq(organizationSettings.organizationId, id)),
     db
-      .select({ id: member.id, name: user.name, email: user.email, role: member.role, lastActiveAt: member.lastActiveAt })
+      .select({ id: member.id, userId: user.id, name: user.name, email: user.email, role: member.role, lastActiveAt: member.lastActiveAt })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
       .where(eq(member.organizationId, id))

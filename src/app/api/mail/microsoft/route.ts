@@ -12,7 +12,7 @@ import { MICROSOFT_COOKIE, MICROSOFT_COOKIE_PATH, microsoftStateSchema } from "@
 import { canManageOrganization } from "@/lib/roles";
 import { getRestriction } from "@/lib/restrictions";
 import { decrypt, encrypt } from "@/lib/secrets";
-import { getSession } from "@/lib/session";
+import { getReadySession } from "@/lib/session";
 
 function isSame(a: string, b: string) {
   const [first, second] = [Buffer.from(a), Buffer.from(b)];
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const page = pending?.owner === null ? "/beheer/e-mail" : pending?.owner === NEWSLETTER ? "/beheer/website/verzendadres" : "/instellingen/e-mail";
   const back = (result: string) => NextResponse.redirect(`${appUrl()}${page}?microsoft=${result}`, 303);
 
-  const session = await getSession();
+  const session = await getReadySession();
   if (!pending || session?.user.id !== pending.userId || !isSame(params.get("state") ?? "", pending.state)) return back("verlopen");
 
   // De rechten kunnen intussen zijn veranderd.

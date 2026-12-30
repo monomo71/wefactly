@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:backup": "./scripts/db-backup.sh",
-    "beheerder": "node --env-file=.env scripts/make-admin.mjs"
+    "beheerder": "node --env-file=.env scripts/make-admin.mjs",
+    "inloggen:herstel": "node --env-file=.env scripts/reset-two-factor.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

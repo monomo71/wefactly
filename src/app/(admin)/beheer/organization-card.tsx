@@ -26,6 +26,7 @@ type OrganizationCardProps = {
   onEditAccess: (organization: Organization) => void;
   onDownload: (organization: Organization) => void;
   onVisit: (organization: Organization) => void;
+  onResetLogin: (organization: Organization) => void;
   onKeep: (organization: Organization) => void;
   onAnnounceDeletion: (organization: Organization) => void;
   onCancelDeletion: (organization: Organization) => void;
@@ -33,7 +34,7 @@ type OrganizationCardProps = {
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onVisit, onKeep, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onVisit, onResetLogin, onKeep, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
   const contact = details?.contact;
   const isClosing = organization?.restriction?.kind === "closing";
   return (
@@ -126,6 +127,7 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               items={details.users.map((item) => ({ id: item.id, title: item.name, detail: `${item.email} (${roleLabel(item.role).toLowerCase()})`, value: item.lastActiveAt ? `Actief op ${formatDay(item.lastActiveAt.getTime())}` : "Nog niet actief" }))}
               empty="Geen gebruikers."
             />
+            {details.users.length > 0 && <Button className="mt-6" size="sm" variant="outline" onClick={() => onResetLogin(organization)}>Inloggen herstellen</Button>}
           </DetailSection>
           {details.restrictions.length > 0 && (
             <DetailSection title="Toegang tot nu toe">

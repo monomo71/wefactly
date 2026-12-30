@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { getReadySession } from "@/lib/session";
 import { shareKey } from "@/lib/website/findability";
 import { createShareImage } from "@/lib/website/share-image";
 import { getPublishedPage, getSitePage, getWords } from "@/lib/website/store";
@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ page
   const page = await getSitePage((await params).pageId);
   if (!page || page.kind === "frame") return new Response(null, { status: 404 });
   const isOnline = (await getPublishedPage(page.slug, page.kind)) !== null;
-  if (!isOnline && (await getSession())?.user.role !== "admin") return new Response(null, { status: 404 });
+  if (!isOnline && (await getReadySession())?.user.role !== "admin") return new Response(null, { status: 404 });
   const words = await getWords();
   const key = shareKey(page, words);
   let image = recent.get(page.id)?.key === key ? recent.get(page.id)!.image : null;

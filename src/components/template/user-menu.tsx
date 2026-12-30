@@ -3,10 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, CheckIcon, CodeIcon, LogOutIcon, ShieldIcon, UserIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, CodeIcon, LockKeyholeIcon, LogOutIcon, ShieldIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { AccountPanel } from "@/components/template/account-panel";
+import { SecurityPanel } from "@/components/template/security-panel";
 import { UserAvatar } from "@/components/template/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ export type UserMenuProps = {
 export function UserMenu({ area, user, organizations, currentOrganizationId }: UserMenuProps) {
   const router = useRouter();
   const [account, setAccount] = useState({ open: false, key: 0 });
+  const [security, setSecurity] = useState({ open: false, key: 0 });
 
   async function signOut() {
     const { error } = await authClient.signOut();
@@ -76,6 +78,9 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
         <DropdownMenuItem onClick={() => setAccount((current) => ({ open: true, key: current.key + 1 }))}>
           <UserIcon /> Mijn account
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setSecurity((current) => ({ open: true, key: current.key + 1 }))}>
+          <LockKeyholeIcon /> Inloggen in twee stappen
+        </DropdownMenuItem>
         {area === "admin" ? (
           <DropdownMenuItem render={<Link href="/dashboard" />}>
             <ArrowLeftIcon /> Naar de app
@@ -98,6 +103,7 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
       </DropdownMenuContent>
     </DropdownMenu>
     <AccountPanel key={account.key} open={account.open} onOpenChange={(open) => setAccount((current) => ({ ...current, open }))} user={user} />
+    <SecurityPanel key={`beveiliging-${security.key}`} open={security.open} onOpenChange={(open) => setSecurity((current) => ({ ...current, open }))} email={user.email} />
     </>
   );
 }

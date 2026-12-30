@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
 
 import { AuthCard } from "@/components/template/auth-card";
@@ -44,6 +45,8 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
       </AuthCard>
     );
   }
+
+  if (!session.user.twoFactorEnabled) redirect(withInvitation("/beveiligen", id));
 
   const isRecipient = session.user.email.toLowerCase() === invite.email.toLowerCase();
   return (

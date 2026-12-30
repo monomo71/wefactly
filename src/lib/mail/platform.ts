@@ -45,6 +45,8 @@ async function sendTemplate(kind: TemplateKind, user: { name: string; email: str
 
 export const sendPasswordMail = async (user: { name: string; email: string }, url: string) => void (await sendTemplate("password", user, url));
 export const sendPasswordChangedMail = async (user: { name: string; email: string }) => void (await sendTemplate("passwordChanged", user));
+/** Over inloggen in twee stappen: `event` is een hele zin. */
+export const sendTwoFactorMail = async (user: { name: string; email: string }, event: string) => void (await sendTemplate("twoFactorChanged", user, undefined, { gebeurtenis: event }));
 export const sendVerificationMail = async (user: { name: string; email: string }, url: string) => void (await sendTemplate("verification", user, url));
 
 /** Aan iemand die zich op de website aanmeldt. Die naam is niet bekend. */
