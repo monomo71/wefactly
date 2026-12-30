@@ -4,16 +4,16 @@ import { useId, useState } from "react";
 
 const euro = (value: number) => `€ ${value.toLocaleString("nl-NL")}`;
 
-export type SavingsProps = { title: string; text: string; /** In hele euro's, exclusief btw. Komt uit Pakketten. */ yearPrice: number };
+export type SavingsProps = { anchor?: string; title: React.ReactNode; text: React.ReactNode; /** In hele euro's, exclusief btw. Komt uit Pakketten. */ yearPrice: number };
 
 /** Rekenhulp: wat je nu per maand betaalt tegenover de prijs van weFactly per jaar. */
-export function Savings({ title, text, yearPrice }: SavingsProps) {
+export function Savings({ anchor, title, text, yearPrice }: SavingsProps) {
   const id = useId();
   const [monthly, setMonthly] = useState(12);
   const yearly = monthly * 12;
   const saving = Math.max(0, yearly - yearPrice);
   return (
-    <section className="site-ink site-section">
+    <section id={anchor || undefined} className="site-ink site-section">
       <div className="site-shell grid gap-x-16 gap-y-14 lg:grid-cols-2">
         <div>
           <h2 className="site-heading site-reveal">{title}</h2>

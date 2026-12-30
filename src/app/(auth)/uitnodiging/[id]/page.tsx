@@ -27,7 +27,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
   if (!invite) {
     return (
       <AuthCard title="Uitnodiging ongeldig" description="Deze link is verlopen of al gebruikt. Vraag om een nieuwe uitnodiging.">
-        <Button variant="outline" nativeButton={false} render={<Link href="/" />}>Naar weFactly</Button>
+        <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>Naar weFactly</Button>
       </AuthCard>
     );
   }
@@ -54,7 +54,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
       {isRecipient ? (
         <AcceptButton invitationId={id} />
       ) : (
-        <Button variant="outline" nativeButton={false} render={<Link href="/" />}>Naar weFactly</Button>
+        <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>Naar weFactly</Button>
       )}
     </AuthCard>
   );

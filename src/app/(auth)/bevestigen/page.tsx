@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "E-mailadres bevestigen" };
 export default async function VerifyPage() {
   const session = await getSession();
   if (!session) redirect("/inloggen");
-  if (!(await mustVerify(session.user))) redirect("/");
+  if (!(await mustVerify(session.user))) redirect("/dashboard");
 
   return (
     <AuthCard title="Bevestig je e-mailadres" description={`Klik op de link in de mail aan ${session.user.email}. Niets ontvangen? Kijk ook bij ongewenste mail.`}>

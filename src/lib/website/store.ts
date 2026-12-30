@@ -1,0 +1,151 @@
+import "server-only";
+
+import { and, asc, desc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
+import { cache } from "react";
+import { z } from "zod";
+
+import { isBlockType } from "@/components/site/blocks";
+import { db } from "@/db";
+import { siteImage, sitePage, sitePageVersion, siteSettings } from "@/db/schema";
+import { formatMoment, today } from "@/lib/dates";
+import { addonModules } from "@/lib/modules";
+import { getPlanSettings, listPlans } from "@/lib/plans";
+
+import { readReleases } from "./changelog";
+import { firstPages, frameTemplate } from "./defaults";
+import { DEFAULT_LOCALE, type SiteContent, type SiteData } from "./shared";
+
+/** Lezen en opslaan van de openbare website. */
+
+const KEEP_VERSIONS = 30;
+const MAX_CONTENT_BYTES = 1_000_000;
+
+export const isSiteEnabled = cache(async () => (await db.select().from(siteSettings))[0]?.isEnabled ?? false);
+export const setSiteEnabled = (isEnabled: boolean) => db.insert(siteSettings).values({ id: 1, isEnabled }).onConflictDoUpdate({ target: siteSettings.id, set: { isEnabled } });
+
+/** Zet de eerste pagina's klaar. Bestaan ze al, dan verandert er niets. */
+export async function ensureWebsite() {
+  const [frame] = await db.select({ id: sitePage.id }).from(sitePage).where(eq(sitePage.kind, "frame")).limit(1);
+  if (frame) return;
+  await db
+    .insert(sitePage)
+    .values([{ kind: "frame" as const, slug: "", title: "Menu en onderkant", draft: frameTemplate }, ...firstPages.map(({ content, ...page }) => ({ ...page, draft: content }))])
+    .onConflictDoNothing();
+}
+
+/** Alles wat blokken zelf ophalen. */
+export const getSiteData = cache(async (): Promise<SiteData> => {
+  const [plans, settings, releases, published] = await Promise.all([
+    listPlans(),
+    getPlanSettings(),
+    readReleases(),
+    db.select({ slug: sitePage.slug }).from(sitePage).where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), isNotNull(sitePage.published))),
+  ]);
+  return {
+    // Een bundel heeft zijn eigen uitleg nodig en krijgt later een eigen blok.
+    plans: plans.filter((plan) => plan.isPublic && (plan.kind === "free" || plan.kind === "basic")).map(({ id, name, description, yearPrice, invoiceLimit }) => ({ id, name, description, yearPrice, invoiceLimit })),
+    surcharges: { quarterPercent: settings.quarterPercent, quarterCosts: settings.quarterCosts, monthPercent: settings.monthPercent, monthCosts: settings.monthCosts },
+    yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
+    freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
+    modules: addonModules.map(({ key, name, description }) => ({ key, name, description })),
+    releases,
+    year: Number(today().slice(0, 4)),
+    publishedSlugs: published.map((row) => row.slug),
+  };
+});
+
+/** Wat een bezoeker op dit adres ziet, of null als de website uit staat of de pagina er niet is. */
+export const getPublishedPage = cache(async (slug: string) => {
+  if (!(await isSiteEnabled())) return null;
+  const [page] = await db
+    .select({ slug: sitePage.slug, title: sitePage.title, seoTitle: sitePage.seoTitle, seoDescription: sitePage.seoDescription, isHidden: sitePage.isHidden, content: sitePage.published })
+    .from(sitePage)
+    .where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, slug)));
+  return page?.content ? { ...page, content: page.content } : null;
+});
+
+/** Menu en onderkant. Zonder publicatie gelden de standaardteksten. */
+export async function getFrame(isDraft = false): Promise<SiteContent> {
+  const [frame] = await db.select({ draft: sitePage.draft, published: sitePage.published }).from(sitePage).where(and(eq(sitePage.kind, "frame"), eq(sitePage.locale, DEFAULT_LOCALE)));
+  return (isDraft ? frame?.draft : frame?.published) ?? frameTemplate;
+}
+
+export async function listSitePages() {
+  const rows = await db
+    .select({
+      id: sitePage.id,
+      kind: sitePage.kind,
+      slug: sitePage.slug,
+      title: sitePage.title,
+      seoTitle: sitePage.seoTitle,
+      seoDescription: sitePage.seoDescription,
+      isHidden: sitePage.isHidden,
+      isPublished: sql<boolean>`${sitePage.published} is not null`,
+      hasChanges: sql<boolean>`${sitePage.published} is not null and ${sitePage.draft} <> ${sitePage.published}`,
+      draftSavedAt: sitePage.draftSavedAt,
+    })
+    .from(sitePage)
+    .where(eq(sitePage.locale, DEFAULT_LOCALE))
+    .orderBy(asc(sitePage.slug));
+  return rows.map(({ draftSavedAt, ...row }) => ({ ...row, savedAt: draftSavedAt.getTime(), savedLabel: formatMoment(draftSavedAt) }));
+}
+export type SitePageRow = Awaited<ReturnType<typeof listSitePages>>[number];
+
+export async function getSitePage(id: string) {
+  if (!z.uuid().safeParse(id).success) return null;
+  return (await db.select().from(sitePage).where(eq(sitePage.id, id)))[0] ?? null;
+}
+
+const contentSchema = z.object({
+  root: z.object({ props: z.record(z.string(), z.unknown()).optional() }),
+  content: z.array(z.object({ type: z.string().refine(isBlockType), props: z.looseObject({ id: z.string().min(1).max(100) }) })).max(100),
+});
+
+/** De beperkingen van de editor gelden alleen op het scherm, dus hier wordt de vorm nog eens gecontroleerd. */
+export function readContent(value: unknown, kind: "page" | "frame"): SiteContent | null {
+  if (JSON.stringify(value ?? null).length > MAX_CONTENT_BYTES) return null;
+  const parsed = contentSchema.safeParse(value);
+  if (!parsed.success) return null;
+  const types = parsed.data.content.map((block) => block.type);
+  const isFrameBlock = (type: string) => type === "SiteHeader" || type === "SiteFooter";
+  if (kind === "frame" ? types.join() !== "SiteHeader,SiteFooter" : types.some(isFrameBlock)) return null;
+  return { version: 1, root: { props: parsed.data.root.props }, content: parsed.data.content };
+}
+
+/** Bewaart het concept. Geeft het nieuwe nummer, of null als iemand anders intussen heeft opgeslagen. */
+export async function saveDraft(id: string, revision: number, content: SiteContent) {
+  const [saved] = await db
+    .update(sitePage)
+    .set({ draft: content, revision: revision + 1, draftSavedAt: new Date() })
+    .where(and(eq(sitePage.id, id), eq(sitePage.revision, revision)))
+    .returning({ revision: sitePage.revision });
+  return saved?.revision ?? null;
+}
+
+/** Zet het concept online en bewaart het als versie. */
+export async function publishPage(id: string, revision: number, publishedByName: string) {
+  return db.transaction(async (tx) => {
+    const [page] = await tx.select({ draft: sitePage.draft }).from(sitePage).where(and(eq(sitePage.id, id), eq(sitePage.revision, revision))).for("update");
+    if (!page) return false;
+    await tx.update(sitePage).set({ published: page.draft, publishedAt: new Date() }).where(eq(sitePage.id, id));
+    await tx.insert(sitePageVersion).values({ pageId: id, content: page.draft, publishedByName });
+    const kept = tx.select({ id: sitePageVersion.id }).from(sitePageVersion).where(eq(sitePageVersion.pageId, id)).orderBy(desc(sitePageVersion.createdAt)).limit(KEEP_VERSIONS);
+    await tx.delete(sitePageVersion).where(and(eq(sitePageVersion.pageId, id), notInArray(sitePageVersion.id, kept)));
+    return true;
+  });
+}
+
+export async function listVersions(pageId: string) {
+  const rows = await db.select({ id: sitePageVersion.id, name: sitePageVersion.publishedByName, createdAt: sitePageVersion.createdAt }).from(sitePageVersion).where(eq(sitePageVersion.pageId, pageId)).orderBy(desc(sitePageVersion.createdAt));
+  return rows.map(({ createdAt, ...row }) => ({ ...row, label: formatMoment(createdAt) }));
+}
+
+/** Zet een oude versie terug als concept. De website verandert pas na publiceren. */
+export async function restoreVersion(pageId: string, versionId: string) {
+  const [version] = await db.select({ content: sitePageVersion.content }).from(sitePageVersion).where(and(eq(sitePageVersion.id, versionId), eq(sitePageVersion.pageId, pageId)));
+  if (!version) return false;
+  await db.update(sitePage).set({ draft: version.content, revision: sql`${sitePage.revision} + 1`, draftSavedAt: new Date() }).where(eq(sitePage.id, pageId));
+  return true;
+}
+
+export const listSiteImages = () => db.select({ id: siteImage.id, name: siteImage.name, width: siteImage.width, height: siteImage.height }).from(siteImage).orderBy(desc(siteImage.createdAt)).limit(200);

@@ -1,6 +1,9 @@
 import { CheckIcon } from "lucide-react";
 
+import type { SiteLink, SitePicture } from "@/lib/website/shared";
+
 import { Bands } from "./bands";
+import { Picture } from "./picture";
 import { SiteButton } from "./site-button";
 
 const at = (seconds: number) => ({ "--at": `${seconds}s` }) as React.CSSProperties;
@@ -38,24 +41,24 @@ function PaidInvoice() {
   );
 }
 
-export type HeroProps = { title: string; text: string; action: { label: string; href: string }; secondAction: { label: string; href: string }; note: string };
+export type HeroProps = { title: React.ReactNode; text: React.ReactNode; action: SiteLink; secondAction: SiteLink; note: React.ReactNode; image?: SitePicture | null };
 
-export function Hero({ title, text, action, secondAction, note }: HeroProps) {
+export function Hero({ title, text, action, secondAction, note, image }: HeroProps) {
   return (
-    <section id="top" className="relative overflow-clip">
+    <section className="relative overflow-clip">
       <div className="site-shell grid items-center gap-x-10 gap-y-14 pt-14 pb-20 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[1.08fr_1fr] lg:py-16">
         <div className="relative z-10">
           <h1 className="site-display site-rise" style={delay(0)}>{title}</h1>
           <p className="site-lead site-rise mt-8 max-w-[34rem] text-muted-foreground" style={delay(2)}>{text}</p>
           <div className="site-rise mt-10 flex flex-wrap gap-3" style={delay(3)}>
-            <SiteButton href={action.href}>{action.label}</SiteButton>
-            <SiteButton href={secondAction.href} look="outline">{secondAction.label}</SiteButton>
+            {action.label && <SiteButton href={action.href}>{action.label}</SiteButton>}
+            {secondAction.label && <SiteButton href={secondAction.href} look="outline">{secondAction.label}</SiteButton>}
           </div>
           <p className="site-rise mt-6 text-sm text-muted-foreground" style={delay(4)}>{note}</p>
         </div>
         <div className="relative grid min-h-160 place-items-center lg:min-h-160">
           <Bands className="absolute top-1/2 left-1/2 h-full w-auto max-w-none -translate-x-1/2 -translate-y-1/2 lg:left-[58%] lg:h-[112%]" />
-          <div className="site-rise relative flex w-full justify-center lg:justify-start lg:pl-4" style={delay(12)}><PaidInvoice /></div>
+          <div className="site-rise relative flex w-full justify-center lg:justify-start lg:pl-4" style={delay(12)}>{image ? <Picture image={image} sizes="(min-width: 64rem) 40vw, 90vw" className="max-h-144 w-auto shadow-[0_2rem_5rem_-1.5rem_rgb(11_11_18/0.45)]" /> : <PaidInvoice />}</div>
         </div>
       </div>
     </section>

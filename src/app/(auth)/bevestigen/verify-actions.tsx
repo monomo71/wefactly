@@ -13,7 +13,7 @@ export function VerifyActions({ email }: { email: string }) {
 
   async function resend() {
     setPending(true);
-    const { error } = await authClient.sendVerificationEmail({ email, callbackURL: "/" });
+    const { error } = await authClient.sendVerificationEmail({ email, callbackURL: "/dashboard" });
     setPending(false);
     if (!error) toast.success("De mail is opnieuw verstuurd");
     else if (error.code === "EMAIL_ALREADY_VERIFIED") router.refresh();

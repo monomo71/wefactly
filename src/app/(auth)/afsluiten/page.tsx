@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Wordt verwijderd" };
 /** Hier komt iedereen van een bedrijf dat wordt verwijderd. Je kunt alleen nog de administratie downloaden. */
 export default async function ClosingPage() {
   const { user, organization, organizations } = await getCurrentOrganization();
-  if (organization?.restriction?.kind !== "closing") redirect("/");
+  if (organization?.restriction?.kind !== "closing") redirect("/dashboard");
   const canDownload = canManageOrganization(organization.role);
   const [deletion, account, years, exports] = await Promise.all([
     getOpenDeletion(organization.id),

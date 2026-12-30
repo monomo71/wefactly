@@ -77,7 +77,7 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
           <UserIcon /> Mijn account
         </DropdownMenuItem>
         {area === "admin" ? (
-          <DropdownMenuItem render={<Link href="/" />}>
+          <DropdownMenuItem render={<Link href="/dashboard" />}>
             <ArrowLeftIcon /> Naar de app
           </DropdownMenuItem>
         ) : (

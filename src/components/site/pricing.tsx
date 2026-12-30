@@ -10,13 +10,13 @@ import { SiteButton } from "./site-button";
 const euro = (cents: number) => `€ ${(cents / 100).toLocaleString("nl-NL", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
 export type SitePlan = { id: string; name: string; description: string; yearPrice: number; invoiceLimit: number | null };
-export type PricingProps = { title: string; text: string; plans: SitePlan[]; surcharges: Surcharges };
+export type PricingProps = { anchor?: string; title: React.ReactNode; text: React.ReactNode; note: React.ReactNode; plans: SitePlan[]; surcharges: Surcharges };
 
 /** Prijzen uit Beheer, Pakketten. Alleen wat daar openbaar is. */
-export function Pricing({ title, text, plans, surcharges }: PricingProps) {
+export function Pricing({ anchor, title, text, note, plans, surcharges }: PricingProps) {
   const [term, setTerm] = useState<Term>("year");
   return (
-    <section id="prijzen" className="site-ink site-section">
+    <section id={anchor || undefined} className="site-ink site-section">
       <div className="site-shell">
         <div className="flex flex-wrap items-end justify-between gap-10">
           <div>
@@ -49,7 +49,7 @@ export function Pricing({ title, text, plans, surcharges }: PricingProps) {
             );
           })}
         </ul>
-        <p className="mt-8 text-muted-foreground">Prijzen exclusief btw. Per kwartaal of per maand is duurder, omdat elke betaling ons geld kost.</p>
+        <p className="mt-8 text-muted-foreground">{note}</p>
       </div>
     </section>
   );

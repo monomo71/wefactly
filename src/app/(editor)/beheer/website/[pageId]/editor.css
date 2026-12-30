@@ -1,0 +1,15 @@
+/* De editor in de stijl van weFactly. */
+.site-editor .Puck, .site-editor {
+  --puck-font-family: var(--font-sans);
+  --puck-color-interactive: #0b0b12;
+  --puck-color-interactive-hover: #35353f;
+  --puck-color-interactive-active: #35353f;
+  --puck-color-interactive-soft: #edebea;
+  --puck-color-interactive-soft-hover: #e3e0df;
+  --puck-color-interactive-subtle: #f3f1f1;
+  --puck-color-selection-border: #7a2bff;
+  --puck-color-focus-ring: #7a2bff;
+  --puck-radius-xs: 0;
+  --puck-radius-m: 0;
+  --puck-radius-l: 0;
+}

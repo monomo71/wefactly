@@ -49,7 +49,7 @@ export function AppShell({ area, account, counts = {}, children }: AppShellProps
     <SidebarProvider>
       <Sidebar role="complementary" aria-label="Menu">
         <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-5">
-          <Link href="/" className="self-start">
+          <Link href="/dashboard" className="self-start">
             <Logo />
           </Link>
         </SidebarHeader>

@@ -2,6 +2,9 @@ import "server-only";
 
 import { and, count, eq, gt } from "drizzle-orm";
 
+/** De app zelf. Op de hoofdpagina kan de openbare website staan. */
+const appPage = () => `${appUrl()}/dashboard`;
+
 import { db } from "@/db";
 import { mailMessage, user as userTable } from "@/db/schema";
 import type { Access } from "@/lib/access";
@@ -48,7 +51,7 @@ const accessTemplates = { paused: "organizationPaused", blocked: "organizationBl
 
 /** Aan een eigenaar van een bedrijf dat is gepauzeerd, geblokkeerd of weer geopend. */
 export const sendAccessMail = (owner: { name: string; email: string }, access: Access, values: { organisatie: string; reden: string }) =>
-  sendTemplate(accessTemplates[access], owner, access === "blocked" ? undefined : appUrl(), values);
+  sendTemplate(accessTemplates[access], owner, access === "blocked" ? undefined : appPage(), values);
 
 /** Aan een eigenaar van een bedrijf waarvan de beheerder van weFactly de administratie downloadt. */
 export const sendExportMail = (owner: { name: string; email: string }, values: { organisatie: string; periode: string; reden: string }) =>
@@ -58,9 +61,9 @@ type Person = { name: string; email: string };
 type DeletionValues = { organisatie: string; reden: string; einddatum: string };
 
 /** Aan een eigenaar van een bedrijf dat wordt of is verwijderd. */
-export const sendDeletionMail = (owner: Person, values: DeletionValues) => sendTemplate("deletionAnnounced", owner, appUrl(), values);
-export const sendDeletionReminderMail = (owner: Person, values: DeletionValues & { dagen: string }) => sendTemplate("deletionReminder", owner, appUrl(), values);
-export const sendDeletionCanceledMail = (owner: Person, values: { organisatie: string }) => sendTemplate("deletionCanceled", owner, appUrl(), values);
+export const sendDeletionMail = (owner: Person, values: DeletionValues) => sendTemplate("deletionAnnounced", owner, appPage(), values);
+export const sendDeletionReminderMail = (owner: Person, values: DeletionValues & { dagen: string }) => sendTemplate("deletionReminder", owner, appPage(), values);
+export const sendDeletionCanceledMail = (owner: Person, values: { organisatie: string }) => sendTemplate("deletionCanceled", owner, appPage(), values);
 export const sendDeletedMail = (owner: Person, values: { organisatie: string; "back-upregel": string }) => sendTemplate("deletionDone", owner, undefined, values);
 /** Aan een beheerder van weFactly, als de einddatum is bereikt. */
 export const sendDeletionReadyMail = (admin: Person, values: DeletionValues) => sendTemplate("deletionReady", admin, `${appUrl()}/beheer`, values);
@@ -83,7 +86,7 @@ export async function sendTicketReceivedMail(id: string, values: TicketValues & 
 export const sendTicketReplyMail = (person: Person, id: string, values: TicketValues) => sendTemplate("ticketReply", person, `${appUrl()}/hulp?bekijk=${id}`, values);
 
 /** Aan een eigenaar van een bedrijf waar lang niemand heeft ingelogd. */
-export const sendInactiveMail = (owner: Person, values: { organisatie: string; "laatst actief": string; "reageren tot": string }) => sendTemplate("inactive", owner, appUrl(), values);
+export const sendInactiveMail = (owner: Person, values: { organisatie: string; "laatst actief": string; "reageren tot": string }) => sendTemplate("inactive", owner, appPage(), values);
 /** Aan alle beheerders van weFactly. Geeft terug of het bij iemand is aangekomen. */
 export async function sendInactiveListMail(companies: string) {
   let isSent = false;

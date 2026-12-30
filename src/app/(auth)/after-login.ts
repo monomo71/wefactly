@@ -1,6 +1,6 @@
 /** Waar iemand na inloggen heen gaat. Alleen een uitnodiging-id wordt geaccepteerd, nooit een vrij adres. */
 export function afterLoginPath(invitationId?: string) {
-  return invitationId ? `/uitnodiging/${encodeURIComponent(invitationId)}` : "/";
+  return invitationId ? `/uitnodiging/${encodeURIComponent(invitationId)}` : "/dashboard";
 }
 
 export function withInvitation(path: string, invitationId?: string) {

@@ -13,14 +13,14 @@ const base = [
   { name: "Facturen", icon: ReceiptIcon },
 ];
 
-export type ModuleBuilderProps = { title: string; text: string; note: string; modules: { key: string; name: string; description: string }[] };
+export type ModuleBuilderProps = { anchor?: string; title: React.ReactNode; text: React.ReactNode; note: React.ReactNode; modules: { key: string; name: string; description: string }[] };
 
 /** Bezoekers zetten modules aan en zien het menu van hun eigen weFactly meegroeien. */
-export function ModuleBuilder({ title, text, note, modules }: ModuleBuilderProps) {
+export function ModuleBuilder({ anchor, title, text, note, modules }: ModuleBuilderProps) {
   const [active, setActive] = useState<string[]>(modules.slice(0, 1).map((item) => item.key));
   const toggle = (key: string) => setActive((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
   return (
-    <section id="modules" className="site-section bg-muted">
+    <section id={anchor || undefined} className="site-section bg-muted">
       <div className="site-shell grid items-center gap-x-16 gap-y-14 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <h2 className="site-heading site-reveal">{title}</h2>

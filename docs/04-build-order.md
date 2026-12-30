@@ -46,7 +46,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Als beheerder inloggen bij een bedrijf om mee te kijken (klaar).
    - Een mail na 12 maanden niet inloggen, instelbaar. Reageert niemand, dan krijgt de beheerder een bericht en kan die het bedrijf bewaren of het verwijderen aankondigen (klaar).
    - Tickets: bedrijven stellen vragen, melden problemen en doen ideeën aan de beheerder van weFactly (klaar).
-10. **CMS:** de openbare website van weFactly zelf beheren. Zie `docs/07-website-plan.md`. Bezig met het ontwerp.
+10. **CMS:** de openbare website van weFactly zelf beheren. Zie `docs/07-website-plan.md`. Het ontwerp en de editor zijn klaar.
 11. **Mailings:** mailings naar de klanten van weFactly.
 12. **Online zetten:** het basis-facturatiesysteem, versie 1.0.0.
 13. **Marketplace en losse modules:** zie `docs/05-marketplace-plugin-strategy.md`. Abonnementen (facturen die zich herhalen) worden een module in de marketplace en horen niet bij de basis. Online betalen via Stripe wordt een betaalde module.

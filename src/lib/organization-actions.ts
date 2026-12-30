@@ -34,12 +34,12 @@ export async function createOrganization(name: string): Promise<ActionResult> {
     auth.api.createOrganization({ headers: await headers(), body: { name: parsed.data, slug } }),
   );
   if (!result.ok) return result;
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function switchOrganization(organizationId: string) {
   await auth.api.setActiveOrganization({ headers: await headers(), body: { organizationId } });
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function acceptInvitation(invitationId: string): Promise<ActionResult> {
@@ -53,5 +53,5 @@ export async function acceptInvitation(invitationId: string): Promise<ActionResu
     auth.api.acceptInvitation({ headers: await headers(), body: { invitationId } }),
   );
   if (!result.ok) return result;
-  redirect("/");
+  redirect("/dashboard");
 }

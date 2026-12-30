@@ -18,6 +18,7 @@ const kinds = {
   logo: { extension: "png", sizes: { groot: 800 }, fit: "inside" },
   // Groot genoeg om de tekst op een schermafbeelding te lezen.
   tickets: { extension: "webp", sizes: { groot: 2400 }, fit: "inside" },
+  website: { extension: "webp", sizes: { groot: 2400 }, fit: "inside" },
   // Een profielfoto is altijd vierkant.
   avatar: { extension: "webp", sizes: { groot: 256 }, fit: "cover" },
 } as const;

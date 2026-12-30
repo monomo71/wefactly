@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Geblokkeerd" };
 /** Hier komt iedereen van een geblokkeerd bedrijf. */
 export default async function BlockedPage() {
   const { user, organization, organizations } = await getCurrentOrganization();
-  if (organization?.restriction?.kind !== "blocked") redirect("/");
+  if (organization?.restriction?.kind !== "blocked") redirect("/dashboard");
   const contact = (await getMailAccount(null))?.fromEmail;
 
   return (
