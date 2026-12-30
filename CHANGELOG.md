@@ -6,7 +6,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - **4** gaat omhoog bij nieuwe functies.
 - **2** gaat omhoog als er alleen fouten zijn hersteld.
 
-## Nog niet uitgebracht
+## 0.10.0
+
+Tweede testversie, met online betalen, herinneringen en een nieuw dashboard.
 
 - Offertes en facturen bekijken in een schuifpaneel
 - Offertes en facturen dupliceren
