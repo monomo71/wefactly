@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, Trash2Icon } from "lucide-react";
+import { toast } from "sonner";
 
 import { type Column, DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import type { ExportRow } from "@/lib/export/service";
 import { formatSize } from "@/lib/file-size";
 
-import { downloadAdministration } from "./actions";
+import { downloadAdministration, removeFailedExport } from "./actions";
 
 const statuses: Record<ExportRow["status"], { label: string; tone: Tone }> = {
   running: { label: "Bezig", tone: "blue" },
@@ -49,7 +50,15 @@ const columns: Column<ExportRow>[] = [
 
 export function AdministrationView({ years, exports, canDownload }: { years: number[]; exports: ExportRow[]; canDownload: boolean }) {
   const router = useRouter();
+  const [, startTransition] = useTransition();
   const [panel, setPanel] = useState({ open: false, key: 0 });
+  function remove(row: ExportRow) {
+    startTransition(async () => {
+      const result = await removeFailedExport(row.id);
+      if (result.ok) toast.success("Uit het overzicht gehaald");
+      else toast.error(result.message);
+    });
+  }
   const isRunning = exports.some((row) => row.status === "running");
 
   useEffect(() => {
@@ -82,6 +91,7 @@ export function AdministrationView({ years, exports, canDownload }: { years: num
           getRowLabel={(row) => `${row.period}, ${row.createdLabel}`}
           getSearchText={(row) => `${row.createdLabel} ${row.period} ${row.createdByName}`}
           searchPlaceholder="Zoek downloads"
+          rowActions={[{ label: "Verwijderen", icon: Trash2Icon, isVisible: (row) => row.status === "failed" && !row.byPlatform, onClick: remove }]}
           emptyState={<EmptyState icon={ArchiveIcon} title="Nog niets gedownload" description="Hier zie je straks wie wanneer een back-up heeft gedownload." />}
         />
       ) : (

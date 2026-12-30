@@ -5,6 +5,7 @@ import { and, asc, between, eq, isNull, notExists, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customer, invoice, mailMessage, notification, organization, organizationRestriction, quote, reminderSettings } from "@/db/schema";
 import { addDays, currentHour, today } from "@/lib/dates";
+import { remindDeletions } from "@/lib/deletions";
 import { getDue, toDueFields } from "@/lib/invoice";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
@@ -141,6 +142,11 @@ export async function runAutomation() {
     await syncOpenPayments();
   } catch (error) {
     console.error("Online betalingen controleren mislukt", error);
+  }
+  try {
+    await remindDeletions();
+  } catch (error) {
+    console.error("Herinneringen aan het verwijderen van een bedrijf mislukt", error);
   }
   const owners = await db
     .select({ id: organization.id, name: organization.name })

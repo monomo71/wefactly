@@ -24,8 +24,8 @@ export const organizationRestriction = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    /** Gepauzeerd: alleen bekijken. Geblokkeerd: niemand kan erin en de betaallinks werken niet. */
-    kind: text("kind", { enum: ["paused", "blocked"] }).notNull(),
+    /** Gepauzeerd: alleen bekijken. Geblokkeerd: niemand kan erin en de betaallinks werken niet. Closing: wordt verwijderd, alleen nog downloaden. */
+    kind: text("kind", { enum: ["paused", "blocked", "closing"] }).notNull(),
     /** Het bedrijf ziet deze tekst zelf ook. */
     reason: text("reason").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),

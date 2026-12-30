@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { administrationExport, organization } from "@/db/schema";
@@ -56,6 +56,22 @@ export async function listExports(organizationId: string) {
   }));
 }
 export type ExportRow = Awaited<ReturnType<typeof listExports>>[number];
+
+/** Alleen een eigen download die is afgebroken of mislukt. */
+export async function deleteFailedExport(organizationId: string, id: string) {
+  const removed = await db
+    .delete(administrationExport)
+    .where(
+      and(
+        eq(administrationExport.id, id),
+        eq(administrationExport.organizationId, organizationId),
+        eq(administrationExport.byPlatform, false),
+        or(eq(administrationExport.status, "failed"), and(eq(administrationExport.status, "running"), lte(administrationExport.updatedAt, new Date(Date.now() - STALE_MS)))),
+      ),
+    )
+    .returning({ id: administrationExport.id });
+  return removed.length > 0;
+}
 
 type StartResult = { ok: true; id: string; organizationName: string } | { ok: false; message: string };
 

@@ -4,7 +4,7 @@ import { SummaryList } from "@/components/template/summary-list";
 import { TrendChart } from "@/components/template/trend-chart";
 import { DetailList, DetailSection, ViewPanel } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
-import { accessLabels } from "@/lib/access";
+import { restrictionLabels } from "@/lib/access";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 import { roleLabel } from "@/lib/roles";
@@ -23,11 +23,15 @@ type OrganizationCardProps = {
   onEdit: (organization: Organization) => void;
   onEditAccess: (organization: Organization) => void;
   onDownload: (organization: Organization) => void;
+  onAnnounceDeletion: (organization: Organization) => void;
+  onCancelDeletion: (organization: Organization) => void;
+  onDeleteForGood: (organization: Organization) => void;
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess, onDownload }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess, onDownload, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
   const contact = details?.contact;
+  const isClosing = organization?.restriction?.kind === "closing";
   return (
     <ViewPanel
       open={open}
@@ -37,7 +41,17 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
       actions={
         organization && (
           <>
-            <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
+            {isClosing ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => onCancelDeletion(organization)}>Verwijderen terugdraaien</Button>
+                <Button size="sm" variant="destructive" disabled={!details?.deletion?.isDue} onClick={() => onDeleteForGood(organization)}>Definitief verwijderen</Button>
+              </>
+            ) : (
+              <>
+                <Button size="sm" variant="outline" onClick={() => onAnnounceDeletion(organization)}>Verwijderen</Button>
+                <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
+              </>
+            )}
             <Button size="sm" variant="outline" disabled={!details} onClick={() => onDownload(organization)}>Administratie downloaden</Button>
             <Button size="sm" onClick={() => onEdit(organization)}>Modules beheren</Button>
           </>
@@ -47,9 +61,21 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
       {organization && !details && <p role="status" className="text-sm text-muted-foreground">Gegevens ophalen...</p>}
       {organization && details && (
         <>
-          {organization.restriction && (
+          {isClosing && details.deletion && (
+            <DetailSection title="Wordt verwijderd">
+              <DetailList
+                items={[
+                  { label: "Einddatum", value: `${details.deletion.deleteOnLabel}${details.deletion.isDue ? ". Je kunt het bedrijf nu verwijderen" : ""}` },
+                  { label: "Aangekondigd", value: `${formatDay(details.deletion.announcedAt)} door ${details.deletion.announcedByName}` },
+                  { label: "Administratie gedownload", value: details.deletion.hasDownloaded ? "Ja, na de aankondiging" : "Nog niet" },
+                  { label: "Reden", value: organization.restriction?.reason ?? null, wide: true },
+                ]}
+              />
+            </DetailSection>
+          )}
+          {organization.restriction && !isClosing && (
             <DetailSection title="Toegang">
-              <DetailList items={[{ label: "Nu", value: accessLabels[organization.restriction.kind] }, { label: "Reden", value: organization.restriction.reason, wide: true }]} />
+              <DetailList items={[{ label: "Nu", value: restrictionLabels[organization.restriction.kind] }, { label: "Reden", value: organization.restriction.reason, wide: true }]} />
             </DetailSection>
           )}
           <DetailSection title="Facturen per maand">
@@ -74,12 +100,12 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
             />
           </DetailSection>
           {details.restrictions.length > 0 && (
-            <DetailSection title="Eerder gepauzeerd of geblokkeerd">
+            <DetailSection title="Toegang tot nu toe">
               <SummaryList
                 items={details.restrictions.map((item) => ({
                   id: item.id,
                   title: item.reason,
-                  detail: `${accessLabels[item.kind]} door ${item.startedByName}${item.endedAt ? `, beëindigd door ${item.endedByName}` : ""}`,
+                  detail: `${restrictionLabels[item.kind]} door ${item.startedByName}${item.endedAt ? `, beëindigd door ${item.endedByName}` : ""}`,
                   value: `${formatDay(item.startedAt.getTime())} t/m ${item.endedAt ? formatDay(item.endedAt.getTime()) : "nu"}`,
                 }))}
                 empty=""

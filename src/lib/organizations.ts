@@ -5,7 +5,8 @@ import { and, asc, count, desc, eq, gte, isNull, lte, max, sql } from "drizzle-o
 import { db } from "@/db";
 import { customer, invoice, member, organization, organizationModule, organizationRestriction, organizationSettings, product, quote, user } from "@/db/schema";
 import { defaultTrend, planTrend } from "@/lib/dashboard";
-import { today } from "@/lib/dates";
+import { formatDate, today } from "@/lib/dates";
+import { getOpenDeletion, listOrphans } from "@/lib/deletions";
 import { getExportYears } from "@/lib/export/data";
 import { listExports } from "@/lib/export/service";
 import { listRestrictions } from "@/lib/restrictions";
@@ -52,7 +53,7 @@ export async function listOrganizations() {
 export async function getOrganizationDetails(id: string) {
   const { points } = planTrend(defaultTrend, today());
   const month = sql<string>`to_char(${invoice.invoiceDate}, 'YYYY-MM')`;
-  const [[contact], users, months, [customers], [products], [quotes], [invoices], restrictions, years, exports] = await Promise.all([
+  const [[contact], users, months, [customers], [products], [quotes], [invoices], restrictions, years, exports, deletion, orphans] = await Promise.all([
     db
       .select({
         companyName: organizationSettings.companyName,
@@ -79,6 +80,8 @@ export async function getOrganizationDetails(id: string) {
     listRestrictions(id),
     getExportYears(id),
     listExports(id),
+    getOpenDeletion(id),
+    listOrphans(id),
   ]);
   const totalOf = new Map(months.map((row) => [row.month, row.total]));
   return {
@@ -86,6 +89,14 @@ export async function getOrganizationDetails(id: string) {
     users,
     restrictions: restrictions.map(({ id, kind, reason, startedAt, startedByName, endedAt, endedByName }) => ({ id, kind, reason, startedAt, startedByName, endedAt, endedByName })),
     months: points.map((point) => ({ id: point.id, label: point.label, fullLabel: new Date(`${point.id}T00:00:00Z`).toLocaleDateString("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" }), value: totalOf.get(point.id.slice(0, 7)) ?? 0 })),
+    deletion: deletion && {
+      deleteOnLabel: formatDate(deletion.deleteOn, "long"),
+      isDue: deletion.deleteOn <= today(),
+      announcedAt: deletion.announcedAt.getTime(),
+      announcedByName: deletion.announcedByName,
+      hasDownloaded: exports.some((row) => row.status === "done" && !row.byPlatform && row.createdAt > deletion.announcedAt.getTime()),
+      orphans: orphans.length,
+    },
     exportYears: years,
     exports: exports.filter((row) => row.byPlatform),
     totals: { customers: customers.total, products: products.total, quotes: quotes.total, invoices: invoices.total },

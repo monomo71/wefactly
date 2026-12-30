@@ -3,10 +3,12 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { FormSection, SelectField, TextareaField, TextField } from "@/components/template/form";
+import { FormSection, SelectField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { HelpSteps } from "@/components/template/help-steps";
+import { ReasonField } from "@/components/template/reason-field";
 import type { FieldErrors } from "@/lib/form-result";
+import { reasons } from "@/lib/reasons";
 import { startDownload } from "@/lib/start-download";
 
 export type ExportInput = { year: string; password: string; reason: string };
@@ -59,7 +61,7 @@ export function ExportPanel({ open, onOpenChange, title, years, needsReason = fa
               title="Je downloadt gegevens van een ander bedrijf"
               steps={["Doe dit alleen als het bedrijf erom vraagt, of als het echt nodig is.", "De eigenaars krijgen een mail met de reden die je hieronder invult.", "De download staat daarna bij dit bedrijf, met je naam en de reden."]}
             />
-            <TextareaField name="reason" label="Reden" required rows={3} description="Het bedrijf leest deze tekst." error={failed?.errors?.reason} />
+            <ReasonField reasons={reasons.download} description="Het bedrijf leest deze tekst." error={failed?.errors?.reason} />
           </>
         )}
       </FormSection>

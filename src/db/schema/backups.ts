@@ -57,6 +57,8 @@ export const backup = pgTable(
     isLocal: boolean("is_local").default(false).notNull(),
     remote: text("remote", { enum: ["none", "ok", "failed"] }).default("none").notNull(),
     remoteMessage: text("remote_message").default("").notNull(),
+    /** Verwijderde bedrijven waarvan zeker is dat ze niet meer in deze back-up staan. */
+    cleanedFor: jsonb("cleaned_for").$type<string[]>().default([]).notNull(),
     /** Naam van toen, ook als de gebruiker later is verwijderd. */
     createdByName: text("created_by_name").default("").notNull(),
   },

@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { FormSection, SelectField, TextareaField } from "@/components/template/form";
+import { FormSection, SelectField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { HelpSteps } from "@/components/template/help-steps";
+import { ReasonField } from "@/components/template/reason-field";
 import { type Access, accessLabels, type Restriction } from "@/lib/access";
 import type { FormResult } from "@/lib/form-result";
+import { reasons } from "@/lib/reasons";
 
 import { changeAccess } from "./actions";
 
@@ -31,7 +33,9 @@ const effects: Record<Access, { title: string; steps: string[] }> = {
 
 /** Toegang van een bedrijf: open, gepauzeerd of geblokkeerd. Geef een nieuwe `key` mee bij elk openen. */
 export function AccessPanel({ open, onOpenChange, organization }: AccessPanelProps) {
-  const [access, setAccess] = useState<Access>(organization?.restriction?.kind ?? "open");
+  const restriction = organization?.restriction;
+  const current = restriction && restriction.kind !== "closing" ? { ...restriction, kind: restriction.kind } : null;
+  const [access, setAccess] = useState<Access>(current?.kind ?? "open");
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
   const { title, steps } = effects[access];
@@ -53,12 +57,10 @@ export function AccessPanel({ open, onOpenChange, organization }: AccessPanelPro
         <SelectField name="access" label="Toegang" options={Object.entries(accessLabels).map(([value, label]) => ({ value, label }))} value={access} onValueChange={(value) => setAccess(value as Access)} />
         <HelpSteps title={title} steps={steps} note="De eigenaars van het bedrijf krijgen hierover een mail. De tekst daarvan pas je aan bij Mailteksten." />
         {access !== "open" && (
-          <TextareaField
-            name="reason"
-            label="Reden"
-            required
-            rows={4}
-            defaultValue={organization?.restriction?.reason}
+          <ReasonField
+            key={access}
+            reasons={reasons[access]}
+            defaultValue={current?.reason}
             description="Het bedrijf leest deze tekst op het scherm en in de mail. Schrijf erbij wat ze kunnen doen om verder te gaan."
             error={result.ok ? undefined : result.errors?.reason}
           />

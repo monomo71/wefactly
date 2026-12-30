@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BlocksIcon, Building2Icon, EyeIcon, LockKeyholeIcon } from "lucide-react";
+import { BlocksIcon, Building2Icon, EyeIcon, LockKeyholeIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { type Column, DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
 import { ExportPanel } from "@/components/template/export-panel";
@@ -11,14 +12,17 @@ import { FormSection, SwitchField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
+import { Panel } from "@/components/template/panel";
 import { StatTiles } from "@/components/template/stat-tiles";
 import { StatusPill, type Tone } from "@/components/template/status-pill";
-import { accessLabels, type Restriction } from "@/lib/access";
+import { type SummaryItem, SummaryList } from "@/components/template/summary-list";
+import { accessLabels, type Restriction, restrictionLabels } from "@/lib/access";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 
 import { AccessPanel } from "./access-panel";
-import { downloadOrganization, loadOrganization, setOrganizationModules } from "./actions";
+import { cancelOrganizationDeletion, downloadOrganization, loadOrganization, setOrganizationModules } from "./actions";
+import { AnnounceDeletionPanel, DeleteForGoodPanel } from "./deletion-panels";
 import { formatDay, OrganizationCard } from "./organization-card";
 
 export type Organization = {
@@ -40,6 +44,7 @@ const activities = {
   quiet: { label: "Stil", tone: "amber" },
   paused: { label: accessLabels.paused, tone: "purple" },
   blocked: { label: accessLabels.blocked, tone: "red" },
+  closing: { label: restrictionLabels.closing, tone: "red" },
 } satisfies Record<string, { label: string; tone: Tone }>;
 
 /** Een gepauzeerd of geblokkeerd bedrijf heeft alleen die status. Nieuw is de eerste 30 dagen. Daarna telt of er de laatste 30 dagen iemand bezig is geweest. */
@@ -49,7 +54,17 @@ function getActivity(row: Organization, now: number): keyof typeof activities {
   return row.lastActiveAt !== null && now - row.lastActiveAt < MONTH ? "active" : "quiet";
 }
 
-export function OrganizationsView({ organizations, now, lastBackup }: { organizations: Organization[]; now: number; lastBackup: string }) {
+type OrganizationsViewProps = {
+  organizations: Organization[];
+  /** Al verwijderde bedrijven, het laatste eerst. */
+  deleted: SummaryItem[];
+  now: number;
+  today: string;
+  defaultDeleteOn: string;
+  lastBackup: string;
+};
+
+export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup }: OrganizationsViewProps) {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isViewing, setIsViewing] = useState(false);
@@ -57,6 +72,8 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
   const [isEditing, setIsEditing] = useState(false);
   const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
   const [exportPanel, setExportPanel] = useState({ open: false, key: 0 });
+  const [deletionPanel, setDeletionPanel] = useState<{ open: boolean; key: number; step: "announce" | "delete" }>({ open: false, key: 0, step: "announce" });
+  const [isCanceling, setIsCanceling] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const selected = organizations.find((item) => item.id === selectedId) ?? null;
@@ -109,6 +126,23 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
     setExportPanel((current) => ({ open: true, key: current.key + 1 }));
   }
 
+  function openDeletion(row: Organization, step: "announce" | "delete") {
+    setSelectedId(row.id);
+    setIsViewing(false);
+    setDeletionPanel((current) => ({ open: true, key: current.key + 1, step }));
+  }
+
+  function cancelDeletion() {
+    if (!selected) return;
+    setIsCanceling(false);
+    startTransition(async () => {
+      const result = await cancelOrganizationDeletion(selected.id);
+      if (!result.ok) toast.error(result.message);
+      else if (result.mail === "failed") toast.warning("Teruggedraaid, maar de mail aan de eigenaar is niet verstuurd. Controleer E-mail in Beheer.");
+      else toast.success("Teruggedraaid. De eigenaar heeft een mail gekregen.");
+    });
+  }
+
   function save(data: FormData) {
     if (!selected) return;
     const modules = addonModules.filter((item) => data.has(item.key)).map((item) => item.key);
@@ -141,11 +175,20 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
         rowActions={[
           { label: "Bekijken", icon: EyeIcon, onClick: view },
           { label: "Modules beheren", icon: BlocksIcon, onClick: edit },
-          { label: "Pauzeren of blokkeren", icon: LockKeyholeIcon, onClick: editAccess },
+          { label: "Pauzeren of blokkeren", icon: LockKeyholeIcon, isVisible: (row) => row.restriction?.kind !== "closing", onClick: editAccess },
+          { label: "Verwijderen", icon: Trash2Icon, isVisible: (row) => row.restriction?.kind !== "closing", onClick: (row) => openDeletion(row, "announce") },
         ]}
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} onDownload={download} />
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} onDownload={download}
+        onAnnounceDeletion={(row) => openDeletion(row, "announce")}
+        onCancelDeletion={(row) => {
+          setSelectedId(row.id);
+          setIsViewing(false);
+          setIsCanceling(true);
+        }}
+        onDeleteForGood={(row) => openDeletion(row, "delete")}
+      />
       <AccessPanel key={accessPanel.key} open={accessPanel.open} onOpenChange={(open) => setAccessPanel((current) => ({ ...current, open }))} organization={selected} />
       {selected && (
         <ExportPanel
@@ -158,6 +201,33 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
           action={(input) => downloadOrganization(selected.id, input)}
           onStarted={() => {}}
         />
+      )}
+      {selected && deletionPanel.step === "announce" && (
+        <AnnounceDeletionPanel key={`aankondigen-${deletionPanel.key}`} open={deletionPanel.open} onOpenChange={(open) => setDeletionPanel((current) => ({ ...current, open }))} organization={selected} today={today} defaultDate={defaultDeleteOn} />
+      )}
+      {selected && deletionPanel.step === "delete" && details?.id === selected.id && details.data.deletion && (
+        <DeleteForGoodPanel
+          key={`verwijderen-${deletionPanel.key}`}
+          open={deletionPanel.open}
+          onOpenChange={(open) => setDeletionPanel((current) => ({ ...current, open }))}
+          organization={selected}
+          orphans={details.data.deletion.orphans}
+          hasDownloaded={details.data.deletion.hasDownloaded}
+        />
+      )}
+      <ConfirmDialog
+        open={isCanceling}
+        onOpenChange={setIsCanceling}
+        title="Verwijderen terugdraaien?"
+        description={`${selected?.name} kan daarna meteen weer alles gebruiken. De eigenaars krijgen een mail.`}
+        confirmLabel="Terugdraaien"
+        destructive={false}
+        onConfirm={cancelDeletion}
+      />
+      {deleted.length > 0 && (
+        <Panel title="Verwijderde bedrijven" hint="Van een verwijderd bedrijf blijven alleen deze gegevens over">
+          <SummaryList items={deleted} empty="" />
+        </Panel>
       )}
       <FormPanel open={isEditing} onOpenChange={setIsEditing} title={selected?.name ?? "Bedrijf"} description="Modules aan of uit" pending={pending} error={error} onSubmit={save}>
         <FormSection title="Modules">

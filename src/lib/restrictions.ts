@@ -22,7 +22,7 @@ export const listRestrictions = (organizationId: string) =>
 /** Een gepauzeerd of geblokkeerd bedrijf waarvan iemand eigenaar is. Diegene kan dan geen nieuw bedrijf beginnen. */
 export async function getRestrictedOwnership(userId: string) {
   const [row] = await db
-    .select({ name: organization.name })
+    .select({ name: organization.name, kind: organizationRestriction.kind })
     .from(member)
     .innerJoin(organization, eq(organization.id, member.organizationId))
     .innerJoin(organizationRestriction, and(eq(organizationRestriction.organizationId, organization.id), isNull(organizationRestriction.endedAt)))
@@ -48,6 +48,7 @@ export async function setAccess(organizationId: string, access: Access, reason: 
     const [found] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, organizationId)).for("update");
     if (!found) return null;
     const [current] = await tx.select().from(organizationRestriction).where(active(organizationId));
+    if (current?.kind === "closing") return { name: found.name, isChanged: false, isClosing: true };
     const isSame = access === "open" ? !current : current?.kind === access && current.reason === reason;
     if (isSame) return { name: found.name, isChanged: false };
     if (current) await tx.update(organizationRestriction).set({ endedAt: new Date(), endedByName: by }).where(eq(organizationRestriction.id, current.id));
@@ -55,6 +56,7 @@ export async function setAccess(organizationId: string, access: Access, reason: 
     return { name: found.name, isChanged: true };
   });
   if (!result) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
+  if ("isClosing" in result) return { ok: false, message: "Dit bedrijf wordt verwijderd. Draai dat eerst terug." };
   if (!result.isChanged) return { ok: true, mail: "none" };
 
   const owners = await getOwners(organizationId);

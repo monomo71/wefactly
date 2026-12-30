@@ -9,6 +9,9 @@ import { db } from "@/db";
 import { organization, organizationModule } from "@/db/schema";
 import { type Access, accessLabels } from "@/lib/access";
 import type { ActionResult } from "@/lib/action-result";
+import { confirmPassword } from "@/lib/confirm-password";
+import { addDays, today } from "@/lib/dates";
+import { announceDeletion, cancelDeletion, deleteOrganization } from "@/lib/deletions";
 import { requestExport } from "@/lib/export/start";
 import { type FormResult, invalid } from "@/lib/form-result";
 import { addonModules, type ModuleKey } from "@/lib/modules";
@@ -43,18 +46,58 @@ export async function setOrganizationModules(organizationId: string, modules: st
   return { ok: true };
 }
 
+const reasonText = z.string().transform((value) => value.replace(/\r\n/g, "\n").trim()).pipe(z.string().max(1000, "Gebruik maximaal 1000 tekens."));
+const CHECK_FIELDS = "Controleer de gemarkeerde velden.";
+const NO_REASON = "Vul een reden in. Het bedrijf krijgt die te zien.";
+
 const accessSchema = z
   .object({
     access: z.enum(Object.keys(accessLabels) as [Access, ...Access[]]),
-    reason: z.string().transform((value) => value.replace(/\r\n/g, "\n").trim()).pipe(z.string().max(1000, "Gebruik maximaal 1000 tekens.")),
+    reason: reasonText,
   })
-  .refine(({ access, reason }) => access === "open" || reason.length >= 5, { path: ["reason"], message: "Vul een reden in. Het bedrijf krijgt die te zien." });
+  .refine(({ access, reason }) => access === "open" || reason.length >= 5, { path: ["reason"], message: NO_REASON });
 
 export async function changeAccess(organizationId: string, values: { access: string; reason: string }): Promise<Extract<AccessResult, { ok: true }> | Extract<FormResult, { ok: false }>> {
   const { user } = await requirePlatformAdmin();
   const parsed = accessSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error) as Extract<FormResult, { ok: false }>;
   const result = await setAccess(String(organizationId), parsed.data.access, parsed.data.reason, user.name);
+  revalidatePath("/beheer");
+  return result;
+}
+
+type Failed = Extract<FormResult, { ok: false }>;
+type Mailed = { ok: true; mail: "sent" | "failed" };
+
+const deletionSchema = z.object({
+  deleteOn: z.iso.date("Vul een datum in.").refine((value) => value >= today(), "Kies vandaag of een latere dag.").refine((value) => value <= addDays(today(), 730), "Kies een datum binnen twee jaar."),
+  reason: reasonText.refine((value) => value.length >= 5, NO_REASON),
+});
+
+export async function announceOrganizationDeletion(organizationId: string, values: { deleteOn: string; reason: string }): Promise<Mailed | Failed> {
+  const { user } = await requirePlatformAdmin();
+  const parsed = deletionSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error) as Failed;
+  const result = await announceDeletion(String(organizationId), parsed.data.deleteOn, parsed.data.reason, user.name);
+  revalidatePath("/beheer");
+  return result;
+}
+
+export async function cancelOrganizationDeletion(organizationId: string): Promise<Mailed | Failed> {
+  const { user } = await requirePlatformAdmin();
+  const result = await cancelDeletion(String(organizationId), user.name);
+  revalidatePath("/beheer");
+  return result;
+}
+
+export async function deleteOrganizationForGood(organizationId: string, values: { name: string; password: string; removeUsers: boolean; cleanBackups: boolean }): Promise<Mailed | Failed> {
+  const { user } = await requirePlatformAdmin();
+  const [found] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, String(organizationId)));
+  if (!found) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
+  if (String(values.name).trim() !== found.name.trim()) return { ok: false, message: CHECK_FIELDS, errors: { name: "Dit is niet de naam van dit bedrijf." } };
+  const wrong = await confirmPassword(String(values.password));
+  if (wrong) return { ok: false, message: CHECK_FIELDS, errors: { password: wrong } };
+  const result = await deleteOrganization(String(organizationId), { removeUsers: values.removeUsers === true, cleanBackups: values.cleanBackups === true }, user.name);
   revalidatePath("/beheer");
   return result;
 }

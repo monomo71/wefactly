@@ -19,6 +19,7 @@ export async function createOrganization(name: string): Promise<ActionResult> {
 
   const { user } = await requireSession();
   const restricted = await getRestrictedOwnership(user.id);
+  if (restricted?.kind === "closing") return { ok: false, message: `${restricted.name} wordt verwijderd. Daarna kun je opnieuw beginnen.` };
   if (restricted) return { ok: false, message: `${restricted.name} is gepauzeerd of geblokkeerd. Los dat eerst op voordat je een nieuw bedrijf begint.` };
 
   const base = parsed.data

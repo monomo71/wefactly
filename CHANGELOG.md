@@ -12,6 +12,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
 - Overzicht van bedrijven in Beheer: sinds wanneer, laatst actief en het aantal facturen per maand
 - Een bedrijf pauzeren of blokkeren in Beheer, met een reden die het bedrijf op het scherm en in de mail leest
+- Vaste redenen kiezen bij pauzeren, blokkeren, verwijderen en downloaden, of zelf een reden schrijven
+- Een bedrijf verwijderen in stappen: aankondiging per mail met een einddatum, daarna alleen nog downloaden, herinneringen 14 dagen, 7 dagen en 1 dag vooraf, en pas daarna definitief verwijderen door de beheerder
+- Een verwijderd bedrijf ook uit alle back-ups halen, zonder dat andere bedrijven eruit verdwijnen
 - Elk bedrijf kan bij Instellingen zelf een back-up van de eigen administratie downloaden: Excel, losse CSV-bestanden en alle facturen en offertes als pdf, van één jaar of alles
 - De administratie van een bedrijf downloaden in Beheer, met een reden die de eigenaar in een mail krijgt
 - Back-ups in Beheer: elke nacht automatisch, of met één knop

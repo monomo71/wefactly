@@ -30,7 +30,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ exportId: 
   if (found.row.byPlatform) {
     userId = (await requirePlatformAdmin()).user.id;
   } else {
-    const { user, organization } = await requireOrganization();
+    const { user, organization } = await requireOrganization({ allowClosing: true });
     if (organization.id !== found.organization.id || !canManageOrganization(organization.role)) return refuse(GONE);
     userId = user.id;
   }

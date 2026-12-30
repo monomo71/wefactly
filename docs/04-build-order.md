@@ -36,7 +36,8 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Overzicht van bedrijven (klaar): sinds wanneer, laatste activiteit en aantal facturen per maand.
    - Een bedrijf pauzeren of blokkeren (klaar), met een reden die de klant ziet.
    - Hele administratie downloaden (klaar): elk bedrijf maakt bij Instellingen zelf een back-up met Excel, CSV en alle facturen en offertes als pdf, van één jaar of alles. Dat kan ook als het bedrijf is gepauzeerd. In Beheer kan het ook, met een reden die de eigenaar in een mail krijgt. Het bestand wordt niet op de server bewaard en is niet terug te zetten in weFactly.
-   - Een bedrijf verwijderen in stappen: aankondiging per mail, daarna alleen nog inloggen om te downloaden, herinneringen, en pas daarna echt verwijderen.
+   - Een bedrijf verwijderen in stappen (klaar): aankondiging per mail met een einddatum (standaard 30 dagen later), daarna alleen nog inloggen om te downloaden, herinneringen 14 dagen, 7 dagen en 1 dag vooraf, en pas daarna definitief verwijderen. Dat laatste doet de beheerder altijd zelf, met de bedrijfsnaam en het wachtwoord. Het bedrijf gaat standaard ook uit alle back-ups.
+   - Vaste redenen (klaar) bij pauzeren, blokkeren, verwijderen en downloaden. Een eigen tekst kan altijd.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.
 11. **Mailings:** mailings naar de klanten van weFactly.

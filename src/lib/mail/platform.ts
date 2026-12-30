@@ -54,6 +54,17 @@ export const sendAccessMail = (owner: { name: string; email: string }, access: A
 export const sendExportMail = (owner: { name: string; email: string }, values: { organisatie: string; periode: string; reden: string }) =>
   sendTemplate("organizationExported", owner, undefined, values);
 
+type Person = { name: string; email: string };
+type DeletionValues = { organisatie: string; reden: string; einddatum: string };
+
+/** Aan een eigenaar van een bedrijf dat wordt of is verwijderd. */
+export const sendDeletionMail = (owner: Person, values: DeletionValues) => sendTemplate("deletionAnnounced", owner, appUrl(), values);
+export const sendDeletionReminderMail = (owner: Person, values: DeletionValues & { dagen: string }) => sendTemplate("deletionReminder", owner, appUrl(), values);
+export const sendDeletionCanceledMail = (owner: Person, values: { organisatie: string }) => sendTemplate("deletionCanceled", owner, appUrl(), values);
+export const sendDeletedMail = (owner: Person, values: { organisatie: string; "back-upregel": string }) => sendTemplate("deletionDone", owner, undefined, values);
+/** Aan een beheerder van weFactly, als de einddatum is bereikt. */
+export const sendDeletionReadyMail = (admin: Person, values: DeletionValues) => sendTemplate("deletionReady", admin, `${appUrl()}/beheer`, values);
+
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {
   const admins = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));

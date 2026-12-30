@@ -117,6 +117,7 @@ Bij Beheer, Back-ups maakt weFactly elke nacht een back-up van de database, de a
 
 - De databasegebruiker heeft het recht `CREATEDB` nodig voor de proefdatabase, en moet verbinding kunnen maken met de database `postgres`.
 - weFactly gebruikt `pg_dump` en `pg_restore` van de server. Ontbreken die, dan gebruikt het de databasecontainer uit `compose.yaml`.
+- Verwijder je een bedrijf definitief, dan haalt weFactly het standaard ook uit alle back-ups in de lijst, ook uit de kopie in online opslag. Bestanden die je zelf hebt gedownload of met `npm run db:backup` hebt gemaakt, blijven zoals ze zijn. Zet je zo'n oude back-up later terug in de app op dezelfde server, dan komt het verwijderde bedrijf niet terug.
 - `BETTER_AUTH_SECRET` zit niet in de back-up. Bewaar die apart: zonder deze sleutel moeten mailwachtwoorden en betaalsleutels opnieuw worden ingevuld.
 - Een back-up is een gewoon `.tar`-bestand met `database.dump`, de map `bestanden` en een inhoudsopgave. Je kunt hem dus ook zonder weFactly terugzetten met `pg_restore`.
 

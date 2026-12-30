@@ -41,7 +41,7 @@ export async function getCurrentOrganization() {
   const { user, session } = await requireSession();
   const organizations = await getMemberships(user.id);
   const current =
-    organizations.find((item) => item.id === session.activeOrganizationId) ?? organizations.find((item) => item.restriction?.kind !== "blocked") ?? organizations[0];
+    organizations.find((item) => item.id === session.activeOrganizationId) ?? organizations.find((item) => !item.restriction || item.restriction.kind === "paused") ?? organizations[0];
   return { user, organization: current ?? null, organizations };
 }
 
@@ -61,11 +61,13 @@ function trackActivity({ memberId, lastActiveAt }: { memberId: string; lastActiv
  * en filter elke query op `organization.id`. Het lidmaatschap wordt steeds opnieuw gecontroleerd.
  * Is het bedrijf gepauzeerd, dan staat dat in `organization.restriction`. Elke actie die iets wijzigt of verstuurt geeft dan `paused` terug.
  * Zet `isBackground` op true voor wat de browser uit zichzelf opvraagt; dat telt niet als activiteit.
+ * Een bedrijf dat wordt verwijderd kan alleen nog bij het downloaden van de administratie, met `allowClosing`.
  */
-export async function requireOrganization({ isBackground = false } = {}) {
+export async function requireOrganization({ isBackground = false, allowClosing = false } = {}) {
   const { user, organization: current, organizations } = await getCurrentOrganization();
   if (!current) redirect("/welkom");
   if (current.restriction?.kind === "blocked") redirect("/geblokkeerd");
+  if (current.restriction?.kind === "closing" && !allowClosing) redirect("/afsluiten");
   if (!isBackground) trackActivity(current);
   return { user, organization: current, organizations };
 }
