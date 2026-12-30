@@ -6,7 +6,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - **4** gaat omhoog bij nieuwe functies.
 - **2** gaat omhoog als er alleen fouten zijn hersteld.
 
-## Nog niet uitgebracht
+## 0.11.0
+
+Derde testversie, met een uitgebreid Beheer: back-ups, overzicht van bedrijven, pauzeren, blokkeren en verwijderen.
 
 - Nieuw logo van weFactly in het menu, op de inlogpagina's, in de mails van weFactly zelf en als icoon in de browser
 - Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
