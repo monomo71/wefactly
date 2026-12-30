@@ -6,6 +6,11 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - **4** gaat omhoog bij nieuwe functies.
 - **2** gaat omhoog als er alleen fouten zijn hersteld.
 
+## Nog niet uitgebracht
+
+- Pakketten in Beheer: namen, prijzen, limiet, bundelkorting en de toeslag voor betalen per kwartaal of per maand
+- Zelf een pakket samenstellen en gratis weggeven aan een bedrijf, met of zonder einddatum
+
 ## 0.11.0
 
 Derde testversie, met een uitgebreid Beheer: back-ups, overzicht van bedrijven, pauzeren, blokkeren en verwijderen.

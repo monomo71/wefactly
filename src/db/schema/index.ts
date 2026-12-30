@@ -9,6 +9,7 @@ export * from "./mail";
 export * from "./modules";
 export * from "./notifications";
 export * from "./payments";
+export * from "./plans";
 export * from "./products";
 export * from "./quotes";
 export * from "./settings";

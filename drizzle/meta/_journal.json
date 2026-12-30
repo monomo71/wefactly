@@ -148,6 +148,13 @@
       "when": 1798633094165,
       "tag": "0020_bedrijf-verwijderen",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798637087373,
+      "tag": "0021_pakketten",
+      "breakpoints": true
     }
   ]
 }

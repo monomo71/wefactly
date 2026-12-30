@@ -2,6 +2,7 @@ import {
   Building2Icon,
   DatabaseBackupIcon,
   FileTextIcon,
+  LayersIcon,
   LayoutDashboardIcon,
   MailIcon,
   MailOpenIcon,
@@ -31,6 +32,7 @@ export const footerNavigation: NavItem[] = [
 /** Het menu van de beheeromgeving, alleen voor de beheerder van weFactly. */
 export const adminNavigation: NavItem[] = [
   { title: "Bedrijven", href: "/beheer", icon: Building2Icon },
+  { title: "Pakketten", href: "/beheer/pakketten", icon: LayersIcon },
   { title: "E-mail", href: "/beheer/e-mail", icon: MailIcon },
   { title: "Mailteksten", href: "/beheer/mailteksten", icon: MailOpenIcon },
   { title: "Back-ups", href: "/beheer/back-ups", icon: DatabaseBackupIcon },

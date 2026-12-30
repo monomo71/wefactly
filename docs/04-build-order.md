@@ -38,7 +38,12 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Hele administratie downloaden (klaar): elk bedrijf maakt bij Instellingen zelf een back-up met Excel, CSV en alle facturen en offertes als pdf, van één jaar of alles. Dat kan ook als het bedrijf is gepauzeerd. In Beheer kan het ook, met een reden die de eigenaar in een mail krijgt. Het bestand wordt niet op de server bewaard en is niet terug te zetten in weFactly.
    - Een bedrijf verwijderen in stappen (klaar): aankondiging per mail met een einddatum (standaard 30 dagen later), daarna alleen nog inloggen om te downloaden, herinneringen 14 dagen, 7 dagen en 1 dag vooraf, en pas daarna definitief verwijderen. Dat laatste doet de beheerder altijd zelf, met de bedrijfsnaam en het wachtwoord. Het bedrijf gaat standaard ook uit alle back-ups.
    - Vaste redenen (klaar) bij pauzeren, blokkeren, verwijderen en downloaden. Een eigen tekst kan altijd.
-9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
+9. **Pakketten en betalen:**
+   - Pakketten, prijzen en toeslagen instellen in Beheer, en een pakket weggeven (klaar).
+   - De limiet van het gratis pakket, met de keuze bij de eerste factuur die er te veel is.
+   - Betalen en automatisch verlengen via Mollie van de eigenaar van weFactly, met een factuur voor het bedrijf.
+   - Niet betaald: herinneren en daarna terug naar Gratis.
+   - Een mail na 12 maanden niet inloggen. Reageert niemand, dan krijgt de beheerder een bericht en kan die het verwijderen aankondigen.
 10. **CMS:** de openbare website van weFactly zelf beheren.
 11. **Mailings:** mailings naar de klanten van weFactly.
 12. **Online zetten:** het basis-facturatiesysteem, versie 1.0.0.
@@ -49,16 +54,17 @@ Besloten:
 - **Openbaar:** het hele systeem blijft open source, ook het CMS, de mailings en de modules.
 - **Geen licentiecodes:** wie weFactly zelf installeert, krijgt alle modules zonder limiet.
 - **Mollie op twee plekken, los van elkaar:** de eigenaar van weFactly ontvangt er geld mee voor pakketten en modules. Een bedrijf kan een eigen Mollie-sleutel invullen, zodat klanten een factuur online kunnen betalen.
-- **Registreren:** blijft open voor iedereen. Een nieuw account begint met het gratis pakket Basis.
-- **Niet betalen:** het account gaat terug naar Basis, zonder gegevens kwijt te raken. Na betalen komt alles terug waar het bedrijf voor betaalt. Blijft betalen uit, dan volgt een waarschuwing en daarna de stappen voor verwijderen.
-- **Pakketten:** Basis is gratis tot en met 5 facturen per maand, met alleen factureren. Voor € 1 per maand onbeperkt factureren, zonder modules. Modules hebben elk een eigen prijs en zijn aan en uit te zetten.
+- **Registreren:** blijft open voor iedereen. Een nieuw account begint met het pakket Gratis.
+- **Niet betalen:** het account gaat terug naar Gratis, zonder gegevens kwijt te raken. Na betalen komt alles terug waar het bedrijf voor betaalt. Blijft betalen uit, dan volgt een waarschuwing en daarna de stappen voor verwijderen.
+- **Pakketten** (prijzen per jaar, exclusief btw, alles instelbaar in Beheer):
+  - Gratis: 5 facturen per maand, geen modules. Alleen definitieve facturen tellen; concepten, offertes en creditfacturen niet. Wie aan de limiet zit, kan offertes en concepten blijven maken, maar een offerte niet omzetten naar een factuur.
+  - Basis: € 12, onbeperkt factureren, losse modules erbij te kiezen.
+  - Bundel: vanaf 3 zelf gekozen modules is de goedkoopste gratis. Bundel Plus: vanaf 6 modules zijn de 2 goedkoopste gratis.
+  - Alles: alle modules, ook latere, voor één vaste prijs.
+  - Bundels en Alles blijven verborgen tot er genoeg modules zijn. De website (stap 10) toont alleen pakketten die voor klanten zichtbaar zijn.
+  - Eigen pakket: stelt de beheerder zelf samen en geeft die gratis weg, met of zonder einddatum. Komt nooit op de website.
+- **Betalen per jaar, kwartaal of maand:** per jaar is de gewone prijs. Per kwartaal en per maand komen er een percentage en de kosten van de betaalprovider per betaling bij. De klant krijgt daarbij duidelijk te zien waarom het bedrag hoger is.
 - **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
-
-Nog te bespreken bij stap 9:
-
-- Is € 1 inclusief of exclusief btw, en betaal je per maand of per jaar?
-- Wat ziet iemand bij de zesde factuur, en tellen concepten en creditfacturen mee? Voorstel: die tellen niet mee.
-- Gaat ook een actief gratis account ooit weg, bijvoorbeeld na lang niet inloggen? Voorstel: nee.
 
 ## Vragen bij elke nieuwe functie
 1. Hoort dit bij Core of bij de marketplace?

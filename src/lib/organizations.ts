@@ -9,6 +9,7 @@ import { formatDate, today } from "@/lib/dates";
 import { getOpenDeletion, listOrphans } from "@/lib/deletions";
 import { getExportYears } from "@/lib/export/data";
 import { listExports } from "@/lib/export/service";
+import { FREE_PLAN, includedModules, listGifts, listPlans } from "@/lib/plans";
 import { listRestrictions } from "@/lib/restrictions";
 
 /** Gegevens over de bedrijven die weFactly gebruiken, voor de beheerder. Bedragen en klanten van een bedrijf horen hier niet. */
@@ -20,7 +21,7 @@ const total = { organizationId: member.organizationId, users: count(), lastActiv
 export async function listOrganizations() {
   const { range } = planTrend(defaultTrend, today());
   const thisMonth = today().slice(0, 7);
-  const [organizations, members, modules, restrictions, invoices] = await Promise.all([
+  const [organizations, members, modules, restrictions, invoices, gifts, plans] = await Promise.all([
     db.select({ id: organization.id, name: organization.name, createdAt: organization.createdAt }).from(organization).orderBy(desc(organization.createdAt)),
     db.select(total).from(member).groupBy(member.organizationId),
     db.select({ organizationId: organizationModule.organizationId, key: organizationModule.moduleKey }).from(organizationModule),
@@ -34,13 +35,23 @@ export async function listOrganizations() {
       .from(invoice)
       .where(and(countedInvoice, gte(invoice.invoiceDate, range.from), lte(invoice.invoiceDate, sql`(date_trunc('month', ${today()}::date) + interval '1 month - 1 day')::date`)))
       .groupBy(invoice.organizationId),
+    listGifts(),
+    listPlans(),
   ]);
   const memberOf = new Map(members.map((row) => [row.organizationId, row]));
   const restrictionOf = new Map(restrictions.map(({ organizationId, ...row }) => [organizationId, row]));
   const invoicesOf = new Map(invoices.map((row) => [row.organizationId, row]));
   const modulesOf = Map.groupBy(modules, (row) => row.organizationId);
+  const giftOf = new Map(gifts.map(({ organizationId, planId, until, note }) => [organizationId, { planId, until, note, hasEnded: until !== null && until < today() }]));
+  const planOf = (id: string) => {
+    const gift = giftOf.get(id);
+    return plans.find((item) => item.id === (gift && !gift.hasEnded ? gift.planId : FREE_PLAN));
+  };
   return organizations.map((item) => ({
     ...item,
+    gift: giftOf.get(item.id) ?? null,
+    planName: planOf(item.id)?.name ?? "",
+    planModules: includedModules(planOf(item.id) ?? { kind: "free", modules: [] }),
     users: memberOf.get(item.id)?.users ?? 0,
     lastActiveAt: memberOf.get(item.id)?.lastActiveAt ?? null,
     invoicesThisMonth: invoicesOf.get(item.id)?.month ?? 0,

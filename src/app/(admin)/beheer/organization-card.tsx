@@ -5,6 +5,7 @@ import { TrendChart } from "@/components/template/trend-chart";
 import { DetailList, DetailSection, ViewPanel } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
 import { restrictionLabels } from "@/lib/access";
+import { formatDate } from "@/lib/dates";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 import { roleLabel } from "@/lib/roles";
@@ -21,6 +22,7 @@ type OrganizationCardProps = {
   /** Null tijdens het laden. */
   details: OrganizationDetails | null;
   onEdit: (organization: Organization) => void;
+  onEditPlan: (organization: Organization) => void;
   onEditAccess: (organization: Organization) => void;
   onDownload: (organization: Organization) => void;
   onAnnounceDeletion: (organization: Organization) => void;
@@ -29,7 +31,7 @@ type OrganizationCardProps = {
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess, onDownload, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
   const contact = details?.contact;
   const isClosing = organization?.restriction?.kind === "closing";
   return (
@@ -50,6 +52,7 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               <>
                 <Button size="sm" variant="outline" onClick={() => onAnnounceDeletion(organization)}>Verwijderen</Button>
                 <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
+                <Button size="sm" variant="outline" onClick={() => onEditPlan(organization)}>Pakket weggeven</Button>
               </>
             )}
             <Button size="sm" variant="outline" disabled={!details} onClick={() => onDownload(organization)}>Administratie downloaden</Button>
@@ -78,6 +81,16 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               <DetailList items={[{ label: "Nu", value: restrictionLabels[organization.restriction.kind] }, { label: "Reden", value: organization.restriction.reason, wide: true }]} />
             </DetailSection>
           )}
+          <DetailSection title="Pakket">
+            <DetailList
+              items={[
+                { label: "Nu", value: organization.planName },
+                { label: "Weggegeven", value: !organization.gift ? "Nee" : organization.gift.until === null ? "Ja, zonder einddatum" : `${organization.gift.hasEnded ? "Afgelopen op" : "Ja, tot en met"} ${formatDate(organization.gift.until, "long")}` },
+                { label: "Modules", value: addonModules.filter((item) => organization.modules.includes(item.key) || organization.planModules.includes(item.key)).map((item) => item.name).join(", ") || "Geen" },
+                { label: "Notitie", value: organization.gift?.note || null, wide: true },
+              ]}
+            />
+          </DetailSection>
           <DetailSection title="Facturen per maand">
             <TrendChart label="Aantal facturen per maand" kind="bar" unit="count" points={details.months} />
           </DetailSection>
@@ -89,7 +102,6 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
                 { label: "Klanten", value: details.totals.customers },
                 { label: "Producten", value: details.totals.products },
                 { label: "Offertes", value: details.totals.quotes },
-                { label: "Modules", value: addonModules.filter((item) => organization.modules.includes(item.key)).map((item) => item.name).join(", ") },
               ]}
             />
           </DetailSection>

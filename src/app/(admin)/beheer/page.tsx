@@ -5,6 +5,7 @@ import { getLastGood } from "@/lib/backups/service";
 import { addDays, formatMoment, today } from "@/lib/dates";
 import { listDeleted } from "@/lib/deletions";
 import { listOrganizations } from "@/lib/organizations";
+import { FREE_PLAN, listPlans } from "@/lib/plans";
 import { requirePlatformAdmin } from "@/lib/session";
 
 import { OrganizationsView } from "./organizations-view";
@@ -20,9 +21,11 @@ export const metadata: Metadata = { title: "Bedrijven" };
 
 export default async function OrganizationsPage() {
   await requirePlatformAdmin();
-  const [organizations, lastGood, deleted] = await Promise.all([listOrganizations(), getLastGood(), listDeleted()]);
+  const [organizations, lastGood, deleted, plans] = await Promise.all([listOrganizations(), getLastGood(), listDeleted(), listPlans()]);
   return (
     <OrganizationsView
+      plans={plans.map(({ id, name, description }) => ({ id, name, description }))}
+      freePlanId={FREE_PLAN}
       now={new Date().getTime()}
       today={today()}
       defaultDeleteOn={addDays(today(), 30)}

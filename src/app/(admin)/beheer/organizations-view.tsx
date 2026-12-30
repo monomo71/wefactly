@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BlocksIcon, Building2Icon, EyeIcon, LockKeyholeIcon, Trash2Icon } from "lucide-react";
+import { BlocksIcon, Building2Icon, EyeIcon, GiftIcon, LockKeyholeIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -23,6 +23,7 @@ import type { OrganizationDetails } from "@/lib/organizations";
 import { AccessPanel } from "./access-panel";
 import { cancelOrganizationDeletion, downloadOrganization, loadOrganization, setOrganizationModules } from "./actions";
 import { AnnounceDeletionPanel, DeleteForGoodPanel } from "./deletion-panels";
+import { GiftPanel, type PlanOption } from "./gift-panel";
 import { formatDay, OrganizationCard } from "./organization-card";
 
 export type Organization = {
@@ -35,6 +36,11 @@ export type Organization = {
   invoicesThisYear: number;
   modules: string[];
   restriction: Restriction | null;
+  /** Naam van het pakket dat nu geldt. */
+  planName: string;
+  /** Modules die bij het pakket horen. */
+  planModules: string[];
+  gift: { planId: string; until: string | null; note: string; hasEnded: boolean } | null;
 };
 
 const MONTH = 30 * 24 * 60 * 60 * 1000;
@@ -62,15 +68,18 @@ type OrganizationsViewProps = {
   today: string;
   defaultDeleteOn: string;
   lastBackup: string;
+  plans: PlanOption[];
+  freePlanId: string;
 };
 
-export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup }: OrganizationsViewProps) {
+export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup, plans, freePlanId }: OrganizationsViewProps) {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isViewing, setIsViewing] = useState(false);
   const [details, setDetails] = useState<{ id: string; data: OrganizationDetails } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
+  const [giftPanel, setGiftPanel] = useState({ open: false, key: 0 });
   const [exportPanel, setExportPanel] = useState({ open: false, key: 0 });
   const [deletionPanel, setDeletionPanel] = useState<{ open: boolean; key: number; step: "announce" | "delete" }>({ open: false, key: 0, step: "announce" });
   const [isCanceling, setIsCanceling] = useState(false);
@@ -90,6 +99,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
       },
       sortValue: (row) => activities[getActivity(row, now)].label,
     },
+    { id: "plan", header: "Pakket", cell: (row) => row.planName, sortValue: (row) => row.planName },
     { id: "month", header: "Facturen deze maand", cell: (row) => row.invoicesThisMonth, sortValue: (row) => row.invoicesThisMonth, align: "right" },
     { id: "year", header: "Laatste 12 maanden", cell: (row) => row.invoicesThisYear, sortValue: (row) => row.invoicesThisYear, align: "right" },
     { id: "users", header: "Gebruikers", cell: (row) => row.users, sortValue: (row) => row.users, align: "right" },
@@ -118,6 +128,12 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
     setSelectedId(row.id);
     setIsViewing(false);
     setAccessPanel((current) => ({ open: true, key: current.key + 1 }));
+  }
+
+  function editPlan(row: Organization) {
+    setSelectedId(row.id);
+    setIsViewing(false);
+    setGiftPanel((current) => ({ open: true, key: current.key + 1 }));
   }
 
   function download(row: Organization) {
@@ -175,12 +191,13 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
         rowActions={[
           { label: "Bekijken", icon: EyeIcon, onClick: view },
           { label: "Modules beheren", icon: BlocksIcon, onClick: edit },
+          { label: "Pakket weggeven", icon: GiftIcon, isVisible: (row) => row.restriction?.kind !== "closing", onClick: editPlan },
           { label: "Pauzeren of blokkeren", icon: LockKeyholeIcon, isVisible: (row) => row.restriction?.kind !== "closing", onClick: editAccess },
           { label: "Verwijderen", icon: Trash2Icon, isVisible: (row) => row.restriction?.kind !== "closing", onClick: (row) => openDeletion(row, "announce") },
         ]}
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} onDownload={download}
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditPlan={editPlan} onEditAccess={editAccess} onDownload={download}
         onAnnounceDeletion={(row) => openDeletion(row, "announce")}
         onCancelDeletion={(row) => {
           setSelectedId(row.id);
@@ -190,6 +207,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
         onDeleteForGood={(row) => openDeletion(row, "delete")}
       />
       <AccessPanel key={accessPanel.key} open={accessPanel.open} onOpenChange={(open) => setAccessPanel((current) => ({ ...current, open }))} organization={selected} />
+      {selected && <GiftPanel key={`pakket-${giftPanel.key}`} open={giftPanel.open} onOpenChange={(open) => setGiftPanel((current) => ({ ...current, open }))} organization={selected} plans={plans} freePlanId={freePlanId} today={today} />}
       {selected && (
         <ExportPanel
           key={`download-${exportPanel.key}`}
