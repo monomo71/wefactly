@@ -35,7 +35,7 @@ next-env.d.ts
 !.env.example
 
 # Database backups
-backups
+/backups
 
 # Uploaded images
 /storage
