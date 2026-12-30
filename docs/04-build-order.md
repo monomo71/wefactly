@@ -31,7 +31,12 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
      - In de mail komt een knop "Nu betalen" met een QR-code. Niet op de factuur, want bij twee pagina's komt de code op de laatste te staan.
      - De link gaat naar een betaalpagina van weFactly die toont wat er op dat moment openstaat, zodat hij ook na een aanbetaling of deelbetaling klopt en mee kan in herinneringen.
    - Dashboard met grafieken naar keuze en een eigen indeling per gebruiker. Nieuwe modules voegen hier hun eigen tegels toe. Klaar.
-8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
+8. **Beheer:**
+   - Back-ups: elke nacht automatisch, instelbaar hoeveel er bewaard blijven, downloaden, terugzetten en een kopie op een andere plek zoals Google Drive. Elke back-up wordt gecontroleerd door hem echt terug te zetten in een lege proefdatabase. Bij een fout krijgt de beheerder een melding en een mail.
+   - Overzicht van bedrijven: sinds wanneer, laatste activiteit en aantal facturen per maand.
+   - Een bedrijf pauzeren of blokkeren, met een reden die de klant ziet.
+   - Hele administratie downloaden: Excel met klanten, producten, offertes en facturen, plus alle verstuurde pdf's. Voor elk bedrijf, niet alleen bij opzeggen.
+   - Een bedrijf verwijderen in stappen: aankondiging per mail, daarna alleen nog inloggen om te downloaden, herinneringen, en pas daarna echt verwijderen.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.
 11. **Mailings:** mailings naar de klanten van weFactly.
@@ -43,13 +48,16 @@ Besloten:
 - **Openbaar:** het hele systeem blijft open source, ook het CMS, de mailings en de modules.
 - **Geen licentiecodes:** wie weFactly zelf installeert, krijgt alle modules zonder limiet.
 - **Mollie op twee plekken, los van elkaar:** de eigenaar van weFactly ontvangt er geld mee voor pakketten en modules. Een bedrijf kan een eigen Mollie-sleutel invullen, zodat klanten een factuur online kunnen betalen.
-- **Pakketten:** gratis tot ongeveer 6 facturen per maand, met alleen factureren. Voor € 1 per maand onbeperkt factureren, zonder modules. Modules hebben elk een eigen prijs en zijn aan en uit te zetten.
+- **Registreren:** blijft open voor iedereen. Een nieuw account begint met het gratis pakket Basis.
+- **Niet betalen:** het account gaat terug naar Basis, zonder gegevens kwijt te raken. Na betalen komt alles terug waar het bedrijf voor betaalt. Blijft betalen uit, dan volgt een waarschuwing en daarna de stappen voor verwijderen.
+- **Pakketten:** Basis is gratis tot en met 5 facturen per maand, met alleen factureren. Voor € 1 per maand onbeperkt factureren, zonder modules. Modules hebben elk een eigen prijs en zijn aan en uit te zetten.
 - **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
 
 Nog te bespreken bij stap 9:
 
 - Is € 1 inclusief of exclusief btw, en betaal je per maand of per jaar?
-- Wat valt er precies onder gratis, en wat gebeurt er bij de zevende factuur?
+- Wat ziet iemand bij de zesde factuur, en tellen concepten en creditfacturen mee? Voorstel: die tellen niet mee.
+- Gaat ook een actief gratis account ooit weg, bijvoorbeeld na lang niet inloggen? Voorstel: nee.
 
 ## Vragen bij elke nieuwe functie
 1. Hoort dit bij Core of bij de marketplace?

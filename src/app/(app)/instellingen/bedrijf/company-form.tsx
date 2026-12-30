@@ -7,6 +7,7 @@ import { countries } from "@/lib/countries";
 import type { getSettings } from "@/lib/settings";
 
 import { saveCompany } from "../actions";
+import { LogoSizeField } from "./logo-size-field";
 
 type CompanyFormProps = { settings: Awaited<ReturnType<typeof getSettings>>; canEdit: boolean };
 
@@ -28,6 +29,7 @@ export function CompanyForm({ settings, canEdit }: CompanyFormProps) {
               current={settings.logoId ? `/api/logo/${settings.logoId}` : undefined}
               error={errors.logo}
             />
+            <LogoSizeField defaultValue={settings.logoSize} error={errors.logoSize} />
           </FormSection>
           <FormSection title="Contact">
             <TextField name="email" label="E-mailadres" type="email" defaultValue={settings.email} error={errors.email} />

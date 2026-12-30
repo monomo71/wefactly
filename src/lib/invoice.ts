@@ -54,6 +54,10 @@ export function toAmountLine(line: StoredLine): AmountLine {
   };
 }
 
+/** Grootte van het logo op offertes en facturen. De maten staan in lib/document-pdf.tsx. */
+export const logoSizes = { small: "Klein", medium: "Middel", large: "Groot" } as const;
+export type LogoSize = keyof typeof logoSizes;
+
 type Address = { street: string; zipCode: string; city: string; country: string };
 export type InvoiceParties = {
   company: Address & {
@@ -66,6 +70,8 @@ export type InvoiceParties = {
     iban: string;
     accountHolder: string;
     logoId: string | null;
+    /** Ontbreekt op documenten van voor deze keuze; die houden het grote logo. */
+    logoSize?: LogoSize;
   };
   customer: Address & { number: string; name: string; contactName: string; vatNumber: string };
 };

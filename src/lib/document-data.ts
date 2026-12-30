@@ -122,6 +122,26 @@ export async function getDocumentOptions(organizationId: string): Promise<Docume
   };
 }
 
+/** Bedrijfsgegevens zoals ze op een offerte of factuur komen. */
+export function toCompanyParty(settings: Awaited<ReturnType<typeof getSettings>>): InvoiceParties["company"] {
+  return {
+    name: settings.companyName,
+    street: settings.street,
+    zipCode: settings.zipCode,
+    city: settings.city,
+    country: settings.country,
+    email: settings.email,
+    phone: settings.phone || settings.mobile,
+    website: settings.website,
+    cocNumber: settings.cocNumber,
+    vatNumber: settings.vatNumber,
+    iban: settings.iban,
+    accountHolder: settings.accountHolder,
+    logoId: settings.logoId,
+    logoSize: settings.logoSize,
+  };
+}
+
 type Reader = Pick<typeof db, "select">;
 
 /** Gegevens van bedrijf en klant zoals ze nu zijn. Bij versturen of definitief maken worden ze op het document vastgelegd. */
@@ -137,21 +157,7 @@ export async function getCurrentParties(reader: Reader, organization: { id: stri
     .where(and(eq(customerContact.customerId, customerId), eq(customerContact.organizationId, organization.id), eq(customerContact.isPrimary, true)));
 
   return {
-    company: {
-      name: settings.companyName,
-      street: settings.street,
-      zipCode: settings.zipCode,
-      city: settings.city,
-      country: settings.country,
-      email: settings.email,
-      phone: settings.phone || settings.mobile,
-      website: settings.website,
-      cocNumber: settings.cocNumber,
-      vatNumber: settings.vatNumber,
-      iban: settings.iban,
-      accountHolder: settings.accountHolder,
-      logoId: settings.logoId,
-    },
+    company: toCompanyParty(settings),
     customer: {
       number: buyer.number,
       name: buyer.name,

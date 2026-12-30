@@ -9,6 +9,7 @@ import { invoice, numberSequence, organizationSettings, quote, reminderSettings 
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
+import { type LogoSize, logoSizes } from "@/lib/invoice";
 import { getMailAccount } from "@/lib/mail/account";
 import { currentYear, sequenceKinds } from "@/lib/numbering";
 import { parsePrice } from "@/lib/price";
@@ -45,6 +46,7 @@ const companySchema = z
     vatNumber: optionalVatNumber,
     iban: optionalIban,
     accountHolder: optionalText,
+    logoSize: z.enum(Object.keys(logoSizes) as [LogoSize, ...LogoSize[]], "Kies een grootte."),
   })
   .superRefine(checkDutchFields)
   .transform(normalizeZipCode);

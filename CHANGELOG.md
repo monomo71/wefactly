@@ -6,6 +6,12 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - **4** gaat omhoog bij nieuwe functies.
 - **2** gaat omhoog als er alleen fouten zijn hersteld.
 
+## Nog niet uitgebracht
+
+- Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
+
+Het logo staat voortaan standaard op Middel, dat is kleiner dan eerst. Facturen en verstuurde offertes die er al zijn, houden het grote logo.
+
 ## 0.10.0
 
 Tweede testversie, met online betalen, herinneringen en een nieuw dashboard.

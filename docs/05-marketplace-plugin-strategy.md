@@ -45,7 +45,7 @@ Voorbeelden voor later:
 - AI-assistent voor administratie
 - Geavanceerde rapportages
 - Klantportaal
-- Document templates
+- Eigen huisstijl voor offertes en facturen: briefpapier uploaden, onderdelen aan- en uitzetten, lettertype, kleuren en precieze maat van het logo. De basis heeft alleen klein, middel en groot.
 - Automatische herinneringen
 
 ## 3. SaaS marketplace-model

@@ -5,7 +5,7 @@ import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } f
 
 import { countries } from "@/lib/countries";
 import { readImage } from "@/lib/images";
-import { calculateTotals, type InvoiceParties, lineTotalExcl, toAmountLine } from "@/lib/invoice";
+import { calculateTotals, type InvoiceParties, lineTotalExcl, type LogoSize, toAmountLine } from "@/lib/invoice";
 import { formatEuro, formatQuantity } from "@/lib/price";
 
 const font = (name: string) => path.join(process.cwd(), "assets/fonts", name);
@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   bold: { fontWeight: 600 },
   muted: { color: muted },
-  logo: { maxWidth: 190, maxHeight: 64, objectFit: "contain", objectPosition: "left top" },
+  logo: { objectFit: "contain", objectPosition: "left top" },
   title: { fontSize: 22, lineHeight: 1.2, fontWeight: 600 },
   label: { fontSize: 7, textTransform: "uppercase", color: muted },
   parties: { flexDirection: "row", justifyContent: "space-between", marginTop: 36, marginBottom: 32 },
@@ -40,6 +40,13 @@ const styles = StyleSheet.create({
   text: { marginTop: 24 },
   footer: { position: "absolute", left: 48, right: 48, bottom: 30, borderTopWidth: 0.5, borderColor: line, paddingTop: 9, fontSize: 7.5, color: muted, flexDirection: "row", justifyContent: "space-between" },
 });
+
+/** Het logo past altijd binnen dit vlak, in punten: 72 punten is 2,54 cm. */
+const logoBoxes: Record<LogoSize, { maxWidth: number; maxHeight: number }> = {
+  small: { maxWidth: 95, maxHeight: 32 },
+  medium: { maxWidth: 140, maxHeight: 47 },
+  large: { maxWidth: 190, maxHeight: 64 },
+};
 
 const unitPrice = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 4 });
 export const euro = (cents: number) => formatEuro(cents / 100);
@@ -88,7 +95,7 @@ function DocumentPdf({ content, logo }: { content: DocumentContent; logo: Buffer
         <View style={styles.row}>
           <View style={{ width: 230 }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- een pdf-afbeelding kent geen alt */}
-            {logo ? <Image src={{ data: logo, format: "png" }} style={styles.logo} /> : <Text style={{ fontSize: 14, fontWeight: 600 }}>{company.name}</Text>}
+            {logo ? <Image src={{ data: logo, format: "png" }} style={[styles.logo, logoBoxes[company.logoSize ?? "large"]]} /> : <Text style={{ fontSize: 14, fontWeight: 600 }}>{company.name}</Text>}
           </View>
           <View style={{ width: 220, alignItems: "flex-end" }}>
             <Text style={styles.title}>{title}</Text>

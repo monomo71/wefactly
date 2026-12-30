@@ -1,0 +1,1 @@
+ALTER TABLE "organization_settings" ADD COLUMN "logo_size" text DEFAULT 'medium' NOT NULL;

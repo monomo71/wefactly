@@ -27,6 +27,8 @@ export const organizationSettings = pgTable("organization_settings", {
   iban: text("iban").default("").notNull(),
   accountHolder: text("account_holder").default("").notNull(),
   logoId: uuid("logo_id"),
+  /** Hoe groot het logo op offertes en facturen staat. */
+  logoSize: text("logo_size", { enum: ["small", "medium", "large"] }).default("medium").notNull(),
   defaultVatRate: numeric("default_vat_rate", { precision: 5, scale: 2, mode: "number" }).default(21).notNull(),
   paymentTermDays: integer("payment_term_days").default(14).notNull(),
   quoteValidDays: integer("quote_valid_days").default(30).notNull(),

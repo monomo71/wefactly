@@ -24,6 +24,7 @@ export async function getSettings(organization: { id: string; name: string }) {
       iban: "",
       accountHolder: "",
       logoId: null,
+      logoSize: "medium" as const,
       defaultVatRate: 21,
       paymentTermDays: 14,
       quoteValidDays: 30,
