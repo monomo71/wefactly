@@ -25,6 +25,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Nieuwsbrieven maken door blokken te slepen, bekijken en als proef naar jezelf sturen
 - Nieuwsbrieven versturen aan iedereen die zich heeft aangemeld, alleen aan klanten of alleen aan wie nog geen klant is. Meteen of op een gekozen moment
 - Per verzending zien hoeveel mails weg zijn en wie hem niet kreeg. Pauzeren, verdergaan en stoppen kan altijd
+- Een eigen verzendadres voor nieuwsbrieven, ook via een externe verzendpartij, met een apart adres voor antwoorden. Wachtwoordmails en facturen blijven via het gewone postvak gaan
 - Een maximum aantal nieuwsbrieven per dag, zodat je mailprovider je postvak niet blokkeert
 - In Beheer zien wie zich heeft aangemeld, met het bewijs van toestemming
 - Google Analytics, Google Ads en de Meta-pixel invullen in Beheer. Er laadt pas iets als een bezoeker het toestaat

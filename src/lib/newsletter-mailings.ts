@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { newsletterDelivery, newsletterMailing, newsletterSubscriber, siteSettings, user } from "@/db/schema";
 import { formatMoment } from "@/lib/dates";
-import { getMailAccount, getPlatformSettings, isOnline } from "@/lib/mail/account";
+import { getMailAccount, getNewsletterAccount, getPlatformSettings, isOnline, NEWSLETTER } from "@/lib/mail/account";
 import { MailError } from "@/lib/mail/mail-error";
 import { prepareMailing, renderMailing } from "@/lib/newsletter-mail";
 import type { Audience } from "@/lib/newsletter-rules";
@@ -14,8 +14,10 @@ import type { SiteContent } from "@/lib/website/shared";
 
 /** Nieuwsbrieven versturen aan iedereen die zich heeft aangemeld. Draait vanuit instrumentation.ts. */
 
-/** Per ronde, elke 15 seconden. Zo gaan er hoogstens 20 per minuut weg; Microsoft staat er 30 toe. */
+/** Per ronde, elke 15 seconden. Een gewoon postvak mag 20 per minuut; Microsoft staat er 30 toe. */
 const PER_ROUND = 5;
+/** Via een eigen verzendadres bij een verzendpartij kan het sneller: 100 per minuut. */
+const PER_ROUND_FAST = 25;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const RETRY_AFTER = 10 * MINUTE;
@@ -214,15 +216,16 @@ export async function runMailings() {
     .where(and(eq(newsletterMailing.status, "sending"), or(isNull(newsletterMailing.retryAt), lte(newsletterMailing.retryAt, new Date()))))
     .orderBy(newsletterMailing.sendAt);
   if (mailings.length === 0) return;
-  if (!(await getMailAccount(null))) {
+  if (!(await getNewsletterAccount())) {
     for (const { id } of mailings) await change(id, ["sending"], { status: "paused", note: "E-mail is niet ingesteld." });
     return;
   }
-  const [dailyMax, [{ today }]] = await Promise.all([
+  const [own, dailyMax, [{ today }]] = await Promise.all([
+    getMailAccount(NEWSLETTER),
     getDailyMax(),
     db.select({ today: count() }).from(newsletterDelivery).where(and(inArray(newsletterDelivery.status, ["sent", "sending"]), gt(newsletterDelivery.changedAt, new Date(Date.now() - DAY)))),
   ]);
-  let room = Math.min(PER_ROUND, dailyMax - today);
+  let room = Math.min(own?.provider === "other" ? PER_ROUND_FAST : PER_ROUND, dailyMax - today);
   for (const mailing of mailings) {
     // Ook met een vol dagmaximum: zo wordt een mailing zonder ontvangers gewoon afgerond.
     room -= await sendSome(mailing, Math.max(0, room));

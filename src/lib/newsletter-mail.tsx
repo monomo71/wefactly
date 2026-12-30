@@ -10,8 +10,8 @@ import { MailFrame } from "@/components/newsletter/frame";
 import { prepareMail } from "@/components/newsletter/prepare";
 import type { RenderedNewsletter } from "@/db/schema";
 import { readImage } from "@/lib/images";
-import { appUrl, getMailAccount, isOnline } from "@/lib/mail/account";
-import { sendMail } from "@/lib/mail/send";
+import { appUrl, getNewsletterAccount, isOnline } from "@/lib/mail/account";
+import { sendNewsletterMail } from "@/lib/mail/send";
 import { TEST_TOKEN } from "@/lib/newsletter-rules";
 import { fillIn, type SiteContent } from "@/lib/website/shared";
 import { getSiteData } from "@/lib/website/store";
@@ -49,7 +49,7 @@ type Sources = { logo: string; image: (id: string) => string; leaveUrl: string }
 
 /** De hele mail, met een versie zonder opmaak voor wie dat liever leest. */
 async function render(content: SiteContent, { logo, image, leaveUrl }: Sources) {
-  const [data, account, { renderToStaticMarkup }] = await Promise.all([getSiteData(), getMailAccount(null), import("react-dom/server")]);
+  const [data, account, { renderToStaticMarkup }] = await Promise.all([getSiteData(), getNewsletterAccount(), import("react-dom/server")]);
   const isPublished = (slug: string) => data.publishedSlugs.includes(`blog/${slug}`);
   const context: MailContext = { image, link: (href) => (href.startsWith("/") || href.startsWith("#") ? new URL(href, appUrl()).href : href), posts: data.posts.filter((post) => isPublished(post.slug)) };
   const blocks = content.content.map((block) => {
@@ -112,12 +112,12 @@ export const viewMailing = ({ html }: RenderedNewsletter) => fillToken(html, TES
 export async function prepareMailing({ subject, html, text, images }: RenderedNewsletter) {
   const attachments = html.includes("cid:") ? await attach(images) : [];
   return (to: string, token: string) =>
-    sendMail(null, { to: [to], subject, text: fillToken(text, token), design: { html: fillToken(html, token), images: attachments }, unsubscribeUrl: `${appUrl()}/api/nieuwsbrief/afmelden/${token}` });
+    sendNewsletterMail({ to: [to], subject, text: fillToken(text, token), design: { html: fillToken(html, token), images: attachments }, unsubscribeUrl: `${appUrl()}/api/nieuwsbrief/afmelden/${token}` });
 }
 
 /** Stuurt een proef. */
 export async function sendTest(content: SiteContent, to: string) {
   const used = new Set<string>();
   const { subject, html, text } = await render(content, { logo: "cid:logo", image: (id) => { used.add(id); return `cid:${id}`; }, leaveUrl: leaveUrl() });
-  await sendMail(null, { to: [to], subject: `Proef: ${subject}`, text, design: { html, images: await attach([...used]) } });
+  await sendNewsletterMail({ to: [to], subject: `Proef: ${subject}`, text, design: { html, images: await attach([...used]) } });
 }

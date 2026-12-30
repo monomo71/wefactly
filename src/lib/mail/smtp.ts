@@ -4,7 +4,7 @@ import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import nodemailer from "nodemailer";
 
-import { type MailAccount, secretContext } from "@/lib/mail/account";
+import { type MailAccount, ownerOf, secretContext } from "@/lib/mail/account";
 import { MailError, type MailProblem } from "@/lib/mail/mail-error";
 import { decrypt } from "@/lib/secrets";
 
@@ -57,9 +57,9 @@ export async function createSmtpTransport(account: SmtpSettings, password: strin
   });
 }
 
-export function readPassword(account: Pick<MailAccount, "organizationId" | "secret">) {
+export function readPassword(account: Pick<MailAccount, "organizationId" | "purpose" | "secret">) {
   if (!account.secret) return "";
-  const password = decrypt(account.secret, secretContext(account.organizationId));
+  const password = decrypt(account.secret, secretContext(ownerOf(account)));
   if (password === null) throw new MailError("Het opgeslagen wachtwoord is niet meer te lezen. Vul het opnieuw in bij de instellingen voor e-mail.", "account");
   return password;
 }

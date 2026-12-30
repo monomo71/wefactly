@@ -34,7 +34,10 @@ const microsoftResults: Record<string, string> = {
 };
 
 type MailSettingsProps = {
+  title?: string;
   description: string;
+  /** Voor nieuwsbrieven: andere uitleg, een antwoordadres en geen kopie naar jezelf. */
+  isNewsletter?: boolean;
   account: MailAccountView | null;
   canEdit: boolean;
   /** Afzendernaam zolang er nog niets is ingesteld. */
@@ -54,7 +57,7 @@ type MailSettingsProps = {
 };
 
 /** Instellingen voor e-mail, voor een organisatie en voor weFactly zelf. */
-export function MailSettings({ description, account, canEdit, defaultName, testAddress, microsoftReady, microsoftResult, actions, children }: MailSettingsProps) {
+export function MailSettings({ title = "E-mail", description, isNewsletter = false, account, canEdit, defaultName, testAddress, microsoftReady, microsoftResult, actions, children }: MailSettingsProps) {
   const [provider, setProvider] = useState<Provider>(account?.provider ?? "other");
   const [removeOpen, setRemoveOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -82,7 +85,7 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
   return (
     <>
       <SettingsForm
-        title="E-mail"
+        title={title}
         description={description}
         canEdit={canEdit}
         canSave={canSave}
@@ -100,7 +103,7 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
           <>
             {notice && <p role="alert" className="mb-8 border border-destructive p-4 text-sm">{notice}</p>}
             <p className="mb-8 text-sm">
-              {account ? <>Er wordt verstuurd vanaf <strong>{account.fromEmail}</strong>.</> : "Er is nog geen e-mail ingesteld."}
+              {account ? <>Er wordt verstuurd vanaf <strong>{account.fromEmail}</strong>.</> : isNewsletter ? "Er is nog geen eigen verzendadres. Nieuwsbrieven gaan nu via het gewone postvak van weFactly." : "Er is nog geen e-mail ingesteld."}
             </p>
 
             <FormSection title="Verzenden">
@@ -119,7 +122,20 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
                 />
               )}
 
-              {provider === "other" && (
+              {provider === "other" && isNewsletter && (
+                <HelpSteps
+                  title="Zo stel je een verzendpartij in"
+                  steps={[
+                    "Maak een account bij een verzendpartij die SMTP aanbiedt.",
+                    "Voeg daar je domein toe. Je krijgt een paar regels (SPF, DKIM en DMARC) om bij je domein in te vullen. Daarmee zien Gmail en Outlook dat de mail echt van jou komt.",
+                    "Wacht tot de verzendpartij je domein goedkeurt.",
+                    "Neem de SMTP-gegevens hieronder over, sla op en stuur een testmail.",
+                  ]}
+                  note="Gebruik een ander adres dan je gewone, bijvoorbeeld nieuws@jouwdomein.nl. Klaagt een lezer over een nieuwsbrief, dan komen je wachtwoordmails nog gewoon aan. Zet daarna bij Verzendingen het maximum per dag op wat je bij de verzendpartij hebt afgenomen."
+                />
+              )}
+
+              {provider === "other" && !isNewsletter && (
                 <HelpSteps
                   title="Welke gegevens heb je nodig?"
                   steps={[
@@ -161,6 +177,7 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
                 {provider !== "microsoft" && (
                   <TextField name="fromEmail" label={provider === "google" ? "Google-adres" : "E-mailadres van de afzender"} type="email" required defaultValue={saved?.fromEmail} error={errors.fromEmail} />
                 )}
+                {isNewsletter && <TextField name="replyTo" label="Antwoorden naar" type="email" description="Laat leeg als het verzendadres zelf mail kan ontvangen." defaultValue={account?.replyTo} error={errors.replyTo} />}
                 {provider === "google" && (
                   <TextField name="password" label="App-wachtwoord" type="password" autoComplete="new-password" required={!saved} description={saved ? "Laat leeg om het bewaarde wachtwoord te houden." : "De 16 letters van Google."} error={errors.password} />
                 )}
@@ -174,7 +191,7 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
                 <SelectField name="security" label="Beveiliging" required options={securities} defaultValue={saved?.security ?? "tls"} error={errors.security} />
                 <TextField name="username" label="Gebruikersnaam" autoComplete="off" description="Meestal je volledige e-mailadres." defaultValue={saved?.username} error={errors.username} />
                 <TextField name="password" label="Wachtwoord" type="password" autoComplete="new-password" description={saved?.username ? "Laat leeg om het bewaarde wachtwoord te houden." : undefined} error={errors.password} />
-                <SwitchField name="copyToSelf" label="Kopie naar mezelf" description="Je ontvangt elke verstuurde mail ook zelf. Handig, want bij de meeste providers komt hij niet bij Verzonden." defaultChecked={saved?.copyToSelf ?? false} />
+                {!isNewsletter && <SwitchField name="copyToSelf" label="Kopie naar mezelf" description="Je ontvangt elke verstuurde mail ook zelf. Handig, want bij de meeste providers komt hij niet bij Verzonden." defaultChecked={saved?.copyToSelf ?? false} />}
               </FormSection>
             )}
             {canSave && children}
@@ -184,12 +201,12 @@ export function MailSettings({ description, account, canEdit, defaultName, testA
       <ConfirmDialog
         open={removeOpen}
         onOpenChange={setRemoveOpen}
-        title="E-mail verwijderen?"
-        description="De gegevens en het bewaarde wachtwoord worden gewist. Er kan daarna geen mail meer worden verstuurd tot je opnieuw iets instelt."
+        title={isNewsletter ? "Verzendadres verwijderen?" : "E-mail verwijderen?"}
+        description={isNewsletter ? "De gegevens en het bewaarde wachtwoord worden gewist. Nieuwsbrieven gaan daarna weer via het gewone postvak van weFactly, ook als er nu een wordt verstuurd." : "De gegevens en het bewaarde wachtwoord worden gewist. Er kan daarna geen mail meer worden verstuurd tot je opnieuw iets instelt."}
         confirmLabel="Verwijderen"
         onConfirm={() => {
           setRemoveOpen(false);
-          run(actions.remove, "E-mail is verwijderd");
+          run(actions.remove, isNewsletter ? "Verzendadres is verwijderd" : "E-mail is verwijderd");
         }}
       />
     </>

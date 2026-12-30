@@ -3,7 +3,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import QRCode from "qrcode";
 
-import { getMailAccount, type MailAccount, type MailOwner } from "@/lib/mail/account";
+import { getMailAccount, getNewsletterAccount, type MailAccount, type MailOwner } from "@/lib/mail/account";
 import { type MailContent, renderMailHtml } from "@/lib/mail/layout";
 import { MailError } from "@/lib/mail/mail-error";
 import { sendWithMicrosoft } from "@/lib/mail/microsoft";
@@ -33,6 +33,7 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
     to: mail.to,
+    replyTo: account.replyTo || undefined,
     headers: mail.unsubscribeUrl ? { "List-Unsubscribe": `<${mail.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
     bcc: account.copyToSelf && !mail.unsubscribeUrl ? account.fromEmail : undefined,
     subject: mail.subject,
@@ -56,6 +57,13 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
   } catch (error) {
     throw toMailError(error, account);
   }
+}
+
+/** Verstuurt een nieuwsbrief, via het aparte verzendadres als dat er is. */
+export async function sendNewsletterMail(mail: OutgoingMail): Promise<Delivery> {
+  const account = await getNewsletterAccount();
+  if (!account) throw new MailError("E-mail is nog niet ingesteld.", "account");
+  return sendWith(account, mail);
 }
 
 /**

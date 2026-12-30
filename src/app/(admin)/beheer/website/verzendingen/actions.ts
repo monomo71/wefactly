@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { today } from "@/lib/dates";
 import { type FormResult, invalid } from "@/lib/form-result";
-import { getMailAccount } from "@/lib/mail/account";
+import { getNewsletterAccount } from "@/lib/mail/account";
 import { countAudiences, listProblems, pauseMailing, planMailing, resumeMailing, setDailyMax, stopMailing } from "@/lib/newsletter-mailings";
 import type { Audience } from "@/lib/newsletter-rules";
 import { getNewsletter } from "@/lib/newsletter-store";
@@ -33,7 +33,7 @@ export async function sendNewsletter(newsletterId: string, values: unknown, isCo
   if (!newsletter) return { ok: false, message: "Deze nieuwsbrief bestaat niet meer." };
   if (!newsletter.content.root.props?.subject) return { ok: false, message: "Deze nieuwsbrief heeft nog geen onderwerp." };
   if (newsletter.content.content.length === 0) return { ok: false, message: "Deze nieuwsbrief is nog leeg." };
-  if (!(await getMailAccount(null))) return { ok: false, message: "Stel eerst de e-mail in bij Beheer, E-mail." };
+  if (!(await getNewsletterAccount())) return { ok: false, message: "Stel eerst een verzendadres in." };
   const total = (await countAudiences())[audience as Audience];
   if (total === 0 && when === "now") return { ok: false, message: "In deze groep zit nog niemand." };
   if (isConfirmed) {

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { mailAccount } from "@/db/schema";
-import { appUrl, getPlatformSettings, type MailAccount, secretContext } from "@/lib/mail/account";
+import { appUrl, getPlatformSettings, type MailAccount, ownerOf, secretContext } from "@/lib/mail/account";
 import { MailError } from "@/lib/mail/mail-error";
 import { decrypt, encrypt } from "@/lib/secrets";
 
@@ -97,7 +97,7 @@ export async function finishAuthorization(code: string, verifier: string) {
 
 /** Verstuurt een compleet bericht (MIME). Microsoft zet het zelf bij Verzonden items. */
 export async function sendWithMicrosoft(account: MailAccount, message: Buffer) {
-  const context = secretContext(account.organizationId);
+  const context = secretContext(ownerOf(account));
   const refreshToken = decrypt(account.secret, context);
   if (!refreshToken) throw new MailError("De verbinding met Microsoft is niet meer te lezen. Maak opnieuw verbinding.", "account");
   const token = await requestToken({ grant_type: "refresh_token", refresh_token: refreshToken });

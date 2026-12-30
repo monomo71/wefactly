@@ -16,6 +16,8 @@ export const mailAccount = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     organizationId: text("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+    /** `newsletter` is een apart adres voor nieuwsbrieven. Zonder zo'n rij gaan ze via `main`. */
+    purpose: text("purpose", { enum: ["main", "newsletter"] }).default("main").notNull(),
     provider: text("provider", { enum: ["google", "microsoft", "other"] }).notNull(),
     fromName: text("from_name").notNull(),
     fromEmail: text("from_email").notNull(),
@@ -26,9 +28,11 @@ export const mailAccount = pgTable(
     /** Versleuteld wachtwoord, of bij Microsoft het versleutelde token. Gaat nooit naar de browser. */
     secret: text("secret").default("").notNull(),
     copyToSelf: boolean("copy_to_self").default(false).notNull(),
+    /** Waar antwoorden heen gaan. Leeg is naar de afzender. */
+    replyTo: text("reply_to").default("").notNull(),
     updatedAt: updatedAt(),
   },
-  (table) => [unique("mail_account_org_key").on(table.organizationId).nullsNotDistinct()],
+  (table) => [unique("mail_account_org_purpose_key").on(table.organizationId, table.purpose).nullsNotDistinct()],
 );
 
 /** Eigen tekst van een mail. Zonder rij geldt de standaardtekst uit lib/mail/templates.ts. */

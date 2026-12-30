@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { mailAccount } from "@/db/schema";
 import { type FormResult, invalid } from "@/lib/form-result";
-import { getMailAccount, type MailOwner, ofOwner, secretContext, storeMailAccount } from "@/lib/mail/account";
+import { getMailAccount, type MailOwner, NEWSLETTER, ofOwner, secretContext, storeMailAccount } from "@/lib/mail/account";
 import { MailError } from "@/lib/mail/mail-error";
 import { createAuthorization } from "@/lib/mail/microsoft";
 import { sendMail } from "@/lib/mail/send";
@@ -20,15 +20,17 @@ export type MailValues = Record<string, FormDataEntryValue>;
 const fromName = z.string().trim().min(2, "Vul een naam in.").max(100, "Gebruik maximaal 100 tekens.").regex(/^[^\r\n]*$/, "Gebruik één regel.");
 const fromEmail = z.string().trim().pipe(z.email("Vul een geldig e-mailadres in."));
 const password = z.string().max(500, "Gebruik maximaal 500 tekens.").default("");
+const replyTo = z.string().trim().default("").refine((value) => value === "" || z.email().safeParse(value).success, "Vul een geldig e-mailadres in.");
 const copyToSelf = z.string().optional().transform((value) => value === "on");
 
 const schema = z.discriminatedUnion("provider", [
-  z.object({ provider: z.literal("google"), fromName, fromEmail, password: password.transform((value) => value.replace(/\s/g, "")) }),
-  z.object({ provider: z.literal("microsoft"), fromName }),
+  z.object({ provider: z.literal("google"), fromName, fromEmail, replyTo, password: password.transform((value) => value.replace(/\s/g, "")) }),
+  z.object({ provider: z.literal("microsoft"), fromName, replyTo }),
   z.object({
     provider: z.literal("other"),
     fromName,
     fromEmail,
+    replyTo,
     host: z.string().trim().toLowerCase().regex(/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/, "Vul de naam van de server in, bijvoorbeeld smtp.voorbeeld.nl."),
     port: z.coerce.number("Vul een poort in.").int("Vul een poort in.").min(1, "Vul een poort in.").max(65535, "Vul een poort in."),
     security: z.enum(["tls", "starttls", "none"], "Maak een keuze."),
@@ -47,15 +49,17 @@ export async function saveMailSettings(owner: MailOwner, values: MailValues): Pr
 
   if (input.provider === "microsoft") {
     if (current?.provider !== "microsoft") return { ok: false, message: "Maak eerst verbinding met Microsoft." };
-    await db.update(mailAccount).set({ fromName: input.fromName }).where(ofOwner(owner));
+    await db.update(mailAccount).set({ fromName: input.fromName, replyTo: input.replyTo }).where(ofOwner(owner));
     return { ok: true };
   }
 
   const { password: newPassword, ...fields } = input;
+  // Bij het verzendadres van de nieuwsbrief gelden dezelfde regels als bij weFactly zelf.
+  const organizationId = owner === NEWSLETTER ? null : owner;
   const account =
     fields.provider === "google"
-      ? { ...fields, organizationId: owner, host: "smtp.gmail.com", port: 465, security: "tls" as const, username: fields.fromEmail, copyToSelf: false }
-      : { ...fields, organizationId: owner };
+      ? { ...fields, organizationId, host: "smtp.gmail.com", port: 465, security: "tls" as const, username: fields.fromEmail, copyToSelf: false }
+      : { ...fields, organizationId };
 
   // Het bewaarde wachtwoord gaat alleen naar de server en gebruiker waar het bij hoort.
   const isSameLogin = current?.provider === account.provider && current.host === account.host && current.port === account.port && current.security === account.security && current.username === account.username;
@@ -68,7 +72,7 @@ export async function saveMailSettings(owner: MailOwner, values: MailValues): Pr
     const usedPassword = newPassword || (current && account.username ? readPassword(current) : "");
     const transport = await createSmtpTransport(account, usedPassword);
     await transport.verify();
-    await storeMailAccount({ ...account, secret: account.username ? encrypt(usedPassword, secretContext(owner)) : "" });
+    await storeMailAccount(owner, { ...fields, host: account.host, port: account.port, security: account.security, username: account.username, copyToSelf: account.copyToSelf, secret: account.username ? encrypt(usedPassword, secretContext(owner)) : "" });
     return { ok: true };
   } catch (error) {
     return { ok: false, message: toMailError(error, account).message };

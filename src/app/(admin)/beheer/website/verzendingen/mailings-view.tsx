@@ -137,7 +137,7 @@ export function MailingsView({ mailings, dailyMax, isLimited, isHeld }: Mailings
             min={1}
             required
             defaultValue={dailyMax}
-            description="Zijn het er meer, dan gaat de rest later vanzelf. Vraag je mailprovider wat mag en blijf eronder, want facturen en wachtwoordmails gebruiken hetzelfde postvak."
+            description="Zijn het er meer, dan gaat de rest later vanzelf. Vraag je mailprovider wat mag en blijf eronder, want zonder eigen verzendadres gebruiken wachtwoordmails hetzelfde postvak."
             error={settings.result?.ok === false ? settings.result.errors?.dailyMax : undefined}
             wide
           />

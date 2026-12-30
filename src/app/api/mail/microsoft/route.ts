@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { member, organization } from "@/db/schema";
-import { appUrl, getMailAccount, secretContext, storeMailAccount } from "@/lib/mail/account";
+import { appUrl, getMailAccount, NEWSLETTER, secretContext, storeMailAccount } from "@/lib/mail/account";
 import { MailError } from "@/lib/mail/mail-error";
 import { finishAuthorization } from "@/lib/mail/microsoft";
 import { MICROSOFT_COOKIE, MICROSOFT_COOKIE_PATH, microsoftStateSchema } from "@/lib/mail/settings";
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   const pending = readState(store.get(MICROSOFT_COOKIE)?.value);
   store.delete({ name: MICROSOFT_COOKIE, path: MICROSOFT_COOKIE_PATH });
 
-  const page = pending?.owner === null ? "/beheer/e-mail" : "/instellingen/e-mail";
+  const page = pending?.owner === null ? "/beheer/e-mail" : pending?.owner === NEWSLETTER ? "/beheer/website/verzendadres" : "/instellingen/e-mail";
   const back = (result: string) => NextResponse.redirect(`${appUrl()}${page}?microsoft=${result}`, 303);
 
   const session = await getSession();
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   // De rechten kunnen intussen zijn veranderd.
   const { owner } = pending;
   let name = "weFactly";
-  if (owner === null) {
+  if (owner === null || owner === NEWSLETTER) {
     if (session.user.role !== "admin") return back("verlopen");
   } else {
     const [membership] = await db
@@ -59,8 +59,7 @@ export async function GET(request: Request) {
   try {
     const { email, refreshToken } = await finishAuthorization(code, pending.verifier);
     const current = await getMailAccount(owner);
-    await storeMailAccount({
-      organizationId: owner,
+    await storeMailAccount(owner, {
       provider: "microsoft",
       fromName: current?.fromName ?? name,
       fromEmail: email,
@@ -70,6 +69,7 @@ export async function GET(request: Request) {
       username: email,
       secret: encrypt(refreshToken, secretContext(owner)),
       copyToSelf: false,
+      replyTo: current?.replyTo ?? "",
     });
     return back("verbonden");
   } catch (error) {

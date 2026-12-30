@@ -49,7 +49,8 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 10. **CMS:** de openbare website van weFactly zelf beheren. Zie `docs/07-website-plan.md`. Het ontwerp en de editor zijn klaar.
 11. **Mailings:** mailings naar de klanten van weFactly.
    - Nieuwsbrieven versturen (klaar): alleen aan wie zich heeft aangemeld, meteen of ingepland, in groepjes en met een maximum per dag. Niemand krijgt dezelfde verzending twee keer; bij twijfel sturen we hem niet nog eens. Op een eigen computer gaat een nieuwsbrief alleen naar beheerders, omdat de afmeldlink dan bij anderen niet werkt.
-   - Nog te bespreken: een apart verzendadres of een externe verzendpartij voor grote aantallen.
+   - Een eigen verzendadres (klaar): een tweede postvak alleen voor nieuwsbrieven, ook bij een externe verzendpartij. Dat gaat via SMTP, zodat weFactly niet aan één partij vastzit. Zonder eigen adres gaan nieuwsbrieven via het gewone postvak.
+   - Later: mails die pas na het versturen terugkomen staan nu alleen bij de verzendpartij of in het postvak, niet in weFactly.
 12. **Online zetten:** het basis-facturatiesysteem, versie 1.0.0.
 13. **Marketplace en losse modules:** zie `docs/05-marketplace-plugin-strategy.md`. Abonnementen (facturen die zich herhalen) worden een module in de marketplace en horen niet bij de basis. Online betalen via Stripe wordt een betaalde module.
 
