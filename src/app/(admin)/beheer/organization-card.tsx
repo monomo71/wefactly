@@ -4,6 +4,7 @@ import { SummaryList } from "@/components/template/summary-list";
 import { TrendChart } from "@/components/template/trend-chart";
 import { DetailList, DetailSection, ViewPanel } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
+import { accessLabels } from "@/lib/access";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 import { roleLabel } from "@/lib/roles";
@@ -20,10 +21,11 @@ type OrganizationCardProps = {
   /** Null tijdens het laden. */
   details: OrganizationDetails | null;
   onEdit: (organization: Organization) => void;
+  onEditAccess: (organization: Organization) => void;
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess }: OrganizationCardProps) {
   const contact = details?.contact;
   return (
     <ViewPanel
@@ -31,11 +33,23 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
       onOpenChange={onOpenChange}
       title={organization?.name ?? ""}
       description={organization ? `Sinds ${formatDay(organization.createdAt)}` : ""}
-      actions={organization && <Button size="sm" onClick={() => onEdit(organization)}>Modules beheren</Button>}
+      actions={
+        organization && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
+            <Button size="sm" onClick={() => onEdit(organization)}>Modules beheren</Button>
+          </>
+        )
+      }
     >
       {organization && !details && <p role="status" className="text-sm text-muted-foreground">Gegevens ophalen...</p>}
       {organization && details && (
         <>
+          {organization.restriction && (
+            <DetailSection title="Toegang">
+              <DetailList items={[{ label: "Nu", value: accessLabels[organization.restriction.kind] }, { label: "Reden", value: organization.restriction.reason, wide: true }]} />
+            </DetailSection>
+          )}
           <DetailSection title="Facturen per maand">
             <TrendChart label="Aantal facturen per maand" kind="bar" unit="count" points={details.months} />
           </DetailSection>
@@ -57,6 +71,19 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               empty="Geen gebruikers."
             />
           </DetailSection>
+          {details.restrictions.length > 0 && (
+            <DetailSection title="Eerder gepauzeerd of geblokkeerd">
+              <SummaryList
+                items={details.restrictions.map((item) => ({
+                  id: item.id,
+                  title: item.reason,
+                  detail: `${accessLabels[item.kind]} door ${item.startedByName}${item.endedAt ? `, beëindigd door ${item.endedByName}` : ""}`,
+                  value: `${formatDay(item.startedAt.getTime())} t/m ${item.endedAt ? formatDay(item.endedAt.getTime()) : "nu"}`,
+                }))}
+                empty=""
+              />
+            </DetailSection>
+          )}
           <DetailSection title="Bedrijfsgegevens">
             <DetailList
               items={[

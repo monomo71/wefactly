@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { spacedIban } from "@/lib/document-pdf";
 import { getLastAttempt, getPayable, getPaymentAccount, syncOpenPayments } from "@/lib/online-payments";
 import { formatEuro } from "@/lib/price";
+import { getRestriction } from "@/lib/restrictions";
 
 import { PayButtons } from "./pay-buttons";
 import { Refresh } from "./refresh";
@@ -39,6 +40,15 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (open <= 0) {
     return (
       <AuthCard brand={brand} title={attempt?.status === "paid" ? "Bedankt voor uw betaling" : "Deze factuur is betaald"} description={`Factuur ${invoice.number} is helemaal voldaan. U hoeft niets meer te doen.`}>
+        {null}
+      </AuthCard>
+    );
+  }
+
+  // Zonder reden: die gaat alleen het bedrijf zelf aan.
+  if ((await getRestriction(organization.id))?.kind === "blocked") {
+    return (
+      <AuthCard title="Betalen kan nu niet" description="Via deze link kunt u op dit moment niet betalen. Neem contact op met het bedrijf waarvan u de factuur heeft.">
         {null}
       </AuthCard>
     );

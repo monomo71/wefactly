@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BlocksIcon, Building2Icon, EyeIcon } from "lucide-react";
+import { BlocksIcon, Building2Icon, EyeIcon, LockKeyholeIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { type Column, DataTable } from "@/components/template/data-table";
@@ -12,9 +12,11 @@ import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
 import { StatTiles } from "@/components/template/stat-tiles";
 import { StatusPill, type Tone } from "@/components/template/status-pill";
+import { accessLabels, type Restriction } from "@/lib/access";
 import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 
+import { AccessPanel } from "./access-panel";
 import { loadOrganization, setOrganizationModules } from "./actions";
 import { formatDay, OrganizationCard } from "./organization-card";
 
@@ -27,6 +29,7 @@ export type Organization = {
   invoicesThisMonth: number;
   invoicesThisYear: number;
   modules: string[];
+  restriction: Restriction | null;
 };
 
 const MONTH = 30 * 24 * 60 * 60 * 1000;
@@ -34,10 +37,13 @@ const activities = {
   new: { label: "Nieuw", tone: "blue" },
   active: { label: "Actief", tone: "green" },
   quiet: { label: "Stil", tone: "amber" },
+  paused: { label: accessLabels.paused, tone: "purple" },
+  blocked: { label: accessLabels.blocked, tone: "red" },
 } satisfies Record<string, { label: string; tone: Tone }>;
 
-/** Nieuw is de eerste 30 dagen. Daarna telt of er de laatste 30 dagen iemand bezig is geweest. */
+/** Een gepauzeerd of geblokkeerd bedrijf heeft alleen die status. Nieuw is de eerste 30 dagen. Daarna telt of er de laatste 30 dagen iemand bezig is geweest. */
 function getActivity(row: Organization, now: number): keyof typeof activities {
+  if (row.restriction) return row.restriction.kind;
   if (now - row.createdAt < MONTH) return "new";
   return row.lastActiveAt !== null && now - row.lastActiveAt < MONTH ? "active" : "quiet";
 }
@@ -48,6 +54,7 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
   const [isViewing, setIsViewing] = useState(false);
   const [details, setDetails] = useState<{ id: string; data: OrganizationDetails } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const selected = organizations.find((item) => item.id === selectedId) ?? null;
@@ -88,6 +95,12 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
     setIsEditing(true);
   }
 
+  function editAccess(row: Organization) {
+    setSelectedId(row.id);
+    setIsViewing(false);
+    setAccessPanel((current) => ({ open: true, key: current.key + 1 }));
+  }
+
   function save(data: FormData) {
     if (!selected) return;
     const modules = addonModules.filter((item) => data.has(item.key)).map((item) => item.key);
@@ -103,7 +116,7 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
     <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken">
       <StatTiles
         stats={[
-          { label: "Bedrijven", value: organizations.length, hint: `${organizations.filter((item) => getActivity(item, now) === "new").length} nieuw in de laatste 30 dagen` },
+          { label: "Bedrijven", value: organizations.length, hint: `${organizations.filter((item) => now - item.createdAt < MONTH).length} nieuw in de laatste 30 dagen` },
           { label: "In gebruik", value: organizations.filter((item) => item.lastActiveAt !== null && now - item.lastActiveAt < MONTH).length, hint: "Actief in de laatste 30 dagen" },
           { label: "Facturen deze maand", value: organizations.reduce((total, item) => total + item.invoicesThisMonth, 0), hint: "Van alle bedrijven samen" },
           { label: "Laatste goede back-up", value: lastBackup },
@@ -120,10 +133,12 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
         rowActions={[
           { label: "Bekijken", icon: EyeIcon, onClick: view },
           { label: "Modules beheren", icon: BlocksIcon, onClick: edit },
+          { label: "Pauzeren of blokkeren", icon: LockKeyholeIcon, onClick: editAccess },
         ]}
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} />
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} />
+      <AccessPanel key={accessPanel.key} open={accessPanel.open} onOpenChange={(open) => setAccessPanel((current) => ({ ...current, open }))} organization={selected} />
       <FormPanel open={isEditing} onOpenChange={setIsEditing} title={selected?.name ?? "Bedrijf"} description="Modules aan of uit" pending={pending} error={error} onSubmit={save}>
         <FormSection title="Modules">
           {addonModules.map((item) => (

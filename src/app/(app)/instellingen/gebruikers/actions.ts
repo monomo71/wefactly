@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { invitation, member, user as userTable, verification } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { type ActionResult, runAuthAction } from "@/lib/action-result";
 import { auth } from "@/lib/auth";
 import { getMailAccount } from "@/lib/mail/account";
@@ -21,6 +22,7 @@ const roleSchema = z.enum(["owner", "admin", "member"]);
 
 async function run(action: (organizationId: string, requestHeaders: Headers) => Promise<unknown>): Promise<ActionResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const requestHeaders = await headers();
   const result = await runAuthAction(() => action(organization.id, requestHeaders));
   revalidatePath("/instellingen/gebruikers");
@@ -47,6 +49,7 @@ export async function inviteUser(input: { email: string; role: string }): Promis
 /** Mailt een openstaande uitnodiging, ook nog een keer. */
 export async function mailInvitation(invitationId: string): Promise<ActionResult> {
   const { organization, user } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!canManageOrganization(organization.role)) return { ok: false, message: "Je hebt hier geen rechten voor." };
   const [found] = await db
     .select({ id: invitation.id, email: invitation.email })
@@ -79,6 +82,7 @@ const MAX_OPEN_RESET_LINKS = 3;
 /** Mailt een collega een link om zelf een nieuw wachtwoord te kiezen. Een beheerder krijgt het wachtwoord nooit te zien. */
 export async function mailPasswordReset(memberId: string): Promise<ActionResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!canManageOrganization(organization.role)) return { ok: false, message: "Je hebt hier geen rechten voor." };
   const [found] = await db
     .select({ userId: userTable.id, email: userTable.email, role: member.role })

@@ -6,9 +6,12 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { organization, organizationModule } from "@/db/schema";
+import { type Access, accessLabels } from "@/lib/access";
 import type { ActionResult } from "@/lib/action-result";
+import { type FormResult, invalid } from "@/lib/form-result";
 import { addonModules, type ModuleKey } from "@/lib/modules";
 import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
+import { type AccessResult, setAccess } from "@/lib/restrictions";
 import { requirePlatformAdmin } from "@/lib/session";
 
 const inputSchema = z.object({
@@ -36,6 +39,22 @@ export async function setOrganizationModules(organizationId: string, modules: st
 
   revalidatePath("/beheer");
   return { ok: true };
+}
+
+const accessSchema = z
+  .object({
+    access: z.enum(Object.keys(accessLabels) as [Access, ...Access[]]),
+    reason: z.string().transform((value) => value.replace(/\r\n/g, "\n").trim()).pipe(z.string().max(1000, "Gebruik maximaal 1000 tekens.")),
+  })
+  .refine(({ access, reason }) => access === "open" || reason.length >= 5, { path: ["reason"], message: "Vul een reden in. Het bedrijf krijgt die te zien." });
+
+export async function changeAccess(organizationId: string, values: { access: string; reason: string }): Promise<Extract<AccessResult, { ok: true }> | Extract<FormResult, { ok: false }>> {
+  const { user } = await requirePlatformAdmin();
+  const parsed = accessSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error) as Extract<FormResult, { ok: false }>;
+  const result = await setAccess(String(organizationId), parsed.data.access, parsed.data.reason, user.name);
+  revalidatePath("/beheer");
+  return result;
 }
 
 export type DetailsResult = { ok: true; details: OrganizationDetails } | { ok: false; message: string };

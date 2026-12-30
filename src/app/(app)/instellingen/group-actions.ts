@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { customer, customerGroup, product, productGroup, productUnit } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
@@ -49,6 +50,7 @@ const kindSchema = z.enum(["customer", "product", "unit"]);
 export async function saveGroup(kind: GroupKind, id: string | null, values: { name: string }): Promise<FormResult> {
   const { groups, noun, minimum, paths } = kinds[kindSchema.parse(kind)];
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!canManageOrganization(organization.role)) return notAllowed;
   const parsed = nameSchema(minimum).safeParse(values);
   if (!parsed.success) return invalid(parsed.error);
@@ -84,6 +86,7 @@ export async function saveGroup(kind: GroupKind, id: string | null, values: { na
 export async function deleteGroup(kind: GroupKind, id: string): Promise<FormResult> {
   const { groups, noun, paths, release } = kinds[kindSchema.parse(kind)];
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!canManageOrganization(organization.role)) return notAllowed;
   if (!idSchema.safeParse(id).success) return { ok: false, message: `Deze ${noun} bestaat niet meer.` };
 

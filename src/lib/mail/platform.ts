@@ -4,6 +4,7 @@ import { and, count, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { mailMessage, user as userTable } from "@/db/schema";
+import type { Access } from "@/lib/access";
 import { appUrl, getMailAccount } from "@/lib/mail/account";
 import { logMail } from "@/lib/mail/log";
 import { MailError } from "@/lib/mail/mail-error";
@@ -16,30 +17,38 @@ import { getDefinition, type PlaceholderValues, type TemplateKind } from "@/lib/
 const MAX_INVITATIONS_PER_DAY = 25;
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
-/** Voor mails op de achtergrond: een fout komt in het logboek, want er is niemand om hem aan te tonen. */
+/** Voor mails op de achtergrond: een fout komt in het logboek. Geeft terug of de mail is verstuurd. */
 async function sendInBackground(mail: OutgoingMail) {
-  if (!(await getMailAccount(null))) return;
+  if (!(await getMailAccount(null))) return false;
   try {
     await sendMail(null, mail);
+    return true;
   } catch (error) {
     if (!(error instanceof MailError)) throw error;
     console.error(`Mail "${mail.subject}" is niet verstuurd: ${error.message}`);
+    return false;
   }
 }
 
 /** Stelt de mail samen uit de tekst die in Beheer is ingesteld. */
 async function sendTemplate(kind: TemplateKind, user: { name: string; email: string }, url?: string, values: PlaceholderValues = {}) {
   const { button } = getDefinition(kind);
-  await sendInBackground({
+  return sendInBackground({
     to: [user.email],
     ...(await composeMail(null, kind, { gebruiker: firstName(user.name), ...values })),
     link: url && button ? { label: button, url } : undefined,
   });
 }
 
-export const sendPasswordMail = (user: { name: string; email: string }, url: string) => sendTemplate("password", user, url);
-export const sendPasswordChangedMail = (user: { name: string; email: string }) => sendTemplate("passwordChanged", user);
-export const sendVerificationMail = (user: { name: string; email: string }, url: string) => sendTemplate("verification", user, url);
+export const sendPasswordMail = async (user: { name: string; email: string }, url: string) => void (await sendTemplate("password", user, url));
+export const sendPasswordChangedMail = async (user: { name: string; email: string }) => void (await sendTemplate("passwordChanged", user));
+export const sendVerificationMail = async (user: { name: string; email: string }, url: string) => void (await sendTemplate("verification", user, url));
+
+const accessTemplates = { paused: "organizationPaused", blocked: "organizationBlocked", open: "organizationReopened" } as const;
+
+/** Aan een eigenaar van een bedrijf dat is gepauzeerd, geblokkeerd of weer geopend. */
+export const sendAccessMail = (owner: { name: string; email: string }, access: Access, values: { organisatie: string; reden: string }) =>
+  sendTemplate(accessTemplates[access], owner, access === "blocked" ? undefined : appUrl(), values);
 
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {

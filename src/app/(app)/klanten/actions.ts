@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { customer, customerContact, customerGroup, invoice, quote } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { type FormResult, invalid } from "@/lib/form-result";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
@@ -16,6 +17,7 @@ const gone: FormResult = { ok: false, message: "Deze klant bestaat niet meer." }
 
 export async function saveCustomer(id: string | null, values: CustomerFormValues): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (id !== null && !z.uuid().safeParse(id).success) return gone;
   const parsed = customerSchema.safeParse(values);
@@ -76,6 +78,7 @@ export async function saveCustomer(id: string | null, values: CustomerFormValues
 
 export async function deleteCustomer(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!z.uuid().safeParse(id).success) return gone;
   const [invoices, quotes] = await Promise.all([
     db.$count(invoice, and(eq(invoice.customerId, id), eq(invoice.organizationId, organization.id))),

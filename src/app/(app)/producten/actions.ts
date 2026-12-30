@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { invoiceLine, product, productGroup, productUnit, quoteLine } from "@/db/schema";
+import { paused } from "@/lib/access";
 import type { FormResult } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
@@ -18,6 +19,7 @@ const gone: FormResult = { ok: false, message: "Dit product bestaat niet meer." 
 
 export async function saveProduct(id: string | null, data: FormData): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (id !== null && !z.uuid().safeParse(id).success) return gone;
   const parsed = parseProduct(data);
@@ -85,6 +87,7 @@ export async function saveProduct(id: string | null, data: FormData): Promise<Fo
 
 export async function deleteProduct(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!z.uuid().safeParse(id).success) return gone;
   const [deleted] = await db.transaction(async (tx) => {
     // Regels van offertes en facturen houden hun eigen tekst en prijs; alleen de verwijzing vervalt.

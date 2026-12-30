@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { invoice, invoiceLine, invoicePayment, invoiceReminder, onlinePayment } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
@@ -37,6 +38,7 @@ function depositColumns(fields: { invoiceDate: string; depositPercent: number | 
 
 export async function saveInvoice(id: string | null, values: InvoiceValues): Promise<SaveResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (id !== null && !isId(id)) return gone;
 
@@ -72,6 +74,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
 /** Geeft de inhoud voor een kopie. Er wordt nog niets opgeslagen. */
 export async function getInvoiceCopy(id: string): Promise<{ ok: true; copy: InvoiceCopy } | Extract<FormResult, { ok: false }>> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id)) return gone;
   const [source] = await db.select().from(invoice).where(ofInvoice(id, organization.id));
   if (!source) return gone;
@@ -97,6 +100,7 @@ export async function getInvoiceCopy(id: string): Promise<{ ok: true; copy: Invo
 
 export async function deleteInvoice(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id)) return gone;
   const deleted = await db
     .delete(invoice)
@@ -130,6 +134,7 @@ function missingDetails({ company, customer: buyer }: InvoiceParties): string | 
 /** Geeft de factuur een nummer en legt alle gegevens vast. Dit kan niet ongedaan worden gemaakt. */
 export async function finalizeInvoice(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (!isId(id)) return gone;
 
@@ -178,6 +183,7 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
 /** Legt een hele of gedeeltelijke betaling vast. Bij een creditfactuur is dat een terugbetaling. */
 export async function addPayment(id: string, values: Record<string, FormDataEntryValue>): Promise<{ ok: true; isSettled: boolean } | Extract<FormResult, { ok: false }>> {
   const { organization, user } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (!isId(id)) return gone;
   const parsed = paymentSchema.safeParse(values);
@@ -216,6 +222,7 @@ export async function addPayment(id: string, values: Record<string, FormDataEntr
 
 export async function removePayment(invoiceId: string, paymentId: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(invoiceId) || !isId(paymentId)) return gone;
   const isRemoved = await db.transaction(async (tx) => {
     const [found] = await tx.select({ id: invoice.id }).from(invoice).where(ofInvoice(invoiceId, organization.id)).for("update");
@@ -238,6 +245,7 @@ const recordSchema = z.object({ step: z.enum(reminderSteps), costs: z.number().m
 /** Legt een herinnering vast die buiten weFactly om is gegaan, zoals een brief per post. */
 export async function recordReminder(id: string, step: ReminderStep, costs: number): Promise<FormResult> {
   const { organization, user } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id) || !recordSchema.safeParse({ step, costs }).success) return gone;
   const claim = await claimReminder({ organizationId: organization.id, invoiceId: id, step, costs, channel: "other", createdByName: user.name });
   revalidatePath("/facturen");
@@ -247,6 +255,7 @@ export async function recordReminder(id: string, step: ReminderStep, costs: numb
 /** Wat gemaild is blijft staan. Een handmatige regel of een overdracht aan incasso kun je terugdraaien. */
 export async function removeReminder(invoiceId: string, reminderId: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(invoiceId) || !isId(reminderId)) return gone;
   const removed = await db
     .delete(invoiceReminder)
@@ -267,6 +276,7 @@ export async function removeReminder(invoiceId: string, reminderId: string): Pro
 /** Maakt een concept-creditfactuur met dezelfde regels, maar met negatieve aantallen. */
 export async function createCreditInvoice(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (!isId(id)) return gone;
 

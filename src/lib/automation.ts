@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, between, eq, isNull, notExists, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { customer, invoice, mailMessage, notification, organization, quote, reminderSettings } from "@/db/schema";
+import { customer, invoice, mailMessage, notification, organization, organizationRestriction, quote, reminderSettings } from "@/db/schema";
 import { addDays, currentHour, today } from "@/lib/dates";
 import { getDue, toDueFields } from "@/lib/invoice";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
@@ -146,7 +146,9 @@ export async function runAutomation() {
     .select({ id: organization.id, name: organization.name })
     .from(reminderSettings)
     .innerJoin(organization, eq(organization.id, reminderSettings.organizationId))
-    .where(or(eq(reminderSettings.automatic, true), eq(reminderSettings.quotesAutomatic, true)));
+    // Een gepauzeerd of geblokkeerd bedrijf verstuurt niets.
+    .leftJoin(organizationRestriction, and(eq(organizationRestriction.organizationId, organization.id), isNull(organizationRestriction.endedAt)))
+    .where(and(isNull(organizationRestriction.id), or(eq(reminderSettings.automatic, true), eq(reminderSettings.quotesAutomatic, true))));
   for (const owner of owners) {
     try {
       const settings = await getReminderSettings(owner.id);

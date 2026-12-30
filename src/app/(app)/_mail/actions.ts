@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { quote } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { pdfFilename } from "@/lib/document-pdf";
 import { type FieldErrors, fieldErrors } from "@/lib/form-result";
 import { getMailAccount } from "@/lib/mail/account";
@@ -45,6 +46,7 @@ const purposeSchema = z
 /** Voorstel voor de mail. De gebruiker kan alles nog aanpassen. */
 export async function getMailDraft(kind: DocumentKind, id: string, purpose?: MailPurpose): Promise<MailDraftResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!target.safeParse({ kind, id }).success || !purposeSchema.safeParse(purpose).success) return { ok: false, message: "Dit document bestaat niet meer." };
   const account = await getMailAccount(organization.id);
   if (!account) return { ok: false, message: "Stel eerst in waarmee je e-mail verstuurt." };
@@ -85,6 +87,7 @@ const mailSchema = z.object({
 /** Mailt de pdf. Een conceptofferte wordt daarmee verstuurd; lukt mailen niet, dan blijft het een concept. */
 export async function sendDocument(kind: DocumentKind, id: string, values: Record<string, FormDataEntryValue>, purpose?: MailPurpose): Promise<SendResult> {
   const { organization, user } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!target.safeParse({ kind, id }).success || !purposeSchema.safeParse(purpose).success) return { ok: false, message: "Dit document bestaat niet meer." };
   const parsed = mailSchema.safeParse(values);
   if (!parsed.success) {

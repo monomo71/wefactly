@@ -10,6 +10,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 - Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
 - Overzicht van bedrijven in Beheer: sinds wanneer, laatst actief en het aantal facturen per maand
+- Een bedrijf pauzeren of blokkeren in Beheer, met een reden die het bedrijf op het scherm en in de mail leest
 - Back-ups in Beheer: elke nacht automatisch, of met één knop
 - Elke back-up wordt gecontroleerd door hem terug te zetten in een lege proefdatabase en alles te vergelijken
 - Back-ups downloaden, importeren en terugzetten

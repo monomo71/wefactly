@@ -10,6 +10,7 @@ import { MailError } from "@/lib/mail/mail-error";
 import { finishAuthorization } from "@/lib/mail/microsoft";
 import { MICROSOFT_COOKIE, MICROSOFT_COOKIE_PATH, microsoftStateSchema } from "@/lib/mail/settings";
 import { canManageOrganization } from "@/lib/roles";
+import { getRestriction } from "@/lib/restrictions";
 import { decrypt, encrypt } from "@/lib/secrets";
 import { getSession } from "@/lib/session";
 
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
       .from(member)
       .innerJoin(organization, eq(organization.id, member.organizationId))
       .where(and(eq(member.organizationId, owner), eq(member.userId, session.user.id)));
-    if (!membership || !canManageOrganization(membership.role)) return back("verlopen");
+    if (!membership || !canManageOrganization(membership.role) || (await getRestriction(owner))) return back("verlopen");
     name = membership.name;
   }
 

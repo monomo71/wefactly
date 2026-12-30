@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { customer, invoice, invoiceLine, quote, quoteLine } from "@/db/schema";
+import { paused } from "@/lib/access";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
@@ -24,6 +25,7 @@ const activeInvoice = (quoteId: string, organizationId: string) =>
 
 export async function saveQuote(id: string | null, values: QuoteValues): Promise<SaveResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (id !== null && !isId(id)) return gone;
   const parsed = parseDocument(quoteSchema, values);
@@ -63,6 +65,7 @@ export async function saveQuote(id: string | null, values: QuoteValues): Promise
 /** Geeft de inhoud voor een kopie. Er wordt nog niets opgeslagen. */
 export async function getQuoteCopy(id: string): Promise<{ ok: true; copy: QuoteCopy } | Extract<FormResult, { ok: false }>> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id)) return gone;
   const [source] = await db.select().from(quote).where(ofQuote(id, organization.id));
   if (!source) return gone;
@@ -76,6 +79,7 @@ export async function getQuoteCopy(id: string): Promise<{ ok: true; copy: QuoteC
 
 export async function deleteQuote(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id)) return gone;
   const result = await db.transaction(async (tx): Promise<FormResult> => {
     const [existing] = await tx.select({ status: quote.status }).from(quote).where(ofQuote(id, organization.id)).for("update");
@@ -93,6 +97,7 @@ export async function deleteQuote(id: string): Promise<FormResult> {
 /** Zet de offerte een stap verder of terug. Bij versturen worden de gegevens van bedrijf en klant vastgelegd. */
 export async function setQuoteStatus(id: string, next: QuoteState): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   if (!isId(id)) return gone;
   const result = await db.transaction(async (tx): Promise<FormResult> => {
     const [existing] = await tx.select().from(quote).where(ofQuote(id, organization.id)).for("update");
@@ -111,6 +116,7 @@ export async function setQuoteStatus(id: string, next: QuoteState): Promise<Form
 /** Maakt een conceptfactuur met dezelfde klant en regels. De offerte geldt daarmee als geaccepteerd. */
 export async function createInvoiceFromQuote(id: string): Promise<FormResult> {
   const { organization } = await requireOrganization();
+  if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (!isId(id)) return gone;
   const settings = await getSettings(organization);

@@ -13,6 +13,7 @@ import { createMolliePayment, getMolliePayment, PaymentError } from "@/lib/onlin
 import { toCents, toEuros, updateSettlement } from "@/lib/payments";
 import { formatEuro } from "@/lib/price";
 import { getOpenCosts } from "@/lib/reminder-store";
+import { getRestriction } from "@/lib/restrictions";
 import { decrypt } from "@/lib/secrets";
 
 /** Facturen online laten betalen. De link gaat naar een eigen pagina, zodat het bedrag altijd klopt met wat er op dat moment openstaat. */
@@ -79,6 +80,7 @@ export async function startOnlinePayment(token: string, choice: "deposit" | "all
   const first = await getPayable(token);
   if (!first) return { ok: false, message: "Deze betaallink bestaat niet." };
   const organizationId = first.organization.id;
+  if ((await getRestriction(organizationId))?.kind === "blocked") return { ok: false, message: "Betalen via deze link kan op dit moment niet." };
   try {
     const { account, key } = await requireKey(organizationId);
     // Haal eerst op wat er al loopt: misschien is er net betaald, of kan de klant verder waar die was gebleven.
@@ -206,7 +208,7 @@ export async function syncOnlinePayment(id: string) {
 async function thankCustomer(organizationId: string, invoiceId: string) {
   try {
     const [owner] = await db.select({ id: organization.id, name: organization.name }).from(organization).where(eq(organization.id, organizationId));
-    if (!owner || !(await getMailAccount(organizationId))) return;
+    if (!owner || (await getRestriction(organizationId)) || !(await getMailAccount(organizationId))) return;
     const purpose = { type: "thanks" } as const;
     const document = await loadDocument(owner, "invoice", invoiceId, purpose);
     if (!document.ok) return;

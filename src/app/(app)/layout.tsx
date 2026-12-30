@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/template/app-shell";
+import { Notice } from "@/components/template/notice";
 import { requireOrganization } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         currentOrganizationId: organization.id,
       }}
     >
+      {organization.restriction && (
+        <div className="page-gutter pt-6">
+          <Notice title="Je bedrijf is gepauzeerd. Je kunt alles bekijken, maar niets wijzigen of versturen.">{organization.restriction.reason}</Notice>
+        </div>
+      )}
       {children}
     </AppShell>
   );

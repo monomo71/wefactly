@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
 
 import { db } from "@/db";
-import { member, organization } from "@/db/schema";
+import { member, organization, organizationRestriction } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { isVerificationRequired } from "@/lib/mail/account";
 
@@ -25,14 +25,25 @@ export async function mustVerify(user: { emailVerified: boolean; role?: string |
   return !user.emailVerified && user.role !== "admin" && (await isVerificationRequired());
 }
 
-const getMemberships = cache((userId: string) =>
-  db
-    .select({ id: organization.id, name: organization.name, role: member.role, memberId: member.id, lastActiveAt: member.lastActiveAt })
+const getMemberships = cache(async (userId: string) => {
+  const rows = await db
+    .select({ kind: organizationRestriction.kind, reason: organizationRestriction.reason, id: organization.id, name: organization.name, role: member.role, memberId: member.id, lastActiveAt: member.lastActiveAt })
     .from(member)
     .innerJoin(organization, eq(member.organizationId, organization.id))
+    .leftJoin(organizationRestriction, and(eq(organizationRestriction.organizationId, organization.id), isNull(organizationRestriction.endedAt)))
     .where(eq(member.userId, userId))
-    .orderBy(asc(member.createdAt)),
-);
+    .orderBy(asc(member.createdAt));
+  return rows.map(({ kind, reason, ...item }) => ({ ...item, restriction: kind && reason ? { kind, reason } : null }));
+});
+
+/** Het bedrijf waarin de gebruiker werkt, ook als dat is geblokkeerd. */
+export async function getCurrentOrganization() {
+  const { user, session } = await requireSession();
+  const organizations = await getMemberships(user.id);
+  const current =
+    organizations.find((item) => item.id === session.activeOrganizationId) ?? organizations.find((item) => item.restriction?.kind !== "blocked") ?? organizations[0];
+  return { user, organization: current ?? null, organizations };
+}
 
 const ACTIVITY_MS = 60 * 60 * 1000;
 
@@ -48,13 +59,13 @@ function trackActivity({ memberId, lastActiveAt }: { memberId: string; lastActiv
 /**
  * De organisatie waarin de gebruiker nu werkt. Gebruik dit in elke pagina en actie met bedrijfsdata,
  * en filter elke query op `organization.id`. Het lidmaatschap wordt steeds opnieuw gecontroleerd.
+ * Is het bedrijf gepauzeerd, dan staat dat in `organization.restriction`. Elke actie die iets wijzigt of verstuurt geeft dan `paused` terug.
  * Zet `isBackground` op true voor wat de browser uit zichzelf opvraagt; dat telt niet als activiteit.
  */
 export async function requireOrganization({ isBackground = false } = {}) {
-  const { user, session } = await requireSession();
-  const organizations = await getMemberships(user.id);
-  const current = organizations.find((item) => item.id === session.activeOrganizationId) ?? organizations[0];
+  const { user, organization: current, organizations } = await getCurrentOrganization();
   if (!current) redirect("/welkom");
+  if (current.restriction?.kind === "blocked") redirect("/geblokkeerd");
   if (!isBackground) trackActivity(current);
   return { user, organization: current, organizations };
 }
