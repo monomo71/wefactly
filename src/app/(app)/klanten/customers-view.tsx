@@ -91,6 +91,7 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
             customer.number,
             customer.name,
             customer.email,
+            customer.invoiceEmail,
             customer.phone,
             customer.mobile,
             customer.city,

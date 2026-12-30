@@ -82,6 +82,7 @@ export function CustomerCard({ open, onOpenChange, customer, groups, defaultPaym
           <DetailSection title="Financieel">
             <DetailList
               items={[
+                { label: "E-mailadres voor facturen", value: customer.invoiceEmail, href: mailTo(customer.invoiceEmail), wide: true },
                 { label: "KVK-nummer", value: customer.cocNumber },
                 { label: "Btw-nummer", value: customer.vatNumber },
                 { label: "IBAN", value: customer.iban },

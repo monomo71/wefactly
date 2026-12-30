@@ -19,6 +19,7 @@ const tabByField: Record<string, string> = {
   cocNumber: "financieel",
   vatNumber: "financieel",
   iban: "financieel",
+  invoiceEmail: "financieel",
   paymentTermDays: "financieel",
   notes: "notities",
 };
@@ -119,6 +120,15 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
                   <TextField name="vatNumber" label="Btw-nummer" defaultValue={customer?.vatNumber} error={errors.vatNumber} />
                 </FormSection>
                 <FormSection title="Betaling">
+                  <TextField
+                    name="invoiceEmail"
+                    label="E-mailadres voor facturen"
+                    type="email"
+                    wide
+                    description="Bijvoorbeeld van de boekhouding. Leeg betekent dat facturen naar het gewone e-mailadres gaan."
+                    defaultValue={customer?.invoiceEmail}
+                    error={errors.invoiceEmail}
+                  />
                   <TextField name="iban" label="IBAN" defaultValue={customer?.iban} error={errors.iban} />
                   <TextField
                     name="paymentTermDays"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { NotificationBell } from "@/components/template/notification-bell";
 import { UserMenu, type UserMenuProps } from "@/components/template/user-menu";
 import { ThemeToggle } from "@/components/template/theme-toggle";
 import {
@@ -136,6 +137,7 @@ function TopBar({ home, account }: { home: string; account: UserMenuProps }) {
           )}
         </BreadcrumbList>
       </Breadcrumb>
+      {account.area === "app" && <NotificationBell />}
       <ThemeToggle />
       <UserMenu {...account} />
     </header>

@@ -14,7 +14,8 @@ import { InvoicesView } from "./invoices-view";
 
 export const metadata: Metadata = { title: "Facturen" };
 
-export default async function InvoicesPage() {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[] }> }) {
+  const { bekijk } = await searchParams;
   const { organization } = await requireOrganization();
   const [invoices, draftLines, options, settings, mailedOn, mailAccount] = await Promise.all([
     db
@@ -62,6 +63,7 @@ export default async function InvoicesPage() {
       }))}
       options={options}
       canMail={mailAccount !== null}
+      openId={typeof bekijk === "string" ? bekijk : undefined}
       defaults={{ vatRate: settings.defaultVatRate, paymentTermDays: settings.paymentTermDays }}
     />
   );

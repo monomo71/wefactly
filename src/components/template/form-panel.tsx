@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelHeader, panelWidth } from "@/components/template/view-panel";
+import { PanelHeader, panelStyle } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
@@ -37,7 +37,7 @@ export function FormPanel({
 }: FormPanelProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent showCloseButton={false} className={panelWidth}>
+      <SheetContent showCloseButton={false} className={panelStyle}>
         <form
           noValidate
           className="flex min-h-0 flex-1 flex-col"

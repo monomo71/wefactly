@@ -1,6 +1,7 @@
 import {
   BuildingIcon,
   HashIcon,
+  HistoryIcon,
   LayersIcon,
   MailIcon,
   MailOpenIcon,
@@ -43,6 +44,7 @@ export const settingsNavigation: SettingsGroup[] = [
     title: "Organisatie",
     items: [
       { title: "Gebruikers", description: "Toegang en rechten", href: "/instellingen/gebruikers", icon: ShieldIcon },
+      { title: "Logboek", description: "Wat er wanneer naar wie is verstuurd", href: "/instellingen/logboek", icon: HistoryIcon },
     ],
   },
 ];

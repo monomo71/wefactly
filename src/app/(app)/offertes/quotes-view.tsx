@@ -24,16 +24,23 @@ import { createInvoiceFromQuote, deleteQuote, getQuoteCopy, setQuoteStatus } fro
 import { getQuoteStatus, type Quote, type QuoteCopy, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
 import { QuotePanel } from "./quote-panel";
 
-type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean };
+type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean; openId?: string };
 
 const tones: Record<QuoteStatus, Tone> = { draft: "neutral", sent: "blue", expired: "red", accepted: "green", declined: "amber", invoiced: "purple" };
 const sum = (quotes: Quote[]) => quotes.reduce((total, quote) => total + Math.round(quote.totalIncl * 100), 0) / 100;
 
-export function QuotesView({ quotes, options, defaults, today, canMail }: QuotesViewProps) {
+export function QuotesView({ quotes, options, defaults, today, canMail, openId }: QuotesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; quote: Quote | null; copy: QuoteCopy | null }>({ open: false, key: 0, quote: null, copy: null });
   const [viewer, setViewer] = useState<{ open: boolean; quote: Quote | null }>({ open: false, quote: null });
+  // Een melding verwijst met ?bekijk= naar één offerte.
+  const [shownId, setShownId] = useState<string>();
+  if (openId !== shownId) {
+    setShownId(openId);
+    const found = quotes.find((item) => item.id === openId);
+    if (found) setViewer({ open: true, quote: found });
+  }
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<Quote | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
@@ -168,7 +175,10 @@ export function QuotesView({ quotes, options, defaults, today, canMail }: Quotes
       />
       <DocumentViewer
         open={viewer.open}
-        onOpenChange={(open) => setViewer((state) => ({ ...state, open }))}
+        onOpenChange={(open) => {
+          setViewer((state) => ({ ...state, open }));
+          if (!open && openId) router.replace("/offertes", { scroll: false });
+        }}
         title={viewer.quote?.number ?? ""}
         description={viewer.quote?.customerName ?? ""}
         url={viewer.quote ? `/api/offertes/${viewer.quote.id}/pdf` : ""}

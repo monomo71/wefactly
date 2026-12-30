@@ -15,7 +15,11 @@ export type OutgoingMail = MailContent & {
   attachments?: { filename: string; content: Buffer }[];
 };
 
-async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<string[]> {
+/** Wat er bekend is over de verzending, voor het logboek. */
+export type Delivery = { from: string; rejected: string[]; messageId: string; response: string };
+
+async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Delivery> {
+  const from = account.fromEmail;
   const { layout, logo } = await getMailLayout(account.organizationId);
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
@@ -30,7 +34,7 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<strin
     const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
     const built = await composer.sendMail({ ...message, bcc: undefined });
     await sendWithMicrosoft(account, built.message as Buffer);
-    return [];
+    return { from, rejected: [], messageId: "", response: "Aangenomen door Microsoft 365" };
   }
   try {
     const transport = await createSmtpTransport(account, readPassword(account));
@@ -38,7 +42,7 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<strin
     const rejected = result.rejected.map(String).filter((address) => mail.to.includes(address));
     // Dan is hoogstens de kopie aan jezelf aangekomen.
     if (rejected.length === mail.to.length) throw new MailError(`De mailserver weigert ${rejected.join(", ")}. Controleer het adres.`);
-    return rejected;
+    return { from, rejected, messageId: result.messageId, response: result.response };
   } catch (error) {
     throw toMailError(error, account);
   }
@@ -46,9 +50,9 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<strin
 
 /**
  * Verstuurt een mail namens een organisatie, of namens weFactly zelf. Gooit een MailError met een leesbare melding.
- * Geeft de adressen terug die de mailserver weigerde terwijl andere wel zijn geaccepteerd.
+ * In `rejected` staan de adressen die de mailserver weigerde terwijl andere wel zijn geaccepteerd.
  */
-export async function sendMail(owner: MailOwner, mail: OutgoingMail) {
+export async function sendMail(owner: MailOwner, mail: OutgoingMail): Promise<Delivery> {
   const account = await getMailAccount(owner);
   if (!account) throw new MailError("E-mail is nog niet ingesteld.");
   return sendWith(account, mail);

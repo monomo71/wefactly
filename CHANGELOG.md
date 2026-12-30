@@ -16,6 +16,11 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Mails met logo en bedrijfsgegevens
 - Klant bedanken na een betaling
 - Een collega een mail sturen om een nieuw wachtwoord in te stellen
+- Logboek van alle verstuurde mails, met de verstuurde pdf en het antwoord van de mailserver
+- Apart e-mailadres voor facturen per klant
+- Meldingen achter een bel bovenin, met het aantal ongelezen
+- Creditnota maken met een eigen knop bij Facturen
+- Schuifpanelen openen en sluiten rustiger
 
 ## 0.9.0
 

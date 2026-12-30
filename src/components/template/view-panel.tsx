@@ -5,8 +5,15 @@ import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
-/** Breedte van elk paneel: 60% op een groot scherm, anders het hele scherm. */
-export const panelWidth = "data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:lg:w-[60vw]";
+/** Elk paneel is 60% breed op een groot scherm, anders het hele scherm, en schuift rustig vanaf de rand naar binnen. */
+export const panelStyle = [
+  "data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:lg:w-[60vw]",
+  "duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:duration-300 motion-reduce:transition-none",
+  "data-starting-style:opacity-100 data-ending-style:opacity-100",
+  "data-[side=right]:data-starting-style:translate-x-full data-[side=right]:data-ending-style:translate-x-full",
+  // Ook voor een paneel dat met een nieuwe `key` meteen open begint; daar zet Base UI geen data-starting-style.
+  "data-[side=right]:starting:translate-x-full",
+].join(" ");
 
 export function PanelHeader({ title, description }: { title: string; description: string }) {
   return (
@@ -38,7 +45,7 @@ type ViewPanelProps = {
 export function ViewPanel({ open, onOpenChange, title, description, actions, flush = false, children }: ViewPanelProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent showCloseButton={false} className={`${panelWidth} gap-0`}>
+      <SheetContent showCloseButton={false} className={`${panelStyle} gap-0`}>
         <PanelHeader title={title} description={description} />
         {/* Met tabIndex is ook met het toetsenbord te scrollen. */}
         <div

@@ -35,6 +35,8 @@ export const customer = pgTable(
     name: text("name").notNull(),
     groupId: uuid("group_id"),
     email: text("email").default("").notNull(),
+    /** Facturen gaan hierheen als dit is ingevuld, bijvoorbeeld de boekhouding. */
+    invoiceEmail: text("invoice_email").default("").notNull(),
     phone: text("phone").default("").notNull(),
     mobile: text("mobile").default("").notNull(),
     website: text("website").default("").notNull(),

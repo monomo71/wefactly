@@ -5,6 +5,7 @@ import { and, count, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { mailMessage } from "@/db/schema";
 import { appUrl, getMailAccount } from "@/lib/mail/account";
+import { logMail } from "@/lib/mail/log";
 import { MailError } from "@/lib/mail/mail-error";
 import { type OutgoingMail, sendMail } from "@/lib/mail/send";
 import { composeMail } from "@/lib/mail/template-store";
@@ -54,11 +55,23 @@ export async function sendInvitationMail(
   if (total >= MAX_INVITATIONS_PER_DAY) throw new MailError(`Je kunt ${MAX_INVITATIONS_PER_DAY} uitnodigingen per dag mailen. Stuur de link zelf door.`);
 
   const { subject, text } = await composeMail(null, "invitation", { uitnodiger: inviter.name, organisatie: organization.name });
-  await sendMail(null, {
+  const delivery = await sendMail(null, {
     to: [invitation.email],
     subject,
     text,
     link: { label: getDefinition("invitation").button ?? "", url: `${appUrl()}/uitnodiging/${invitation.id}` },
   });
-  await db.insert(mailMessage).values({ organizationId: organization.id, kind: "invitation", recipients: invitation.email, subject, sentBy: inviter.id });
+  // De link zelf komt niet in het logboek: daarmee kan iemand de uitnodiging gebruiken.
+  await logMail({
+    organizationId: organization.id,
+    kind: "invitation",
+    fromAddress: delivery.from,
+    recipients: invitation.email,
+    subject,
+    body: text,
+    messageId: delivery.messageId,
+    serverResponse: delivery.response,
+    sentBy: inviter.id,
+    sentByName: inviter.name,
+  });
 }

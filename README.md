@@ -123,6 +123,7 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Standaardteksten en invulwoorden van alle mails | `src/lib/mail/templates.ts` |
 | Opmaak van alle mails | `src/lib/mail/layout.ts` |
 | Scherm voor mailteksten | `src/components/template/mail-templates.tsx` |
+| Bel met meldingen | `src/components/template/notification-bell.tsx` |
 | Submenu van Instellingen | `src/lib/settings-navigation.ts` |
 | Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |
 

@@ -32,6 +32,7 @@ export default async function CustomersPage() {
         name: item.name,
         groupId: item.groupId,
         email: item.email,
+        invoiceEmail: item.invoiceEmail,
         phone: item.phone,
         mobile: item.mobile,
         website: item.website,

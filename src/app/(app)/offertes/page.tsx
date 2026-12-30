@@ -14,7 +14,8 @@ import { QuotesView } from "./quotes-view";
 
 export const metadata: Metadata = { title: "Offertes" };
 
-export default async function QuotesPage() {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[] }> }) {
+  const { bekijk } = await searchParams;
   const { organization } = await requireOrganization();
   const [quotes, draftLines, invoices, options, settings, mailedOn, mailAccount] = await Promise.all([
     db
@@ -63,6 +64,7 @@ export default async function QuotesPage() {
       }))}
       options={options}
       canMail={mailAccount !== null}
+      openId={typeof bekijk === "string" ? bekijk : undefined}
       defaults={{ vatRate: settings.defaultVatRate, validUntil: addDays(date, settings.quoteValidDays) }}
     />
   );

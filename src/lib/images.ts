@@ -6,6 +6,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { MAX_IMAGE_BYTES } from "@/lib/image-rules";
+import { storagePath } from "@/lib/storage";
 
 /**
  * Opslag van afbeeldingen. Alleen dit bestand weet waar ze staan: nu in een map (STORAGE_DIR),
@@ -25,8 +26,7 @@ export type ImageSize = "groot" | "klein";
 const sizesOf = (kind: ImageKind) => Object.entries(kinds[kind].sizes) as [ImageSize, number][];
 
 function filePath(kind: ImageKind, imageId: string, size: ImageSize) {
-  const root = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR || "storage");
-  return path.join(root, kind, `${imageId}-${size}.${kinds[kind].extension}`);
+  return storagePath(kind, `${imageId}-${size}.${kinds[kind].extension}`);
 }
 
 /** Slaat een upload op en geeft het id, of null als het geen bruikbare afbeelding is. */

@@ -29,6 +29,7 @@ export const customerSchema = z
     name: z.string().trim().min(2, "Vul een bedrijfsnaam of naam in.").max(200, "Gebruik maximaal 200 tekens."),
     groupId: z.union([z.literal("").transform(() => null), z.uuid("Kies een klantgroep.")]),
     email: optionalEmail,
+    invoiceEmail: optionalEmail,
     phone: optionalText,
     mobile: optionalText,
     website: optionalWebsite,

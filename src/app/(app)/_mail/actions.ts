@@ -13,7 +13,7 @@ import type { InvoiceParties } from "@/lib/invoice";
 import { getInvoiceDocument } from "@/lib/invoice-data";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
 import { getMailAccount } from "@/lib/mail/account";
-import { type DocumentKind, getDocumentMails, logDocumentMail } from "@/lib/mail/log";
+import { type DocumentKind, getDocumentMails, logMail } from "@/lib/mail/log";
 import { MailError } from "@/lib/mail/mail-error";
 import { sendMail } from "@/lib/mail/send";
 import { composeMail } from "@/lib/mail/template-store";
@@ -112,7 +112,7 @@ export async function getMailDraft(kind: DocumentKind, id: string): Promise<Mail
   if (!document.ok) return document;
 
   const [[buyer], [contact], earlier, mail] = await Promise.all([
-    db.select({ email: customer.email }).from(customer).where(and(eq(customer.id, document.customerId), eq(customer.organizationId, organization.id))),
+    db.select({ email: customer.email, invoiceEmail: customer.invoiceEmail }).from(customer).where(and(eq(customer.id, document.customerId), eq(customer.organizationId, organization.id))),
     db
       .select({ email: customerContact.email })
       .from(customerContact)
@@ -125,7 +125,7 @@ export async function getMailDraft(kind: DocumentKind, id: string): Promise<Mail
     draft: {
       title: document.name,
       from: `${account.fromName} <${account.fromEmail}>`,
-      to: buyer?.email || contact?.email || "",
+      to: (kind === "invoice" && buyer?.invoiceEmail) || buyer?.email || contact?.email || "",
       subject: mail.subject,
       message: mail.text,
       attachment: pdfFilename(document.number),
@@ -163,25 +163,38 @@ export async function sendDocument(kind: DocumentKind, id: string, values: Recor
     if (!status.ok) return status;
   }
 
+  const { to, subject, message } = parsed.data;
+  const entry = {
+    organizationId: organization.id,
+    kind,
+    [kind === "quote" ? "quoteId" : "invoiceId"]: id,
+    documentNumber: document.number,
+    subject,
+    body: message,
+    sentBy: user.id,
+    sentByName: user.name,
+  };
   let isSent = false;
   try {
     if (wasDraft) document = await loadDocument(organization, kind, id);
     if (!document.ok) throw new MailError(document.message);
-    const { to, subject, message } = parsed.data;
-    const rejected = await sendMail(organization.id, {
+    const attachment = { filename: pdfFilename(document.number), content: await document.render() };
+    const { from, rejected, messageId, response } = await sendMail(organization.id, {
       to,
       subject,
       text: message,
-      attachments: [{ filename: pdfFilename(document.number), content: await document.render() }],
+      attachments: [attachment],
     });
     isSent = true;
     const recipients = to.filter((address) => !rejected.includes(address)).join(", ");
-    await logDocumentMail(kind, id, { organizationId: organization.id, recipients, subject, sentBy: user.id });
+    await logMail({ ...entry, fromAddress: from, recipients, rejected: rejected.join(", "), messageId, serverResponse: response }, attachment);
     revalidatePath(paths[kind]);
     return { ok: true, rejected };
   } catch (error) {
     if (wasDraft && !isSent) await setQuoteStatus(id, "draft");
     if (!(error instanceof MailError)) throw error;
+    const account = await getMailAccount(organization.id);
+    await logMail({ ...entry, status: "failed", fromAddress: account?.fromEmail ?? "", recipients: to.join(", "), error: error.message });
     return { ok: false, message: error.message };
   }
 }

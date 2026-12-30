@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { notifyMemberJoined } from "@/lib/notifications";
 import { sendPasswordMail, sendVerificationMail } from "@/lib/mail/platform";
 
 export const auth = betterAuth({
@@ -37,6 +38,9 @@ export const auth = betterAuth({
     organization({
       organizationLimit: 5,
       organizationHooks: {
+        afterAcceptInvitation: async ({ member, user, organization: joined }) => {
+          await notifyMemberJoined(joined.id, { id: member.id, userId: user.id, name: user.name, email: user.email });
+        },
         afterCreateOrganization: async ({ organization: created }) => {
           await db
             .insert(schema.customerGroup)

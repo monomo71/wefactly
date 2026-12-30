@@ -3,7 +3,6 @@ import { boolean, check, foreignKey, index, integer, pgTable, text, timestamp, u
 
 import { organization, user } from "./auth";
 import { invoice } from "./invoices";
-import { quote } from "./quotes";
 
 const updatedAt = () =>
   timestamp("updated_at", { withTimezone: true })
@@ -76,7 +75,7 @@ export const platformSettings = pgTable(
   (table) => [check("platform_settings_single_check", sql`${table.id} = 1`)],
 );
 
-/** Verstuurde mails van een organisatie. */
+/** Logboek van mails van een organisatie. Regels worden nooit gewijzigd. */
 export const mailMessage = pgTable(
   "mail_message",
   {
@@ -85,10 +84,25 @@ export const mailMessage = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: ["quote", "invoice", "invitation"] }).notNull(),
+    /** Zonder verwijzing in de database: een verwijderde offerte mag het logboek niet meenemen. */
     quoteId: uuid("quote_id"),
     invoiceId: uuid("invoice_id"),
+    documentNumber: text("document_number").default("").notNull(),
+    status: text("status", { enum: ["sent", "failed"] }).default("sent").notNull(),
+    fromAddress: text("from_address").default("").notNull(),
     recipients: text("recipients").notNull(),
+    /** Adressen die de mailserver weigerde terwijl andere wel zijn aangenomen. */
+    rejected: text("rejected").default("").notNull(),
     subject: text("subject").notNull(),
+    body: text("body").default("").notNull(),
+    attachmentName: text("attachment_name").default("").notNull(),
+    /** SHA-256 van de bewaarde pdf. Leeg als er geen is bewaard. */
+    attachmentHash: text("attachment_hash").default("").notNull(),
+    messageId: text("message_id").default("").notNull(),
+    serverResponse: text("server_response").default("").notNull(),
+    error: text("error").default("").notNull(),
+    /** Naam van toen, ook als de gebruiker later is verwijderd. */
+    sentByName: text("sent_by_name").default("").notNull(),
     sentBy: text("sent_by").references(() => user.id, { onDelete: "set null" }),
     sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -96,11 +110,6 @@ export const mailMessage = pgTable(
     index("mail_message_org_idx").on(table.organizationId, table.kind, table.sentAt),
     index("mail_message_quote_idx").on(table.quoteId),
     index("mail_message_invoice_idx").on(table.invoiceId),
-    foreignKey({
-      name: "mail_message_quote_fk",
-      columns: [table.organizationId, table.quoteId],
-      foreignColumns: [quote.organizationId, quote.id],
-    }).onDelete("cascade"),
     foreignKey({
       name: "mail_message_invoice_fk",
       columns: [table.organizationId, table.invoiceId],

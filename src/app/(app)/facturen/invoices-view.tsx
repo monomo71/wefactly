@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { CheckIcon, CopyIcon, EyeIcon, FileMinusIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +22,7 @@ import { formatEuro } from "@/lib/price";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
 import { createCreditInvoice, deleteInvoice, finalizeInvoice, getInvoiceCopy, setInvoicePaid } from "./actions";
+import { CreditPanel } from "./credit-panel";
 import type { Invoice, InvoiceCopy } from "./invoice";
 import { InvoicePanel } from "./invoice-panel";
 import { PaymentPanel } from "./payment-panel";
@@ -31,6 +33,8 @@ type InvoicesViewProps = {
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
   canMail: boolean;
+  /** Factuur die meteen in het paneel opengaat. */
+  openId?: string;
 };
 
 type Confirmation = "finalize" | "send" | "credit" | "undoPayment" | "delete";
@@ -46,12 +50,21 @@ const tones: Record<InvoiceStatus, Tone> = {
 };
 const sum = (invoices: Invoice[]) => invoices.reduce((total, invoice) => total + Math.round(invoice.totalIncl * 100), 0) / 100;
 
-export function InvoicesView({ invoices, options, defaults, today, canMail }: InvoicesViewProps) {
+export function InvoicesView({ invoices, options, defaults, today, canMail, openId }: InvoicesViewProps) {
+  const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null; copy: InvoiceCopy | null }>({ open: false, key: 0, invoice: null, copy: null });
   const [viewer, setViewer] = useState<{ open: boolean; invoice: Invoice | null }>({ open: false, invoice: null });
+  // Een melding verwijst met ?bekijk= naar één factuur.
+  const [shownId, setShownId] = useState<string>();
+  if (openId !== shownId) {
+    setShownId(openId);
+    const found = invoices.find((item) => item.id === openId);
+    if (found) setViewer({ open: true, invoice: found });
+  }
   const [payment, setPayment] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
   const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; id: string; invoice?: Invoice }>({ open: false, kind: "delete", id: "" });
+  const [credit, setCredit] = useState({ open: false, key: 0 });
   const [statusFilter, setStatusFilter] = useState("");
   const [pending, startTransition] = useTransition();
   const mail = useSendPanel("invoice", canMail);
@@ -176,9 +189,21 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
     </Button>
   );
   const isDraft = (invoice: Invoice) => invoice.status === "draft";
+  const canCredit = (invoice: Invoice) => !isDraft(invoice) && !invoice.creditsInvoiceId && invoice.settledBy !== "credit";
 
   return (
-    <Page title="Facturen" description="Facturen, creditfacturen en betalingen" actions={newButton}>
+    <Page
+      title="Facturen"
+      description="Facturen, creditfacturen en betalingen"
+      actions={
+        <>
+          <Button variant="outline" size="sm" onClick={() => setCredit((current) => ({ open: true, key: current.key + 1 }))}>
+            <FileMinusIcon data-icon="inline-start" /> Creditnota
+          </Button>
+          {newButton}
+        </>
+      }
+    >
       <StatTiles
         stats={[
           { label: "Openstaand", value: formatEuro(sum(unsettled)) },
@@ -219,7 +244,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
           {
             label: "Crediteren",
             icon: FileMinusIcon,
-            isVisible: (invoice) => !isDraft(invoice) && !invoice.creditsInvoiceId && invoice.settledBy !== "credit",
+            isVisible: canCredit,
             onClick: ask("credit"),
           },
         ]}
@@ -233,7 +258,10 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
       />
       <DocumentViewer
         open={viewer.open}
-        onOpenChange={(open) => setViewer((state) => ({ ...state, open }))}
+        onOpenChange={(open) => {
+          setViewer((state) => ({ ...state, open }));
+          if (!open && openId) router.replace("/facturen", { scroll: false });
+        }}
         title={viewer.invoice?.number ?? "Conceptfactuur"}
         description={viewer.invoice?.customerName ?? ""}
         url={viewer.invoice ? `/api/facturen/${viewer.invoice.id}/pdf` : ""}
@@ -248,6 +276,12 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
         options={options}
         defaults={defaults}
         today={today}
+      />
+      <CreditPanel
+        key={`credit-${credit.key}`}
+        open={credit.open}
+        onOpenChange={(open) => setCredit((state) => ({ ...state, open }))}
+        invoices={invoices.filter(canCredit)}
       />
       <PaymentPanel
         key={`betaling-${payment.key}`}
