@@ -92,6 +92,13 @@
       "when": 1798621228190,
       "tag": "0012_online_betalen",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798622974083,
+      "tag": "0013_bedankmail_standaard_aan",
+      "breakpoints": true
     }
   ]
 }

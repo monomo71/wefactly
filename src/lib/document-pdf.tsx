@@ -35,6 +35,8 @@ const styles = StyleSheet.create({
   totals: { width: 236, marginLeft: "auto", marginTop: 14 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2.5 },
   grandTotal: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.75, borderColor: "#111111", marginTop: 5, paddingTop: 7, fontSize: 12, fontWeight: 600 },
+  payments: { backgroundColor: "#f3f1f0", marginTop: 10, paddingVertical: 7, paddingHorizontal: 10 },
+  paymentsTotal: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.5, borderColor: muted, marginTop: 4, paddingTop: 6, fontSize: 10.5, fontWeight: 600 },
   text: { marginTop: 24 },
   footer: { position: "absolute", left: 48, right: 48, bottom: 30, borderTopWidth: 0.5, borderColor: line, paddingTop: 9, fontSize: 7.5, color: muted, flexDirection: "row", justifyContent: "space-between" },
 });
@@ -68,12 +70,14 @@ export type DocumentContent = {
   details: [label: string, value: string][];
   lines: DocumentLine[];
   totalLabel: string;
+  /** Kader onder het totaal met wat er al betaald is en wat er nog openstaat. */
+  payments?: { rows: [label: string, value: string][]; total: [label: string, value: string] };
   notes: string;
   closing: string;
 };
 
 function DocumentPdf({ content, logo }: { content: DocumentContent; logo: Buffer | null }) {
-  const { title, number, subtitle, parties, details, lines, totalLabel, notes, closing } = content;
+  const { title, number, subtitle, parties, details, lines, totalLabel, payments, notes, closing } = content;
   const { company, customer } = parties;
   const amounts = lines.map(toAmountLine);
   const totals = calculateTotals(amounts);
@@ -142,6 +146,20 @@ function DocumentPdf({ content, logo }: { content: DocumentContent; logo: Buffer
             <Text>{totalLabel}</Text>
             <Text>{euro(totals.incl)}</Text>
           </View>
+          {payments ? (
+            <View style={styles.payments}>
+              {payments.rows.map(([label, value], index) => (
+                <View key={index} style={styles.totalRow}>
+                  <Text>{label}</Text>
+                  <Text>{value}</Text>
+                </View>
+              ))}
+              <View style={styles.paymentsTotal}>
+                <Text>{payments.total[0]}</Text>
+                <Text>{payments.total[1]}</Text>
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {notes ? <Text style={styles.text}>{notes}</Text> : null}

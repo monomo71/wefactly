@@ -68,7 +68,7 @@ export function OnlinePaymentsForm({ account, methods, problem, canEdit }: Onlin
               <p className="text-sm text-muted-foreground sm:col-span-2">
                 Bij elke factuur, herinnering en aanmaning komt een knop Nu betalen met een QR-code. Per mail kun je dat uitzetten.
               </p>
-              <SwitchField name="thankCustomer" label="Klant automatisch bedanken" description="Stuurt na een online betaling de mail Betaling ontvangen." defaultChecked={account?.thankCustomer ?? false} />
+              <SwitchField name="thankCustomer" label="Klant automatisch bedanken" description="Stuurt na elke online betaling een bedankmail, ook na een aanbetaling of deelbetaling." defaultChecked={account?.thankCustomer ?? true} />
             </FormSection>
           </>
         )}

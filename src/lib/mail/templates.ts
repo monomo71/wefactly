@@ -105,7 +105,7 @@ export const mailTemplates = {
     title: "Deelbetaling ontvangen",
     description: "Als je een klant bedankt voor een aanbetaling of deelbetaling",
     subject: "Betaling ontvangen voor factuur [nummer]",
-    body: letter(greeting, "Hartelijk dank voor uw betaling van [ontvangen] op [betaaldatum] voor factuur [nummer].", "Van deze factuur staat nog [openstaand] open.", "[betaalverzoek]", closing),
+    body: letter(greeting, "Hartelijk dank voor uw betaling van [ontvangen] op [betaaldatum] voor factuur [nummer].", "Van deze factuur staat nog [openstaand] open. In de bijlage vindt u de bijgewerkte factuur.", "[betaalverzoek]", closing),
     fields: [...customerFields, "ontvangen", "betaaldatum", "openstaand", "vervaldatum", "iban", "rekeninghouder", "betaalverzoek"],
   },
   reminder1: {

@@ -21,7 +21,7 @@ export const paymentAccount = pgTable(
     secret: text("secret").notNull(),
     isTest: boolean("is_test").notNull(),
     /** Stuurt de klant na een online betaling automatisch een bedankmail. */
-    thankCustomer: boolean("thank_customer").default(false).notNull(),
+    thankCustomer: boolean("thank_customer").default(true).notNull(),
     updatedAt: updatedAt(),
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.provider] })],
