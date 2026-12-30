@@ -90,13 +90,13 @@ De app gebruikt poort 3200 en de database poort 5532, zodat ze andere programma'
 | Tabellen wijzigen | Pas `src/db/schema` aan, dan `npm run db:generate` en `npm run db:migrate` |
 | Back-up maken | `npm run db:backup`, komt in `backups/`: de database en de afbeeldingen |
 | Back-up terugzetten in een lege database | `pg_restore --no-owner --exit-on-error --dbname "$DATABASE_URL" backups/BESTAND.dump` |
-| Afbeeldingen terugzetten | `tar -xzf backups/BESTAND-bestanden.tar.gz -C MAP`, waarbij MAP de map uit `STORAGE_DIR` is |
+| Afbeeldingen en verstuurde pdf's terugzetten | `tar -xzf backups/BESTAND-bestanden.tar.gz -C MAP`, waarbij MAP de map uit `STORAGE_DIR` is |
 
 Verhuizen naar een andere server:
 
 1. Zet de app stil, zodat er niets meer verandert.
 2. Maak een back-up en zet die terug in een lege PostgreSQL-database op de nieuwe server (versie 17 of nieuwer).
-3. Zet de afbeeldingen terug en stel `STORAGE_DIR` in.
+3. Zet de afbeeldingen en verstuurde pdf's terug en stel `STORAGE_DIR` in.
 4. Zet het nieuwe adres in `DATABASE_URL` en start de app.
 
 Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify-full`) en zet de databasepoort niet open voor het hele internet.

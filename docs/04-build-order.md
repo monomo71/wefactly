@@ -20,6 +20,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 7. **Verbeterpunten:**
    - Bekijken in een schuifpaneel, dupliceren, klant- en productkaart, eigen account met foto en wachtwoord. Klaar.
    - Mailteksten en kleuren aanpassen, met invulwoorden zoals [naam] en [bedrijf]. Klaar.
+   - Logboek van verstuurde mails, apart factuuradres, meldingen achter een bel en een knop voor de creditnota. Klaar.
    - Herinneringen en aanmaningen, automatisch of met de hand.
      - Elk bedrijf stelt zelf het aantal dagen in: voor het verlopen van een offerte en na de vervaldatum van een factuur. Voorstel: 3, 10, 17 en 31 dagen na de vervaldatum.
      - Ter incasso gaat altijd met de hand.
