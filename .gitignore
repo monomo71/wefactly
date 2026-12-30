@@ -39,3 +39,6 @@ next-env.d.ts
 
 # Uploaded images
 /storage
+
+# Installatie met Docker
+/docker/kopieen

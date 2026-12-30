@@ -1,0 +1,15 @@
+# Alleen wat nodig is om te bouwen. Geheimen, back-ups en uploads horen nooit in een image.
+*
+!src
+!public
+!assets
+!drizzle
+!scripts
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!CHANGELOG.md
+!LICENSE
+**/.env*
+**/.DS_Store

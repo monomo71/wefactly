@@ -17,9 +17,11 @@ Open-source programma voor facturen en administratie, in het Nederlands. Je draa
 - **Eigen back-up** van je hele administratie: Excel, CSV en alle pdf's in één bestand
 - Meerdere bedrijven en gebruikers, met rollen
 
-weFactly is nog in ontwikkeling. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
+weFactly is nog in ontwikkeling. Iedereen die de app kan openen, kan een account maken. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
 
 ## Installeren
+
+Wil je weFactly op een server zetten die via internet te bereiken is, volg dan [weFactly op een server](docs/09-server.md). Dat gaat met één opdracht en regelt ook de beveiligde verbinding. De stappen hieronder zijn voor je eigen computer.
 
 Je hebt [Node.js](https://nodejs.org) 22 of nieuwer, [Docker](https://www.docker.com) en Git nodig.
 
@@ -106,7 +108,7 @@ De app gebruikt poort 3200 en de database poort 5532, zodat ze andere programma'
 
 1. Zet in `CHANGELOG.md` de punten onder "Nog niet uitgebracht" onder het nieuwe versienummer.
 2. Voer `npm version 1.2.3 --no-git-tag-version` uit met dat nummer en leg beide wijzigingen vast op `main`.
-3. Maak op GitHub een release met het label `v1.2.3` en dezelfde punten.
+3. Maak op GitHub een release met het label `v1.2.3` en dezelfde punten. GitHub bouwt dan vanzelf het Docker-image voor servers.
 
 ## Database
 

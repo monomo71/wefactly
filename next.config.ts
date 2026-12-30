@@ -17,6 +17,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Alleen voor het Docker-image. Met een vast nummer per versie laadt een open pagina na het bijwerken vanzelf opnieuw.
+  ...(process.env.WEFACTLY_STANDALONE === "true" ? { output: "standalone" as const, deploymentId: packageJson.version.replaceAll(".", "-") } : {}),
   // Het versienummer staat alleen in package.json.
   env: { NEXT_PUBLIC_APP_VERSION: packageJson.version },
   // Het ontwikkelknopje lag over het menu; foutmeldingen blijven zichtbaar.

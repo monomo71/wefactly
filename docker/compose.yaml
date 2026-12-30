@@ -1,0 +1,87 @@
+# weFactly op een server: de app, de database en Caddy voor de beveiligde verbinding.
+# Gebruik ./wefactly.sh; dat maakt ook het bestand .env met alle geheimen.
+name: wefactly-server
+
+x-basis: &basis
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  app:
+    <<: *basis
+    image: ghcr.io/monomo71/wefactly:${WEFACTLY_VERSION:?Voer eerst ./wefactly.sh installeren uit}
+    build: { context: .. }
+    init: true
+    depends_on:
+      database: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://wefactly:${DATABASE_PASSWORD:?}@database:5432/wefactly
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      BETTER_AUTH_URL: ${APP_URL:-https://${DOMAIN:?}}
+      # Caddy hieronder. De app is alleen daardoor te bereiken.
+      TRUSTED_PROXIES: "1"
+      TZ: Europe/Amsterdam
+    volumes:
+      - storage:/data/storage
+      - backups:/data/backups
+    networks: [binnen, buiten]
+    # Een lopende back-up of mail krijgt tijd om af te ronden.
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+
+  database:
+    <<: *basis
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?}
+      WEFACTLY_PASSWORD: ${DATABASE_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./database.sh:/docker-entrypoint-initdb.d/wefactly.sh:ro
+    # Geen poort naar buiten en geen verbinding met internet.
+    networks: [binnen]
+    shm_size: 256m
+    stop_grace_period: 60s
+    healthcheck:
+      # Via het netwerk, want tijdens het inrichten luistert de database alleen intern.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U wefactly -d wefactly"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  caddy:
+    <<: *basis
+    image: caddy:2-alpine
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    networks: [buiten]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+
+networks:
+  binnen:
+    internal: true
+  buiten:
+
+volumes:
+  database:
+  storage:
+  backups:
+  certificates:
+  caddy_config:

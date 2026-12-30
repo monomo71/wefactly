@@ -98,8 +98,8 @@ const state = globalThis as unknown as { backupRunner?: Runner };
 /** De programma's van PostgreSQL op deze server, of anders die in de databasecontainer uit compose.yaml. */
 async function getRunner(client: pg.Client): Promise<Runner> {
   if (state.backupRunner) return state.backupRunner;
-  const { rows } = await client.query("select current_setting('server_version_num')::int / 10000 as major, (select system_identifier::text from pg_control_system()) as id");
-  const { major, id } = rows[0] as { major: number; id: string };
+  const { rows } = await client.query("select current_setting('server_version_num')::int / 10000 as major");
+  const { major } = rows[0] as { major: number };
   try {
     const { stdout } = await run(path.join(process.env.POSTGRES_BIN ?? "", "pg_dump"), ["--version"]);
     if (Number(/(\d+)(\.\d+)?/.exec(stdout)?.[1]) >= major) return (state.backupRunner = localRunner());
@@ -108,6 +108,9 @@ async function getRunner(client: pg.Client): Promise<Runner> {
   }
   try {
     const { username } = liveUrl();
+    const {
+      rows: [{ id }],
+    } = await client.query<{ id: string }>("select system_identifier::text as id from pg_control_system()");
     const { stdout } = await run("docker", [...dockerArgs, "psql", "--username", decodeURIComponent(username), "--dbname", databaseName(), "-Atc", "select system_identifier from pg_control_system()"], { timeout: 30_000 });
     // Alleen als de container echt dezelfde databaseserver is als die in DATABASE_URL.
     if (stdout.trim() === id) return (state.backupRunner = dockerRunner());
@@ -226,6 +229,15 @@ export async function upgradeTrial(name: string) {
   await withClient(name, async (client) => {
     const { rows } = await client.query<{ last: string | null }>("select max(created_at)::text as last from drizzle.__drizzle_migrations");
     if (Number(rows[0].last) > known) throw new BackupError("Deze back-up komt uit een nieuwere versie van weFactly. Werk weFactly eerst bij.");
+    await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+  });
+}
+
+/** Werkt de tabellen bij naar deze versie van weFactly. Alleen in het Docker-image; anders doet npm run db:migrate dit. */
+export async function updateDatabase() {
+  await withClient(databaseName(), async (client) => {
+    // Start er nog een weFactly tegelijk, dan wacht die hier.
+    await client.query("select pg_advisory_lock(hashtext('wefactly-bijwerken'))");
     await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
   });
 }

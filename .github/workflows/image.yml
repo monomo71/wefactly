@@ -1,0 +1,28 @@
+# Bouwt bij elke nieuwe versie het Docker-image, zodat een server het niet zelf hoeft te bouwen.
+name: Docker-image
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bouwen en publiceren
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$TAG" ]; then echo "De release heet $TAG, maar package.json zegt $version."; exit 1; fi
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.licenses=AGPL-3.0-only" --tag "$image" .
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"

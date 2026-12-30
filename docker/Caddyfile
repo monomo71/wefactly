@@ -1,0 +1,18 @@
+# Caddy vraagt zelf een certificaat aan en vernieuwt het op tijd.
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	header -Server
+
+	# Een back-up importeren mag groot zijn. Al het andere niet.
+	@gewoon not path /api/beheer/back-ups/importeren
+	request_body @gewoon {
+		max_size 12MB
+	}
+
+	reverse_proxy app:3200
+}
