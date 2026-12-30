@@ -17,6 +17,10 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Publiceren, offline halen en een vorige versie terugzetten
 - Prijzen, een vergelijking van je pakketten en de wijzigingen per versie vullen zichzelf in
 - Kant-en-klare pagina's voor prijzen, functies en wijzigingen
+- Per pagina zien hoe hij in Google en bij delen staat, met een eigen of automatische afbeelding voor WhatsApp en LinkedIn
+- Controle van alle pagina's op titel, omschrijving en afbeeldingen
+- Een pagina die een ander adres krijgt, stuurt het oude adres door. Links in je teksten gaan mee
+- Aanmelden bij Google en Bing, een lijst met alle pagina's voor zoekmachines en een keuze voor AI-bedrijven
 - Het dashboard van de app staat nu op `/dashboard`
 
 ## 0.12.0

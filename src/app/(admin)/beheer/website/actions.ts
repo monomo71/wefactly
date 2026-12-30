@@ -12,8 +12,9 @@ import { type FormResult, invalid, type SaveResult } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { readImage, storeImage } from "@/lib/images";
 import { requirePlatformAdmin } from "@/lib/session";
+import { moveAddress } from "@/lib/website/addresses";
 import { libraryTemplates, pageTemplates, type TemplateId } from "@/lib/website/defaults";
-import { DEFAULT_LOCALE, isFixedSlug, isReservedSlug, type PageKind, type SiteContent, toSlug } from "@/lib/website/shared";
+import { DEFAULT_LOCALE, isFixedSlug, isReservedSlug, type PageKind, type SiteContent, type SitePicture, toSlug } from "@/lib/website/shared";
 import { isCategory, type Movable, moveItem } from "@/lib/website/library";
 import { getSitePage, listSiteImages, listVersions, publishPage, readContent, restoreVersion, saveDraft, setSiteEnabled } from "@/lib/website/store";
 
@@ -96,17 +97,29 @@ export async function savePageSettings(id: string, data: FormData): Promise<Form
     extra = page.kind === "article" ? { summary: library.data.summary, categoryId: library.data.categoryId } : { summary: library.data.summary, authorName: library.data.authorName, postedOn: library.data.postedOn };
   }
   if (page.kind === "post") {
-    const alt = String(data.get("coverAlt") ?? "").trim().slice(0, 200);
-    const file = data.get("cover");
-    if (file instanceof File && file.size > 0) {
-      const uploaded = await storeSiteImage(file);
-      if (!uploaded) return { ok: false, errors: { cover: IMAGE_ERROR } };
-      extra.cover = { ...uploaded, alt };
-    } else extra.cover = data.has("coverRemoved") || !page.cover ? null : { ...page.cover, alt };
+    const cover = await readPicture(data, "cover", page.cover);
+    if (cover === undefined) return { ok: false, errors: { cover: IMAGE_ERROR } };
+    extra.cover = cover;
   }
-  await db.update(sitePage).set({ ...parsed.data, ...extra }).where(eq(sitePage.id, page.id));
+  const shareImage = await readPicture(data, "shareImage", page.shareImage);
+  if (shareImage === undefined) return { ok: false, errors: { shareImage: IMAGE_ERROR } };
+  await db.transaction(async (tx) => {
+    if ("slug" in parsed.data) await moveAddress(tx, page, parsed.data.slug as string);
+    await tx.update(sitePage).set({ ...parsed.data, ...extra, shareImage }).where(eq(sitePage.id, page.id));
+  });
   refresh();
   return { ok: true };
+}
+
+/** De gekozen afbeelding uit een formulier met zijn beschrijving, of undefined als het geen goede afbeelding is. */
+async function readPicture(data: FormData, name: string, current: SitePicture | null) {
+  const alt = String(data.get(`${name}Alt`) ?? "").trim().slice(0, 200);
+  const file = data.get(name);
+  if (file instanceof File && file.size > 0) {
+    const uploaded = await storeSiteImage(file);
+    return uploaded ? { ...uploaded, alt } : undefined;
+  }
+  return data.has(`${name}Removed`) || !current ? null : { ...current, alt };
 }
 
 /** Haalt een pagina van de website. Het concept blijft staan. */

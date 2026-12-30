@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { pageMetadata, renderPage } from "../../render-page";
+import { pageMetadata, renderPage, sendOn } from "../../render-page";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -12,5 +11,5 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function PostPage({ params }: Props) {
   await connection();
-  return (await renderPage((await params).slug, "post")) ?? notFound();
+  return (await renderPage((await params).slug, "post")) ?? sendOn((await params).slug, "post");
 }

@@ -14,6 +14,11 @@ export const siteSettings = pgTable(
     isEnabled: boolean("is_enabled").default(false).notNull(),
     /** Tot welk nummer de startpagina's van weFactly al zijn klaargezet. */
     starterVersion: integer("starter_version").default(0).notNull(),
+    /** Mogen AI-bedrijven hun modellen trainen op de teksten? Los van vindbaar zijn in AI-zoekmachines. */
+    allowsAiTraining: boolean("allows_ai_training").default(true).notNull(),
+    /** Codes waarmee Google Search Console en Bing Webmaster Tools zien dat de website van ons is. */
+    googleCode: text("google_code").default("").notNull(),
+    bingCode: text("bing_code").default("").notNull(),
   },
   (table) => [check("site_settings_one_check", sql`${table.id} = 1`)],
 );
@@ -50,6 +55,8 @@ export const sitePage = pgTable(
     seoTitle: text("seo_title").default("").notNull(),
     seoDescription: text("seo_description").default("").notNull(),
     isHidden: boolean("is_hidden").default(false).notNull(),
+    /** Eigen afbeelding bij delen. Zonder maakt weFactly er zelf een. */
+    shareImage: jsonb("share_image").$type<SitePicture>(),
     /** De velden hieronder zijn alleen voor artikelen en blogberichten. */
     categoryId: uuid("category_id").references(() => siteCategory.id, { onDelete: "set null" }),
     position: integer("position").default(0).notNull(),
@@ -86,6 +93,22 @@ export const sitePageVersion = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index("site_page_version_page_idx").on(table.pageId, table.createdAt)],
+);
+
+/** Oude adressen die doorsturen naar waar de pagina nu staat. */
+export const siteRedirect = pgTable(
+  "site_redirect",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locale: text("locale").default("nl").notNull(),
+    /** Het hele adres zonder schuine streep vooraan, bijvoorbeeld `blog/oude-titel`. */
+    path: text("path").notNull(),
+    pageId: uuid("page_id")
+      .notNull()
+      .references(() => sitePage.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("site_redirect_path_unique").on(table.locale, table.path)],
 );
 
 /** Veelgestelde vragen. */

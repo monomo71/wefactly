@@ -8,13 +8,15 @@ import { isBlockType } from "@/components/site/blocks";
 import { db } from "@/db";
 import { siteCategory, siteImage, sitePage, sitePageVersion, siteQuestion, siteSettings } from "@/db/schema";
 import { formatMoment, today } from "@/lib/dates";
+import { appUrl } from "@/lib/mail/account";
 import { addonModules } from "@/lib/modules";
 import { getPlanSettings, listPlans } from "@/lib/plans";
 
 import { readReleases } from "./changelog";
 import { firstPages, frameTemplate, STARTER_VERSION } from "./defaults";
+import { sharePath } from "./findability";
 import { getLibrary, plainText } from "./library";
-import { ARTICLES_SLUG, DEFAULT_LOCALE, fillIn, type PageKind, pathOf, POSTS_SLUG, type SiteContent, type SiteData } from "./shared";
+import { ARTICLES_SLUG, DEFAULT_LOCALE, fillIn, type PageKind, pathOf, POSTS_SLUG, type SiteContent, type SiteData, type Words } from "./shared";
 import { starterArticles, starterCategories, starterPosts, starterQuestions } from "./starters";
 
 /** Lezen en opslaan van de openbare website. */
@@ -65,20 +67,31 @@ export async function ensureWebsite() {
   });
 }
 
+const getPlans = cache(listPlans);
+
+/** Waarden voor de vaste woorden, zoals `[prijs]`. */
+export const getWords = cache(async (): Promise<Words> => {
+  const plans = await getPlans();
+  return {
+    yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
+    freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
+    year: Number(today().slice(0, 4)),
+  };
+});
+
+/** Wat Beheer nodig heeft om te laten zien hoe een pagina in Google staat. */
+export const getSiteInfo = async () => ({ words: await getWords(), host: new URL(appUrl()).host });
+
 /** Alles wat blokken zelf ophalen. */
 export const getSiteData = cache(async (): Promise<SiteData> => {
-  const [plans, settings, releases, published] = await Promise.all([
-    listPlans(),
+  const [plans, words, settings, releases, published] = await Promise.all([
+    getPlans(),
+    getWords(),
     getPlanSettings(),
     readReleases(),
     db.select({ slug: sitePage.slug }).from(sitePage).where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), isNotNull(sitePage.published))),
   ]);
   const library = await getLibrary(published.map((row) => row.slug));
-  const words = {
-    yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
-    freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
-    year: Number(today().slice(0, 4)),
-  };
   const card = <Card extends { title: string; summary: string }>(item: Card) => ({ ...item, title: fillIn(item.title, words), summary: fillIn(item.summary, words) });
   return {
     ...library,
@@ -109,6 +122,7 @@ export const getPublishedPage = cache(async (slug: string, kind: Exclude<PageKin
       seoTitle: sitePage.seoTitle,
       seoDescription: sitePage.seoDescription,
       isHidden: sitePage.isHidden,
+      shareImage: sitePage.shareImage,
       summary: sitePage.summary,
       categoryId: sitePage.categoryId,
       cover: sitePage.cover,
@@ -146,6 +160,8 @@ export async function listSitePages(...kinds: PageKind[]) {
       categoryId: sitePage.categoryId,
       categoryName: siteCategory.name,
       summary: sitePage.summary,
+      shareImage: sitePage.shareImage,
+      cover: sitePage.cover,
       coverId: sql<string | null>`${sitePage.cover}->>'id'`,
       coverAlt: sql<string | null>`${sitePage.cover}->>'alt'`,
       authorName: sitePage.authorName,
@@ -157,7 +173,8 @@ export async function listSitePages(...kinds: PageKind[]) {
     .leftJoin(siteCategory, eq(siteCategory.id, sitePage.categoryId))
     .where(and(eq(sitePage.locale, DEFAULT_LOCALE), inArray(sitePage.kind, kinds)))
     .orderBy(asc(siteCategory.position), desc(sitePage.postedOn), asc(sitePage.position), asc(sitePage.slug));
-  return rows.map(({ draftSavedAt, ...row }) => ({ ...row, path: pathOf(row.kind, row.slug), savedAt: draftSavedAt.getTime(), savedLabel: formatMoment(draftSavedAt) }));
+  const words = await getWords();
+  return rows.map(({ draftSavedAt, cover, ...row }) => ({ ...row, sharePath: sharePath({ ...row, cover }, words), path: pathOf(row.kind, row.slug), savedAt: draftSavedAt.getTime(), savedLabel: formatMoment(draftSavedAt) }));
 }
 export type SitePageRow = Awaited<ReturnType<typeof listSitePages>>[number];
 

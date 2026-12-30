@@ -36,6 +36,10 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 - **Talen:** eerst alles in het Nederlands. Daarna in één keer de website en de app. Pagina's hebben al een taal en een koppeling tussen vertalingen. Het worden Nederlands, Engels, Duits, Frans en Spaans, elk met een eigen adres (`/en/...`). Elke taal verwijst naar alle andere (hreflang) en naar een standaardtaal. Een taal komt pas online als de vertaling is nagekeken.
 - **Google:** snelle pagina's die compleet van de server komen, eigen titel en omschrijving, sitemap, structured data waar Google die gebruikt. Google toont sinds mei 2026 geen uitklapvragen meer in de zoekresultaten, dus daar bouwen we niets speciaals voor.
 - **AI-zoekmachines:** Google zegt zelf dat aparte AI-bestanden niet nodig zijn. Wat wel helpt: duidelijke antwoorden bovenaan, feiten met datum, en vergelijkingen met bron. OAI-SearchBot en PerplexityBot krijgen toegang, zodat ChatGPT en Perplexity de site kunnen tonen. Of GPTBot mag trainen op de teksten is een aparte keuze in Beheer.
+- **Vindbaarheid:** `robots.ts` en `sitemap.ts` lezen uit de database. Staat de website uit, dan mogen zoekmachines niets ophalen. Schermen van de app krijgen `noindex` via `next.config.ts`, behalve inloggen en registreren.
+- **Ander adres:** verandert een adres, dan gaan de links in alle teksten mee en stuurt het oude adres door (`src/lib/website/addresses.ts`).
+- **Deelafbeelding:** eigen afbeelding, anders de omslag, anders een getekende met de titel (`src/lib/website/share-image.tsx`). Altijd een JPG van 1200 bij 630.
+- **AI-robots:** de namen in `robots.ts` komen van de makers zelf, gecontroleerd op 30 december 2026.
 - **Nieuwsbrief:** aanmelden met bevestiging per mail, met datum en tekst van de toestemming als bewijs. Afmelden met één klik, ook via de knop in het mailprogramma (List-Unsubscribe). Klanten zetten het aan of uit bij Instellingen.
 - **Cookies:** weigeren is even makkelijk als accepteren en niets staat vooraf aan. Er laadt niets van anderen voordat iemand kiest.
 - Nog te controleren bij de ACM en de Autoriteit Persoonsgegevens: de precieze regels voor mail aan bestaande klanten en voor statistieken zonder toestemming. Hun pagina's waren niet automatisch te lezen.
@@ -46,7 +50,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 2. Puck in Beheer: pagina's maken, slepen, teksten en afbeeldingen aanpassen, concept, voorbeeld, publiceren en een vorige versie terugzetten. Ook landingspagina's, menu en onderkant (klaar).
 3. Prijzen, functies, vergelijkingstabellen en wijzigingen als automatische blokken, met hun pagina's (klaar).
 4. Kennisbank, veelgestelde vragen en blog: rubrieken, zoeken, en aangeven of een antwoord hielp (klaar).
-5. Vindbaarheid en deelafbeeldingen. De talen volgen als alles in het Nederlands af is.
+5. Vindbaarheid en deelafbeeldingen (klaar). De talen volgen als alles in het Nederlands af is.
 6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding.
 7. Mailteksten opmaken met dezelfde editor. Dit loopt door in stap 11, mailings. Puck heeft geen kant-en-klare oplossing voor mail, dus dat proberen we eerst klein uit.
 

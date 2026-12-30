@@ -8,9 +8,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { type Column, DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
-import { FormSection, SelectField, SwitchField, TextareaField, TextField } from "@/components/template/form";
+import { FormSection, SelectField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
-import { ImageField } from "@/components/template/image-field";
 import { Page } from "@/components/template/page";
 import { StatusPill } from "@/components/template/status-pill";
 import { DetailSection, ViewPanel } from "@/components/template/view-panel";
@@ -22,18 +21,11 @@ import { pageTemplates, type TemplateId } from "@/lib/website/defaults";
 import { isFixedSlug, toSlug } from "@/lib/website/shared";
 import type { SitePageRow } from "@/lib/website/store";
 
-import { createPage, deletePage, loadVersions, movePosition, publishPages, restorePage, savePageSettings, unpublishPage } from "./actions";
+import { createPage, deletePage, loadVersions, movePosition, publishPages, restorePage, unpublishPage } from "./actions";
 import { helpedLabel } from "./helped-label";
+import { type Kind, nouns, PageSettingsPanel, type SiteInfo } from "./page-settings-panel";
 
 const statusOf = (page: SitePageRow) => (page.hasChanges ? ({ label: "Online, met nieuw concept", tone: "amber" } as const) : page.isPublished ? ({ label: "Online", tone: "green" } as const) : ({ label: "Concept", tone: "neutral" } as const));
-
-type Kind = "page" | "article" | "post";
-/** Hoe een pagina, artikel of bericht in de teksten heet. */
-const nouns: Record<Kind, { one: string; many: string; new: string; this: string }> = {
-  page: { one: "Pagina", many: "pagina's", new: "Nieuwe pagina", this: "Deze pagina" },
-  article: { one: "Artikel", many: "artikelen", new: "Nieuw artikel", this: "Dit artikel" },
-  post: { one: "Bericht", many: "berichten", new: "Nieuw bericht", this: "Dit bericht" },
-};
 
 const titleColumn = (kind: Kind): Column<SitePageRow> => ({ id: "title", header: nouns[kind].one, cell: (page) => <span className="font-medium">{page.title}</span>, sortValue: (page) => page.title });
 const extraColumns: Record<Kind, Column<SitePageRow>[]> = {
@@ -57,6 +49,7 @@ type PagesViewProps = {
   title: string;
   description: string;
   pages: SitePageRow[];
+  site: SiteInfo;
   categories?: { id: string; name: string }[];
   /** Knoppen links van de knop voor een nieuwe pagina. */
   actions?: React.ReactNode;
@@ -64,7 +57,7 @@ type PagesViewProps = {
 };
 
 /** Overzicht van pagina's, artikelen of blogberichten, met alles om ze te beheren. */
-export function PagesView({ kind, title: heading, description, pages, categories = [], actions, children }: PagesViewProps) {
+export function PagesView({ kind, title: heading, description, pages, site, categories = [], actions, children }: PagesViewProps) {
   const noun = nouns[kind];
   const router = useRouter();
   const [creating, setCreating] = useState<{ open: boolean; key: number; copyOf?: SitePageRow }>({ open: false, key: 0 });
@@ -103,18 +96,6 @@ export function PagesView({ kind, title: heading, description, pages, categories
       const next = await createPage(data);
       setResult(next.ok ? { ok: true } : next);
       if (next.ok) router.push(`/beheer/website/${next.id}`);
-    });
-  }
-
-  function saveSettings(data: FormData) {
-    if (!settings.page) return;
-    const { id } = settings.page;
-    startTransition(async () => {
-      const next = await savePageSettings(id, data);
-      setResult(next);
-      if (!next.ok) return;
-      toast.success("Opgeslagen");
-      setSettings((current) => ({ ...current, open: false }));
     });
   }
 
@@ -157,7 +138,7 @@ export function PagesView({ kind, title: heading, description, pages, categories
           { label: "Bewerken", icon: PencilIcon, onClick: edit },
           { label: "Voorbeeld", icon: EyeIcon, onClick: (page) => window.open(`/website/voorbeeld/${page.id}`, "_blank") },
           { label: "Publiceren", icon: SendIcon, isVisible: (page) => !page.isPublished || page.hasChanges, onClick: (page) => run(() => publishPages([page.id]), `${noun.one} gepubliceerd`) },
-          { label: "Instellingen", icon: SettingsIcon, onClick: (page) => { setResult({ ok: true }); setSettings(({ key }) => ({ open: true, key: key + 1, page })); } },
+          { label: "Instellingen", icon: SettingsIcon, onClick: (page) => setSettings(({ key }) => ({ open: true, key: key + 1, page })) },
           { label: "Omhoog", isExtra: true, icon: ArrowUpIcon, isVisible: () => kind === "article", onClick: (page) => run(() => movePosition("article", page.id, -1), "Volgorde aangepast") },
           { label: "Omlaag", isExtra: true, icon: ArrowDownIcon, isVisible: () => kind === "article", onClick: (page) => run(() => movePosition("article", page.id, 1), "Volgorde aangepast") },
           { label: "Versies", isExtra: true, icon: HistoryIcon, onClick: openHistory },
@@ -175,31 +156,7 @@ export function PagesView({ kind, title: heading, description, pages, categories
           {!creating.copyOf && kind === "page" && <SelectField name="template" label="Beginnen met" options={Object.entries(pageTemplates).map(([value, { label }]) => ({ value, label }))} value={template} onValueChange={(value) => setTemplate(value as TemplateId)} description={pageTemplates[template].description} />}
         </FormSection>
       </FormPanel>
-      <FormPanel key={`instellingen-${settings.key}`} open={settings.open} onOpenChange={(open) => setSettings((current) => ({ ...current, open }))} title="Instellingen" description={settings.page?.title ?? ""} pending={pending} error={message} onSubmit={saveSettings}>
-        {settings.page && (
-          <>
-            <FormSection title={noun.one}>
-              <TextField name="title" label={kind === "page" ? "Naam" : "Titel"} required maxLength={100} defaultValue={settings.page.title} error={errors.title} />
-              {(kind !== "page" || !isFixedSlug(settings.page.slug)) && <TextField name="slug" label="Adres" required defaultValue={settings.page.slug} description="Pas dit liever niet aan als de pagina al online staat. Het oude adres werkt dan niet meer." error={errors.slug} />}
-              {kind === "article" && <SelectField name="categoryId" label="Rubriek" options={categoryOptions} defaultValue={settings.page.categoryId ?? ""} />}
-              {kind === "post" && <TextField name="postedOn" label="Datum" type="date" defaultValue={settings.page.postedOn ?? ""} description="Laat leeg voor de dag van publiceren." error={errors.postedOn} />}
-              {kind === "post" && <TextField name="authorName" label="Geschreven door" maxLength={100} defaultValue={settings.page.authorName} description="Mag leeg blijven." error={errors.authorName} />}
-              {kind !== "page" && <TextareaField name="summary" label="Samenvatting" maxLength={300} rows={3} defaultValue={settings.page.summary} description="Staat boven de tekst, in het overzicht en in Google." error={errors.summary} />}
-            </FormSection>
-            {kind === "post" && (
-              <FormSection title="Omslag">
-                <ImageField name="cover" label="Afbeelding" current={settings.page.coverId ? `/api/website/${settings.page.coverId}` : undefined} error={errors.cover} />
-                <TextField name="coverAlt" label="Wat is er te zien?" wide maxLength={200} defaultValue={settings.page.coverAlt ?? ""} description="Voor blinde bezoekers en Google." error={errors.coverAlt} />
-              </FormSection>
-            )}
-            <FormSection title="In Google en bij delen">
-              <TextField name="seoTitle" label="Titel" wide maxLength={120} defaultValue={settings.page.seoTitle} description="Ongeveer 60 tekens is het beste. [prijs] en [gratis] worden vanzelf ingevuld." error={errors.seoTitle} />
-              <TextareaField name="seoDescription" label="Omschrijving" wide maxLength={300} rows={3} defaultValue={settings.page.seoDescription} description="Eén of twee zinnen, ongeveer 155 tekens." error={errors.seoDescription} />
-              <SwitchField name="isHidden" label="Verbergen voor zoekmachines" description="Handig voor een landingspagina die alleen bij een advertentie hoort." defaultChecked={settings.page.isHidden} />
-            </FormSection>
-          </>
-        )}
-      </FormPanel>
+      <PageSettingsPanel key={`instellingen-${settings.key}`} open={settings.open} onOpenChange={(open) => setSettings((current) => ({ ...current, open }))} page={settings.page} categories={categories} site={site} />
       <ViewPanel open={history.open} onOpenChange={(open) => setHistory((current) => ({ ...current, open }))} title="Versies" description={history.page?.title ?? ""}>
         <DetailSection title="Eerder gepubliceerd">
           {history.versions.length === 0 && <p className="text-sm text-muted-foreground">{noun.this} is nog niet gepubliceerd.</p>}

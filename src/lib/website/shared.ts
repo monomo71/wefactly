@@ -74,5 +74,7 @@ export function safeHref(href: string) {
   return /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i.test(value) ? value : "#";
 }
 
+/** Waar de vaste woorden tussen haken voor staan. */
+export type Words = Pick<SiteData, "yearPrice" | "freeLimit" | "year">;
 /** Vult de vaste woorden tussen haken in, en houdt het euroteken bij het bedrag. */
-export const fillIn = (text: string, data: Pick<SiteData, "yearPrice" | "freeLimit" | "year">) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replace(/€ (?=\d)/g, "€\u00a0");
+export const fillIn = (text: string, data: Words) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replace(/€ (?=\d)/g, "€\u00a0");

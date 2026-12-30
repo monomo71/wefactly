@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import type { SitePageRow } from "@/lib/website/store";
 
 import { toggleSite } from "./actions";
+import type { SiteInfo } from "./page-settings-panel";
 import { PagesView } from "./pages-view";
 
 /** Alle pagina's van de openbare website, met de knop om hem aan of uit te zetten. */
-export function WebsiteView({ isEnabled, pages, frame }: { isEnabled: boolean; pages: SitePageRow[]; frame: SitePageRow }) {
+export function WebsiteView({ isEnabled, site, pages, frame }: { isEnabled: boolean; site: SiteInfo; pages: SitePageRow[]; frame: SitePageRow }) {
   const [pending, startTransition] = useTransition();
   function toggle() {
     startTransition(async () => {
@@ -27,6 +28,7 @@ export function WebsiteView({ isEnabled, pages, frame }: { isEnabled: boolean; p
       title="Pagina's"
       description="De openbare website van weFactly"
       pages={pages}
+      site={site}
       actions={
         <>
           <Button size="sm" variant="outline" disabled={pending} onClick={toggle}>{isEnabled ? "Website uitzetten" : "Website aanzetten"}</Button>
