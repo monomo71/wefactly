@@ -27,11 +27,11 @@
     --border: #e3e1e1;
     --input: #c9c5c3;
     --ring: #111111;
-    --chart-1: oklch(0.868 0.007 39.5);
-    --chart-2: oklch(0.547 0.021 43.1);
-    --chart-3: oklch(0.438 0.017 39.3);
-    --chart-4: oklch(0.367 0.016 35.7);
-    --chart-5: oklch(0.268 0.011 36.5);
+    /* Zachte kleuren voor grafieken: 1 en 2 staan naast elkaar bij vergelijken. */
+    --chart-1: #5b93d6;
+    --chart-2: #e8956a;
+    --chart-3: #4fa678;
+    --chart-4: #9384cf;
     --radius: 0rem;
     /* Zachte kleuren voor statussen. */
     --tone-neutral: #efedec;
@@ -90,11 +90,10 @@
     --border: #333333;
     --input: #4a4846;
     --ring: #a5a09c;
-    --chart-1: oklch(0.868 0.007 39.5);
-    --chart-2: oklch(0.547 0.021 43.1);
-    --chart-3: oklch(0.438 0.017 39.3);
-    --chart-4: oklch(0.367 0.016 35.7);
-    --chart-5: oklch(0.268 0.011 36.5);
+    --chart-1: #5b93d6;
+    --chart-2: #d98457;
+    --chart-3: #4fa678;
+    --chart-4: #9384cf;
     --sidebar: #1a1a1a;
     --sidebar-foreground: #f3f1f1;
     --sidebar-primary: #f3f1f1;
@@ -130,7 +129,6 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);

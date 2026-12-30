@@ -30,6 +30,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Facturen online betalen, met Mollie. Hoort bij de basis; het bedrijf betaalt zelf de kosten van de betaaldienst. Klaar. Stripe wordt later een betaalde module, zie stap 13.
      - In de mail komt een knop "Nu betalen" met een QR-code. Niet op de factuur, want bij twee pagina's komt de code op de laatste te staan.
      - De link gaat naar een betaalpagina van weFactly die toont wat er op dat moment openstaat, zodat hij ook na een aanbetaling of deelbetaling klopt en mee kan in herinneringen.
+   - Dashboard met grafieken naar keuze en een eigen indeling per gebruiker. Nieuwe modules voegen hier hun eigen tegels toe. Klaar.
 8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.

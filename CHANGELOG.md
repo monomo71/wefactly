@@ -32,6 +32,10 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Bedankmail na elke online betaling, ook na een aanbetaling of deelbetaling
 - Op de factuur staat wat er al betaald is en wat er nog openstaat
 - Profielfoto's zijn rond
+- Omzetgrafiek per week, maand, kwartaal of jaar, als staven, lijn of tabel, over een periode naar keuze
+- Omzet vergelijken met de vorige periode, een jaar eerder of vanaf een eigen datum
+- Best verkochte producten en beste klanten op het dashboard
+- Eigen indeling van het dashboard: tegels verslepen, breder maken en verbergen
 
 Bij het bijwerken komen alle bestaande klanten op particulier te staan. Zet zakelijke klanten zelf om. Automatisch versturen staat uit tot je het aanzet.
 

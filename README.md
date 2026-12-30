@@ -8,7 +8,7 @@ Open-source programma voor facturen en administratie, in het Nederlands. Je draa
 - **Facturen** met doorlopende nummering, pdf met je logo, betalingen en creditfacturen
 - **E-mail** vanaf je eigen adres: eigen mailserver, Gmail of Microsoft 365
 - **Online betalen** via je eigen Mollie-account, met een betaalknop en QR-code in de mail
-- **Dashboard** met omzet, openstaande en verlopen facturen
+- **Dashboard** met omzetgrafieken, best verkochte producten en verlopen facturen, in je eigen indeling
 - Meerdere bedrijven en gebruikers, met rollen
 
 weFactly is nog in ontwikkeling. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.
@@ -136,6 +136,9 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Standaardteksten en invulwoorden van alle mails | `src/lib/mail/templates.ts` |
 | Opmaak van alle mails | `src/lib/mail/layout.ts` |
 | Scherm voor mailteksten | `src/components/template/mail-templates.tsx` |
+| Tegels op het dashboard | `src/lib/dashboard.ts` en `src/app/(app)/dashboard/tiles.tsx` |
+| Tegels verslepen | `src/components/template/tile-grid.tsx` |
+| Grafieken | `src/components/template/trend-chart.tsx` en `ranking-chart.tsx` |
 | Bel met meldingen | `src/components/template/notification-bell.tsx` |
 | Submenu van Instellingen | `src/lib/settings-navigation.ts` |
 | Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |

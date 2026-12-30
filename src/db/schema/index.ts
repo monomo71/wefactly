@@ -1,5 +1,6 @@
 export * from "./auth";
 export * from "./customers";
+export * from "./dashboard";
 export * from "./invoices";
 export * from "./mail";
 export * from "./modules";
