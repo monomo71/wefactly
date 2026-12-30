@@ -22,10 +22,11 @@ type OrganizationCardProps = {
   details: OrganizationDetails | null;
   onEdit: (organization: Organization) => void;
   onEditAccess: (organization: Organization) => void;
+  onDownload: (organization: Organization) => void;
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditAccess, onDownload }: OrganizationCardProps) {
   const contact = details?.contact;
   return (
     <ViewPanel
@@ -37,6 +38,7 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
         organization && (
           <>
             <Button size="sm" variant="outline" onClick={() => onEditAccess(organization)}>{organization.restriction ? "Toegang wijzigen" : "Pauzeren of blokkeren"}</Button>
+            <Button size="sm" variant="outline" disabled={!details} onClick={() => onDownload(organization)}>Administratie downloaden</Button>
             <Button size="sm" onClick={() => onEdit(organization)}>Modules beheren</Button>
           </>
         )
@@ -82,6 +84,11 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
                 }))}
                 empty=""
               />
+            </DetailSection>
+          )}
+          {details.exports.length > 0 && (
+            <DetailSection title="Administratie gedownload door Beheer">
+              <SummaryList items={details.exports.map((item) => ({ id: item.id, title: item.reason, detail: `${item.createdByName}, periode: ${item.period.toLowerCase()}`, value: item.createdLabel }))} empty="" />
             </DetailSection>
           )}
           <DetailSection title="Bedrijfsgegevens">

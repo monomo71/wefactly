@@ -18,6 +18,7 @@ import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { DetailList, DetailSection, ViewPanel } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
+import { formatSize } from "@/lib/file-size";
 
 import { checkBackup, confirmForBackups, copyBackup, createBackup, removeBackup, restoreBackup, resumeAutomation, searchBackups } from "./actions";
 
@@ -63,13 +64,6 @@ const remotes: Record<Backup["remote"], { label: string; tone: Tone }> = {
   failed: { label: "Mislukt", tone: "red" },
 };
 const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
-
-function formatSize(bytes: number) {
-  if (bytes === 0) return "-";
-  const units = ["B", "kB", "MB", "GB", "TB"];
-  const step = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1000)));
-  return `${(bytes / 1000 ** step).toLocaleString("nl-NL", { maximumFractionDigits: step > 1 ? 1 : 0 })} ${units[step]}`;
-}
 
 const columns: Column<Backup>[] = [
   { id: "createdAt", header: "Gemaakt op", cell: (row) => <span className="font-medium">{row.createdLabel}</span>, sortValue: (row) => row.createdAt },

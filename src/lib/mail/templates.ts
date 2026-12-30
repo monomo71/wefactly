@@ -36,6 +36,7 @@ export const placeholders = {
   organisatie: { description: "Naam van het bedrijf", sample: "Bakkerij De Vries" },
   reden: { description: "De reden die je zelf hebt ingevuld", sample: "De laatste betaling is niet gelukt. Betaal die om verder te gaan." },
   probleem: { description: "Wat er misging", sample: "De schijf van de server is vol." },
+  periode: { description: "Welke jaren er zijn gedownload", sample: "het jaar 2026" },
   "laatste back-up": { description: "Moment van de laatste goede back-up", sample: "1 maart 2026 om 03:00" },
 } as const;
 export type Placeholder = keyof typeof placeholders;
@@ -280,6 +281,14 @@ export const mailTemplates = {
     body: letter("Hallo [gebruiker],", "Je kunt [organisatie] weer helemaal gebruiken in weFactly. Al je gegevens zijn er nog.", "Automatische herinneringen gaan weer verder, als je die aan had staan. Kijk dus even of alle betalingen zijn bijgewerkt."),
     fields: ["gebruiker", "organisatie"],
     button: "Naar weFactly",
+  },
+  organizationExported: {
+    scope: "platform",
+    title: "Administratie gedownload",
+    description: "Aan de eigenaars als jij in Beheer hun administratie downloadt",
+    subject: "De administratie van [organisatie] is gedownload",
+    body: letter("Hallo [gebruiker],", "De beheerder van weFactly heeft een kopie van de administratie van [organisatie] gedownload. Het gaat om [periode].", "Reden:\n[reden]", "Er is niets gewijzigd of verwijderd. Verwachtte je dit niet? Neem dan contact op met de beheerder."),
+    fields: ["gebruiker", "organisatie", "periode", "reden"],
   },
   backupFailed: {
     scope: "platform",

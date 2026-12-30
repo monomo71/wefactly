@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { type Column, DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
+import { ExportPanel } from "@/components/template/export-panel";
 import { FormSection, SwitchField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { GroupFilter } from "@/components/template/group-filter";
@@ -17,7 +18,7 @@ import { addonModules } from "@/lib/modules";
 import type { OrganizationDetails } from "@/lib/organizations";
 
 import { AccessPanel } from "./access-panel";
-import { loadOrganization, setOrganizationModules } from "./actions";
+import { downloadOrganization, loadOrganization, setOrganizationModules } from "./actions";
 import { formatDay, OrganizationCard } from "./organization-card";
 
 export type Organization = {
@@ -55,6 +56,7 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
   const [details, setDetails] = useState<{ id: string; data: OrganizationDetails } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
+  const [exportPanel, setExportPanel] = useState({ open: false, key: 0 });
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const selected = organizations.find((item) => item.id === selectedId) ?? null;
@@ -101,6 +103,12 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
     setAccessPanel((current) => ({ open: true, key: current.key + 1 }));
   }
 
+  function download(row: Organization) {
+    setSelectedId(row.id);
+    setIsViewing(false);
+    setExportPanel((current) => ({ open: true, key: current.key + 1 }));
+  }
+
   function save(data: FormData) {
     if (!selected) return;
     const modules = addonModules.filter((item) => data.has(item.key)).map((item) => item.key);
@@ -137,8 +145,20 @@ export function OrganizationsView({ organizations, now, lastBackup }: { organiza
         ]}
         emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} />
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} onEditAccess={editAccess} onDownload={download} />
       <AccessPanel key={accessPanel.key} open={accessPanel.open} onOpenChange={(open) => setAccessPanel((current) => ({ ...current, open }))} organization={selected} />
+      {selected && (
+        <ExportPanel
+          key={`download-${exportPanel.key}`}
+          open={exportPanel.open}
+          onOpenChange={(open) => setExportPanel((current) => ({ ...current, open }))}
+          title={selected.name}
+          years={details?.id === selected.id ? details.data.exportYears : []}
+          needsReason
+          action={(input) => downloadOrganization(selected.id, input)}
+          onStarted={() => {}}
+        />
+      )}
       <FormPanel open={isEditing} onOpenChange={setIsEditing} title={selected?.name ?? "Bedrijf"} description="Modules aan of uit" pending={pending} error={error} onSubmit={save}>
         <FormSection title="Modules">
           {addonModules.map((item) => (

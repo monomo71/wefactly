@@ -35,7 +35,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Back-ups (klaar, behalve Google Drive): elke nacht automatisch, instelbaar hoeveel er bewaard blijven, downloaden, importeren, terugzetten en een kopie in opslag die S3 ondersteunt. Google Drive volgt. Elke back-up wordt gecontroleerd door hem echt terug te zetten in een lege proefdatabase. Bij een fout krijgt de beheerder een melding en een mail.
    - Overzicht van bedrijven (klaar): sinds wanneer, laatste activiteit en aantal facturen per maand.
    - Een bedrijf pauzeren of blokkeren (klaar), met een reden die de klant ziet.
-   - Hele administratie downloaden: Excel met klanten, producten, offertes en facturen, plus alle verstuurde pdf's. Voor elk bedrijf, niet alleen bij opzeggen.
+   - Hele administratie downloaden (klaar): elk bedrijf maakt bij Instellingen zelf een back-up met Excel, CSV en alle facturen en offertes als pdf, van één jaar of alles. Dat kan ook als het bedrijf is gepauzeerd. In Beheer kan het ook, met een reden die de eigenaar in een mail krijgt. Het bestand wordt niet op de server bewaard en is niet terug te zetten in weFactly.
    - Een bedrijf verwijderen in stappen: aankondiging per mail, daarna alleen nog inloggen om te downloaden, herinneringen, en pas daarna echt verwijderen.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.

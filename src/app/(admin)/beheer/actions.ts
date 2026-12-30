@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
+import type { ExportInput, ExportResult } from "@/components/template/export-panel";
 import { db } from "@/db";
 import { organization, organizationModule } from "@/db/schema";
 import { type Access, accessLabels } from "@/lib/access";
 import type { ActionResult } from "@/lib/action-result";
+import { requestExport } from "@/lib/export/start";
 import { type FormResult, invalid } from "@/lib/form-result";
 import { addonModules, type ModuleKey } from "@/lib/modules";
 import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
@@ -55,6 +57,11 @@ export async function changeAccess(organizationId: string, values: { access: str
   const result = await setAccess(String(organizationId), parsed.data.access, parsed.data.reason, user.name);
   revalidatePath("/beheer");
   return result;
+}
+
+export async function downloadOrganization(organizationId: string, input: ExportInput): Promise<ExportResult> {
+  const { user } = await requirePlatformAdmin();
+  return requestExport(String(organizationId), input, user, true);
 }
 
 export type DetailsResult = { ok: true; details: OrganizationDetails } | { ok: false; message: string };

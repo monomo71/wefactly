@@ -1,4 +1,5 @@
 import {
+  ArchiveIcon,
   CreditCardIcon,
   BellRingIcon,
   BuildingIcon,
@@ -49,6 +50,7 @@ export const settingsNavigation: SettingsGroup[] = [
     items: [
       { title: "Gebruikers", description: "Toegang en rechten", href: "/instellingen/gebruikers", icon: ShieldIcon },
       { title: "Logboek", description: "Wat er wanneer naar wie is verstuurd", href: "/instellingen/logboek", icon: HistoryIcon },
+      { title: "Back-up", description: "Je hele administratie downloaden", href: "/instellingen/back-up", icon: ArchiveIcon },
     ],
   },
 ];

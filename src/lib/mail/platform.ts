@@ -50,6 +50,10 @@ const accessTemplates = { paused: "organizationPaused", blocked: "organizationBl
 export const sendAccessMail = (owner: { name: string; email: string }, access: Access, values: { organisatie: string; reden: string }) =>
   sendTemplate(accessTemplates[access], owner, access === "blocked" ? undefined : appUrl(), values);
 
+/** Aan een eigenaar van een bedrijf waarvan de beheerder van weFactly de administratie downloadt. */
+export const sendExportMail = (owner: { name: string; email: string }, values: { organisatie: string; periode: string; reden: string }) =>
+  sendTemplate("organizationExported", owner, undefined, values);
+
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {
   const admins = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));

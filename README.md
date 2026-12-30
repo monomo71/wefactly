@@ -14,6 +14,7 @@ Open-source programma voor facturen en administratie, in het Nederlands. Je draa
 - **E-mail** vanaf je eigen adres: eigen mailserver, Gmail of Microsoft 365
 - **Online betalen** via je eigen Mollie-account, met een betaalknop en QR-code in de mail
 - **Dashboard** met omzetgrafieken, best verkochte producten en verlopen facturen, in je eigen indeling
+- **Eigen back-up** van je hele administratie: Excel, CSV en alle pdf's in één bestand
 - Meerdere bedrijven en gebruikers, met rollen
 
 weFactly is nog in ontwikkeling. Iedereen die de app kan openen, kan een account maken. Zet hem daarom nog niet open op het internet. Laat een boekhouder een voorbeeldfactuur controleren voordat je echt gaat factureren.

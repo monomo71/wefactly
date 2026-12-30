@@ -21,7 +21,7 @@ const effects: Record<Access, { title: string; steps: string[] }> = {
   open: { title: "Het bedrijf kan alles weer gebruiken", steps: ["Alle gegevens zijn er nog.", "Automatische herinneringen gaan weer verder, als het bedrijf die aan had staan."] },
   paused: {
     title: "Het bedrijf kan alleen nog bekijken",
-    steps: ["Inloggen, bekijken en pdf's downloaden kan nog.", "Iets nieuws maken, wijzigen of versturen kan niet.", "Automatische herinneringen staan stil.", "Betaallinks in verstuurde facturen blijven werken."],
+    steps: ["Inloggen, bekijken en een back-up van de administratie downloaden kan nog.", "Iets nieuws maken, wijzigen of versturen kan niet.", "Automatische herinneringen staan stil.", "Betaallinks in verstuurde facturen blijven werken."],
   },
   blocked: {
     title: "Niemand van het bedrijf kan er nog in",

@@ -31,6 +31,14 @@ export async function getRestrictedOwnership(userId: string) {
   return row ?? null;
 }
 
+/** Wie bericht krijgt over het bedrijf. */
+export const getOwners = (organizationId: string) =>
+  db
+    .select({ name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(and(eq(member.organizationId, organizationId), eq(member.role, "owner")));
+
 /** `mail` zegt of de eigenaars bericht hebben gekregen. */
 export type AccessResult = { ok: true; mail: "none" | "sent" | "failed" } | { ok: false; message: string };
 
@@ -49,11 +57,7 @@ export async function setAccess(organizationId: string, access: Access, reason: 
   if (!result) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
   if (!result.isChanged) return { ok: true, mail: "none" };
 
-  const owners = await db
-    .select({ name: user.name, email: user.email })
-    .from(member)
-    .innerJoin(user, eq(user.id, member.userId))
-    .where(and(eq(member.organizationId, organizationId), eq(member.role, "owner")));
+  const owners = await getOwners(organizationId);
   let isSent = owners.length > 0;
   for (const owner of owners) isSent = (await sendAccessMail(owner, access, { organisatie: result.name, reden: reason })) && isSent;
   return { ok: true, mail: isSent ? "sent" : "failed" };

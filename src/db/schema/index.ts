@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./backups";
 export * from "./customers";
 export * from "./dashboard";
+export * from "./exports";
 export * from "./invoices";
 export * from "./mail";
 export * from "./modules";
