@@ -70,6 +70,8 @@ export const platformSettings = pgTable(
     microsoftClientId: text("microsoft_client_id").default("").notNull(),
     microsoftSecret: text("microsoft_secret").default("").notNull(),
     microsoftTenant: text("microsoft_tenant").default("common").notNull(),
+    /** Na het terugzetten van een back-up gaat er niets automatisch de deur uit, tot de beheerder dat weer aanzet. */
+    automationPausedAt: timestamp("automation_paused_at", { withTimezone: true }),
     updatedAt: updatedAt(),
   },
   (table) => [check("platform_settings_single_check", sql`${table.id} = 1`)],

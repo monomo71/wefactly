@@ -3,13 +3,13 @@ import "server-only";
 import { and, count, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
-import { mailMessage } from "@/db/schema";
+import { mailMessage, user as userTable } from "@/db/schema";
 import { appUrl, getMailAccount } from "@/lib/mail/account";
 import { logMail } from "@/lib/mail/log";
 import { MailError } from "@/lib/mail/mail-error";
 import { type OutgoingMail, sendMail } from "@/lib/mail/send";
 import { composeMail } from "@/lib/mail/template-store";
-import { getDefinition, type TemplateKind } from "@/lib/mail/templates";
+import { getDefinition, type PlaceholderValues, type TemplateKind } from "@/lib/mail/templates";
 
 /** Mails die weFactly zelf verstuurt. */
 
@@ -28,11 +28,11 @@ async function sendInBackground(mail: OutgoingMail) {
 }
 
 /** Stelt de mail samen uit de tekst die in Beheer is ingesteld. */
-async function sendTemplate(kind: TemplateKind, user: { name: string; email: string }, url?: string) {
+async function sendTemplate(kind: TemplateKind, user: { name: string; email: string }, url?: string, values: PlaceholderValues = {}) {
   const { button } = getDefinition(kind);
   await sendInBackground({
     to: [user.email],
-    ...(await composeMail(null, kind, { gebruiker: firstName(user.name) })),
+    ...(await composeMail(null, kind, { gebruiker: firstName(user.name), ...values })),
     link: url && button ? { label: button, url } : undefined,
   });
 }
@@ -40,6 +40,12 @@ async function sendTemplate(kind: TemplateKind, user: { name: string; email: str
 export const sendPasswordMail = (user: { name: string; email: string }, url: string) => sendTemplate("password", user, url);
 export const sendPasswordChangedMail = (user: { name: string; email: string }) => sendTemplate("passwordChanged", user);
 export const sendVerificationMail = (user: { name: string; email: string }, url: string) => sendTemplate("verification", user, url);
+
+/** Aan alle beheerders van weFactly. */
+export async function sendBackupFailedMail(problem: string, lastGood: string) {
+  const admins = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));
+  for (const admin of admins) await sendTemplate("backupFailed", admin, `${appUrl()}/beheer/back-ups`, { probleem: problem, "laatste back-up": lastGood });
+}
 
 /** Gooit een MailError als het niet lukt, zodat de link nog zelf kan worden doorgestuurd. */
 export async function sendInvitationMail(

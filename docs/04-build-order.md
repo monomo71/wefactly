@@ -32,7 +32,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
      - De link gaat naar een betaalpagina van weFactly die toont wat er op dat moment openstaat, zodat hij ook na een aanbetaling of deelbetaling klopt en mee kan in herinneringen.
    - Dashboard met grafieken naar keuze en een eigen indeling per gebruiker. Nieuwe modules voegen hier hun eigen tegels toe. Klaar.
 8. **Beheer:**
-   - Back-ups: elke nacht automatisch, instelbaar hoeveel er bewaard blijven, downloaden, terugzetten en een kopie op een andere plek zoals Google Drive. Elke back-up wordt gecontroleerd door hem echt terug te zetten in een lege proefdatabase. Bij een fout krijgt de beheerder een melding en een mail.
+   - Back-ups (klaar, behalve Google Drive): elke nacht automatisch, instelbaar hoeveel er bewaard blijven, downloaden, importeren, terugzetten en een kopie in opslag die S3 ondersteunt. Google Drive volgt. Elke back-up wordt gecontroleerd door hem echt terug te zetten in een lege proefdatabase. Bij een fout krijgt de beheerder een melding en een mail.
    - Overzicht van bedrijven: sinds wanneer, laatste activiteit en aantal facturen per maand.
    - Een bedrijf pauzeren of blokkeren, met een reden die de klant ziet.
    - Hele administratie downloaden: Excel met klanten, producten, offertes en facturen, plus alle verstuurde pdf's. Voor elk bedrijf, niet alleen bij opzeggen.

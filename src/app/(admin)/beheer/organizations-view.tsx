@@ -35,7 +35,7 @@ const columns: Column<Organization>[] = [
   { id: "createdAt", header: "Sinds", cell: (row) => row.createdLabel, sortValue: (row) => row.createdAt },
 ];
 
-export function OrganizationsView({ organizations, userCount }: { organizations: Organization[]; userCount: number }) {
+export function OrganizationsView({ organizations, userCount, lastBackup }: { organizations: Organization[]; userCount: number; lastBackup: string }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Organization | null>(null);
   const [error, setError] = useState<string>();
@@ -59,6 +59,7 @@ export function OrganizationsView({ organizations, userCount }: { organizations:
           { label: "Organisaties", value: organizations.length },
           { label: "Gebruikers", value: userCount },
           { label: "Actieve modules", value: organizations.reduce((total, item) => total + item.modules.length, 0) },
+          { label: "Laatste goede back-up", value: lastBackup },
         ]}
       />
       <DataTable

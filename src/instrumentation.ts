@@ -1,23 +1,29 @@
 const DEFAULT_SECONDS = 600;
+const BACKUP_SECONDS = 60;
+
+/** Herhaalt werk, zonder dat twee rondes door elkaar lopen. */
+function repeat(seconds: number, label: string, work: () => Promise<void>) {
+  let isBusy = false;
+  return setInterval(async () => {
+    if (isBusy) return;
+    isBusy = true;
+    try {
+      await work();
+    } catch (error) {
+      console.error(`${label} mislukt`, error);
+    } finally {
+      isBusy = false;
+    }
+  }, seconds * 1000);
+}
 
 /** Wordt één keer uitgevoerd als de server start. Hier begint het werk dat zonder gebruiker doorgaat. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const state = globalThis as unknown as { automation?: NodeJS.Timeout };
   if (state.automation) return;
-  const { runAutomation } = await import("@/lib/automation");
-  const seconds = Number(process.env.AUTOMATION_INTERVAL_SECONDS) || DEFAULT_SECONDS;
-
-  let isBusy = false;
-  state.automation = setInterval(async () => {
-    if (isBusy) return;
-    isBusy = true;
-    try {
-      await runAutomation();
-    } catch (error) {
-      console.error("Automatische taken mislukt", error);
-    } finally {
-      isBusy = false;
-    }
-  }, seconds * 1000);
+  const [{ runAutomation }, { runBackupSchedule }] = await Promise.all([import("@/lib/automation"), import("@/lib/backups/service")]);
+  state.automation = repeat(Number(process.env.AUTOMATION_INTERVAL_SECONDS) || DEFAULT_SECONDS, "Automatische taken", runAutomation);
+  // Apart, zodat een grote back-up de herinneringen niet ophoudt.
+  repeat(Number(process.env.BACKUP_INTERVAL_SECONDS) || BACKUP_SECONDS, "Controle van de back-ups", runBackupSchedule);
 }

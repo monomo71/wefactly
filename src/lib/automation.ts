@@ -4,9 +4,9 @@ import { and, asc, between, eq, isNull, notExists, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { customer, invoice, mailMessage, notification, organization, quote, reminderSettings } from "@/db/schema";
-import { addDays, today } from "@/lib/dates";
+import { addDays, currentHour, today } from "@/lib/dates";
 import { getDue, toDueFields } from "@/lib/invoice";
-import { getMailAccount } from "@/lib/mail/account";
+import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
 import { type DocumentKind, getMailedOn } from "@/lib/mail/log";
 import { getPayLink, syncOpenPayments } from "@/lib/online-payments";
@@ -19,8 +19,6 @@ const SENDER = { id: null, name: "Automatisch" };
 /** Per bedrijf per ronde. Wat overblijft gaat in de volgende ronde. */
 const MAX_PER_ROUND = 50;
 type Organization = { id: string; name: string };
-
-const currentHour = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Amsterdam" }).format(new Date()));
 
 /** Documenten waarbij het vandaag al misging. Die gaan morgen pas weer, zodat het logboek niet volloopt. */
 async function getFailedToday(organizationId: string) {
@@ -136,6 +134,8 @@ async function remindQuotes(owner: Organization, settings: ReminderSettings) {
 }
 
 export async function runAutomation() {
+  // Na het terugzetten van een back-up is niet zeker wat klanten al hebben gekregen. De beheerder zet dit weer aan.
+  if ((await getPlatformSettings()).automationPausedAt) return;
   // Eerst de betalingen, zodat er geen herinnering gaat over een factuur die net is betaald.
   try {
     await syncOpenPayments();

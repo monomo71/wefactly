@@ -4,6 +4,9 @@ export function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
 }
 
+/** Het uur van nu in Nederland, van 0 tot en met 23. */
+export const currentHour = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Amsterdam" }).format(new Date()));
+
 export function addDays(date: string, days: number) {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + days);
@@ -16,3 +19,7 @@ const long = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UT
 export function formatDate(date: string, style: "short" | "long" = "short") {
   return (style === "long" ? long : short).format(new Date(`${date}T00:00:00Z`));
 }
+
+const moment = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Amsterdam" });
+/** Dag en tijd in Nederland, bijvoorbeeld "1 maart 2026 om 03:00". */
+export const formatMoment = (date: Date) => moment.format(date);

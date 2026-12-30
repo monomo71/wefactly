@@ -34,6 +34,8 @@ export const placeholders = {
   gebruiker: { description: "Voornaam van de gebruiker", sample: "Anna" },
   uitnodiger: { description: "Wie de uitnodiging stuurt", sample: "Bram Jansen" },
   organisatie: { description: "Bedrijf waarvoor de uitnodiging is", sample: "Bakkerij De Vries" },
+  probleem: { description: "Wat er misging", sample: "De schijf van de server is vol." },
+  "laatste back-up": { description: "Moment van de laatste goede back-up", sample: "1 maart 2026 om 03:00" },
 } as const;
 export type Placeholder = keyof typeof placeholders;
 export type PlaceholderValues = Partial<Record<Placeholder, string>>;
@@ -239,6 +241,15 @@ export const mailTemplates = {
     body: letter("Hallo,", "[uitnodiger] nodigt je uit om samen te werken in weFactly, voor [organisatie].", "Ken je deze afzender niet? Dan hoef je niets te doen."),
     fields: ["uitnodiger", "organisatie"],
     button: "Uitnodiging bekijken",
+  },
+  backupFailed: {
+    scope: "platform",
+    title: "Back-up mislukt",
+    description: "Aan de beheerders van weFactly, hoogstens één keer per dag",
+    subject: "De back-up van weFactly is mislukt",
+    body: letter("Hallo [gebruiker],", "De automatische back-up van weFactly is niet goed gegaan.", "[probleem]", "Laatste goede back-up: [laatste back-up].", "Kijk er vandaag nog naar, zodat je gegevens veilig blijven."),
+    fields: ["gebruiker", "probleem", "laatste back-up"],
+    button: "Back-ups bekijken",
   },
 } as const satisfies Record<string, TemplateDefinition>;
 

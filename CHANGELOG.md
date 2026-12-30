@@ -9,8 +9,16 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 ## Nog niet uitgebracht
 
 - Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
+- Back-ups in Beheer: elke nacht automatisch, of met één knop
+- Elke back-up wordt gecontroleerd door hem terug te zetten in een lege proefdatabase en alles te vergelijken
+- Back-ups downloaden, importeren en terugzetten
+- Zelf kiezen hoeveel dagen, weken en maanden er bewaard blijven
+- Kopie van elke back-up in online opslag die S3 ondersteunt
+- Mail aan de beheerders als een back-up mislukt
 
 Het logo staat voortaan standaard op Middel, dat is kleiner dan eerst. Facturen en verstuurde offertes die er al zijn, houden het grote logo.
+
+Voor de back-ups heeft weFactly `pg_dump` nodig. Draait de database met Docker zoals in de uitleg, dan hoef je niets te doen. Anders installeer je de PostgreSQL-client op de server.
 
 ## 0.10.0
 

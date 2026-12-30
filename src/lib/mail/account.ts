@@ -21,7 +21,7 @@ export const getMailAccount = cache(async (owner: MailOwner): Promise<MailAccoun
 
 export const getPlatformSettings = cache(async () => {
   const [row] = await db.select().from(platformSettings);
-  return row ?? { requireVerification: true, microsoftClientId: "", microsoftSecret: "", microsoftTenant: "common", updatedAt: null };
+  return row ?? { requireVerification: true, microsoftClientId: "", microsoftSecret: "", microsoftTenant: "common", automationPausedAt: null, updatedAt: null };
 });
 
 export async function savePlatformSettings(values: Partial<typeof platformSettings.$inferInsert>) {

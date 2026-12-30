@@ -101,16 +101,25 @@ De app gebruikt poort 3200 en de database poort 5532, zodat ze andere programma'
 | Taak | Hoe |
 | --- | --- |
 | Tabellen wijzigen | Pas `src/db/schema` aan, dan `npm run db:generate` en `npm run db:migrate` |
-| Back-up maken | `npm run db:backup`, komt in `backups/`: de database en de afbeeldingen |
-| Back-up terugzetten in een lege database | `pg_restore --no-owner --exit-on-error --dbname "$DATABASE_URL" backups/BESTAND.dump` |
-| Afbeeldingen en verstuurde pdf's terugzetten | `tar -xzf backups/BESTAND-bestanden.tar.gz -C MAP`, waarbij MAP de map uit `STORAGE_DIR` is |
+| Back-up maken | In de app bij Beheer, Back-ups. Kan de app niet draaien: `npm run db:backup`, komt in `backups/` |
+| Back-up van `npm run db:backup` terugzetten in een lege database | `pg_restore --no-owner --exit-on-error --dbname "$DATABASE_URL" backups/BESTAND.dump` |
+| De afbeeldingen en verstuurde pdf's daarbij | `tar -xzf backups/BESTAND-bestanden.tar.gz -C MAP`, waarbij MAP de map uit `STORAGE_DIR` is |
 
-Verhuizen naar een andere server:
+### Back-ups
 
-1. Zet de app stil, zodat er niets meer verandert.
-2. Maak een back-up en zet die terug in een lege PostgreSQL-database op de nieuwe server (versie 17 of nieuwer).
-3. Zet de afbeeldingen en verstuurde pdf's terug en stel `STORAGE_DIR` in.
-4. Zet het nieuwe adres in `DATABASE_URL` en start de app.
+Bij Beheer, Back-ups maakt weFactly elke nacht een back-up van de database, de afbeeldingen en de verstuurde pdf's. Elke back-up wordt gecontroleerd door hem terug te zetten in een lege proefdatabase en elke tabel en elk bestand te vergelijken. De bestanden staan in `BACKUP_DIR`; stel daarnaast een kopie op een andere plek in.
+
+- De databasegebruiker heeft het recht `CREATEDB` nodig voor de proefdatabase, en moet verbinding kunnen maken met de database `postgres`.
+- weFactly gebruikt `pg_dump` en `pg_restore` van de server. Ontbreken die, dan gebruikt het de databasecontainer uit `compose.yaml`.
+- `BETTER_AUTH_SECRET` zit niet in de back-up. Bewaar die apart: zonder deze sleutel moeten mailwachtwoorden en betaalsleutels opnieuw worden ingevuld.
+- Een back-up is een gewoon `.tar`-bestand met `database.dump`, de map `bestanden` en een inhoudsopgave. Je kunt hem dus ook zonder weFactly terugzetten met `pg_restore`.
+
+### Verhuizen naar een andere server
+
+1. Installeer weFactly op de nieuwe server, met dezelfde `BETTER_AUTH_SECRET`. Gebruik PostgreSQL 17 of nieuwer.
+2. Maak op de oude server een back-up, download die en zet de app stil.
+3. Registreer op de nieuwe server een account, maak dat beheerder met `npm run beheerder` en importeer de back-up bij Beheer, Back-ups.
+4. Zet de back-up terug en log in met je oude account.
 
 Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify-full`) en zet de databasepoort niet open voor het hele internet.
 
