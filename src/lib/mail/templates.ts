@@ -39,6 +39,8 @@ export const placeholders = {
   periode: { description: "Welke jaren er zijn gedownload", sample: "het jaar 2026" },
   einddatum: { description: "Vanaf deze dag wordt het bedrijf verwijderd", sample: "31 maart 2026" },
   dagen: { description: "Hoeveel dagen er nog over zijn", sample: "7 dagen" },
+  pakket: { description: "Naam van het pakket", sample: "Basis, per jaar" },
+  verlengdatum: { description: "Dag waarop er wordt afgeschreven", sample: "1 maart 2027" },
   "back-upregel": { description: "Hele zin over hoe lang de gegevens nog in back-ups staan", sample: "We halen je gegevens ook uit onze back-ups. Dat is meestal binnen een dag klaar." },
   "laatste back-up": { description: "Moment van de laatste goede back-up", sample: "1 maart 2026 om 03:00" },
 } as const;
@@ -349,6 +351,34 @@ export const mailTemplates = {
     body: letter("Hallo [gebruiker],", "De einddatum van [organisatie] is bereikt. Er is nog niets verwijderd.", "Open het bedrijf in Beheer om het definitief te verwijderen, of draai het verwijderen terug."),
     fields: ["gebruiker", "organisatie", "reden", "einddatum"],
     button: "Naar Beheer",
+  },
+  planRenewal: {
+    scope: "platform",
+    title: "Pakket wordt verlengd",
+    description: "Aan de eigenaars, een week voor de automatische afschrijving",
+    subject: "Het pakket van [organisatie] wordt op [verlengdatum] verlengd",
+    body: letter(
+      "Hallo [gebruiker],",
+      "Op [verlengdatum] verlengen we het pakket van [organisatie]: [pakket]. We schrijven dan [bedrag] inclusief btw af van de rekening waarmee je eerder hebt betaald.",
+      "Je hoeft niets te doen. Na de betaling krijg je een factuur.",
+      "Wil je iets wijzigen of opzeggen? Doe dat vóór [verlengdatum] bij Instellingen > Pakket.",
+    ),
+    fields: ["gebruiker", "organisatie", "pakket", "bedrag", "verlengdatum"],
+    button: "Pakket bekijken",
+  },
+  planFailed: {
+    scope: "platform",
+    title: "Betaling van pakket mislukt",
+    description: "Aan de eigenaars, als de automatische afschrijving niet lukt of wordt teruggeboekt",
+    subject: "De betaling voor het pakket van [organisatie] is niet gelukt",
+    body: letter(
+      "Hallo [gebruiker],",
+      "De automatische betaling van [bedrag] voor het pakket [pakket] van [organisatie] is niet gelukt. [organisatie] heeft daarom nu het gratis pakket.",
+      "Al je gegevens zijn er nog. Kies je pakket opnieuw en betaal, dan kun je meteen weer verder.",
+      "Klopt er iets niet? Beantwoord dan deze e-mail.",
+    ),
+    fields: ["gebruiker", "organisatie", "pakket", "bedrag"],
+    button: "Pakket kiezen",
   },
   backupFailed: {
     scope: "platform",

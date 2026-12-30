@@ -65,6 +65,12 @@ export const sendDeletedMail = (owner: Person, values: { organisatie: string; "b
 /** Aan een beheerder van weFactly, als de einddatum is bereikt. */
 export const sendDeletionReadyMail = (admin: Person, values: DeletionValues) => sendTemplate("deletionReady", admin, `${appUrl()}/beheer`, values);
 
+type PlanValues = { organisatie: string; pakket: string; bedrag: string };
+const planUrl = () => `${appUrl()}/instellingen/pakket`;
+/** Aan een eigenaar van een bedrijf met een betaald pakket. */
+export const sendPlanRenewalMail = (owner: Person, values: PlanValues & { verlengdatum: string }) => sendTemplate("planRenewal", owner, planUrl(), values);
+export const sendPlanFailedMail = (owner: Person, values: PlanValues) => sendTemplate("planFailed", owner, planUrl(), values);
+
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {
   const admins = await db.select({ name: userTable.name, email: userTable.email }).from(userTable).where(eq(userTable.role, "admin"));

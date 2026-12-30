@@ -1,5 +1,6 @@
 export * from "./auth";
 export * from "./backups";
+export * from "./billing";
 export * from "./customers";
 export * from "./dashboard";
 export * from "./deletions";

@@ -1,10 +1,10 @@
 import "server-only";
 
-import { and, asc, eq, gte, isNull, or } from "drizzle-orm";
+import { and, asc, eq, exists, gte, isNotNull, isNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
-import { invoice, modulePrice, organization, plan, planGift, planSettings } from "@/db/schema";
-import { today } from "@/lib/dates";
+import { billingSettings, invoice, modulePrice, organization, plan, planGift, planSettings, subscription, subscriptionPayment } from "@/db/schema";
+import { addDays, today } from "@/lib/dates";
 import type { InvoiceQuota } from "@/lib/invoice-quota";
 import { addonModules } from "@/lib/modules";
 
@@ -13,6 +13,10 @@ export type Plan = typeof plan.$inferSelect;
 export const FREE_PLAN = "free";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Reader = typeof db | Transaction;
+
+/** Zoveel dagen blijft een pakket staan terwijl de verlenging nog moet beginnen, bijvoorbeeld bij een storing. */
+export const GRACE_DAYS = 3;
 
 export async function listPlans() {
   return db.select().from(plan).orderBy(asc(plan.position), asc(plan.name));
@@ -44,14 +48,60 @@ export async function listGifts() {
     .innerJoin(organization, eq(organization.id, planGift.organizationId));
 }
 
-/** Het pakket dat nu voor een bedrijf geldt, met de einddatum als het een cadeau is. */
-export async function getOrganizationPlan(organizationId: string, reader: typeof db | Transaction = db) {
+const isCurrentGift = () => or(isNull(planGift.until), gte(planGift.until, today()));
+
+/** Betaald, of de verlenging is onderweg. Een automatische afschrijving duurt een paar dagen. */
+const isCurrentSubscription = () =>
+  and(
+    isNotNull(subscription.planId),
+    or(
+      gte(subscription.paidUntil, today()),
+      and(gte(subscription.paidUntil, addDays(today(), -GRACE_DAYS)), isNull(subscription.canceledAt), isNull(subscription.renewalFailedAt)),
+      exists(
+        db
+          .select({ id: subscriptionPayment.id })
+          .from(subscriptionPayment)
+          .where(and(eq(subscriptionPayment.organizationId, subscription.organizationId), eq(subscriptionPayment.kind, "recurring"), eq(subscriptionPayment.status, "open"))),
+      ),
+    ),
+  );
+
+export const isRunning = async (reader: Reader, organizationId: string) => (await reader.$count(subscription, and(eq(subscription.organizationId, organizationId), isCurrentSubscription()))) > 0;
+export const hasGift = async (organizationId: string) => (await db.$count(planGift, and(eq(planGift.organizationId, organizationId), isCurrentGift()))) > 0;
+
+/** Alle betaalde pakketten die nu lopen. */
+export async function listSubscriptions() {
+  return db
+    .select({
+      organizationId: subscription.organizationId,
+      organizationName: organization.name,
+      planId: subscription.planId,
+      paidUntil: subscription.paidUntil,
+      renewTerm: subscription.renewTerm,
+      renewAmount: subscription.renewAmount,
+      canceledAt: subscription.canceledAt,
+      isTest: subscription.isTest,
+    })
+    .from(subscription)
+    .innerJoin(organization, eq(organization.id, subscription.organizationId))
+    .where(isCurrentSubscription())
+    .orderBy(asc(subscription.paidUntil));
+}
+
+/** Het pakket dat nu voor een bedrijf geldt, met de einddatum als het een cadeau is. Een cadeau gaat voor een betaald pakket. */
+export async function getOrganizationPlan(organizationId: string, reader: Reader = db) {
   const [gift] = await reader
     .select({ plan, until: planGift.until })
     .from(planGift)
     .innerJoin(plan, eq(plan.id, planGift.planId))
-    .where(and(eq(planGift.organizationId, organizationId), or(isNull(planGift.until), gte(planGift.until, today()))));
+    .where(and(eq(planGift.organizationId, organizationId), isCurrentGift()));
   if (gift) return { plan: gift.plan, isGift: true, until: gift.until };
+  const [paid] = await reader
+    .select({ plan })
+    .from(subscription)
+    .innerJoin(plan, eq(plan.id, subscription.planId))
+    .where(and(eq(subscription.organizationId, organizationId), isCurrentSubscription()));
+  if (paid) return { plan: paid.plan, isGift: false, until: null };
   const [free] = await reader.select().from(plan).where(eq(plan.id, FREE_PLAN));
   return { plan: free, isGift: false, until: null };
 }
@@ -60,9 +110,11 @@ export async function getOrganizationPlan(organizationId: string, reader: typeof
  * De stand van deze maand, of null als er geen limiet is. Alleen definitieve facturen tellen, op de dag van definitief maken.
  * Een creditfactuur telt niet mee, zodat een fout altijd is te herstellen.
  */
-export async function getInvoiceQuota(organizationId: string, reader: typeof db | Transaction = db): Promise<InvoiceQuota | null> {
+export async function getInvoiceQuota(organizationId: string, reader: Reader = db): Promise<InvoiceQuota | null> {
   const [settings] = await reader.select({ isEnabled: planSettings.isEnabled }).from(planSettings);
   if (!settings?.isEnabled) return null;
+  // Het bedrijf van weFactly zelf maakt een factuur voor elk verkocht pakket en heeft dus nooit een limiet.
+  if ((await reader.$count(billingSettings, eq(billingSettings.sellerId, organizationId))) > 0) return null;
   const { plan: current } = await getOrganizationPlan(organizationId, reader);
   if (current.invoiceLimit === null) return null;
   const [year, month] = today().split("-").map(Number);

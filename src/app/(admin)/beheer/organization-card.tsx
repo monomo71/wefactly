@@ -85,6 +85,7 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
             <DetailList
               items={[
                 { label: "Nu", value: organization.planName },
+                { label: "Betaald", value: organization.paidPlan ?? "Nee" },
                 { label: "Weggegeven", value: !organization.gift ? "Nee" : organization.gift.until === null ? "Ja, zonder einddatum" : `${organization.gift.hasEnded ? "Afgelopen op" : "Ja, tot en met"} ${formatDate(organization.gift.until, "long")}` },
                 { label: "Modules", value: addonModules.filter((item) => organization.modules.includes(item.key) || organization.planModules.includes(item.key)).map((item) => item.name).join(", ") || "Geen" },
                 { label: "Notitie", value: organization.gift?.note || null, wide: true },

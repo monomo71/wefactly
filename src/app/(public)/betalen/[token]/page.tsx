@@ -9,7 +9,7 @@ import { formatEuro } from "@/lib/price";
 import { getRestriction } from "@/lib/restrictions";
 
 import { PayButtons } from "./pay-buttons";
-import { Refresh } from "./refresh";
+import { Refresh } from "@/components/template/refresh";
 
 export const metadata: Metadata = { title: "Factuur betalen", robots: { index: false, follow: false }, referrer: "no-referrer" };
 

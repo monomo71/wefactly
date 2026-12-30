@@ -7,6 +7,7 @@ import { customer, invoice, mailMessage, notification, organization, organizatio
 import { addDays, currentHour, today } from "@/lib/dates";
 import { remindDeletions } from "@/lib/deletions";
 import { getDue, toDueFields } from "@/lib/invoice";
+import { runSubscriptions } from "@/lib/billing/subscriptions";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
 import { type DocumentKind, getMailedOn } from "@/lib/mail/log";
@@ -142,6 +143,11 @@ export async function runAutomation() {
     await syncOpenPayments();
   } catch (error) {
     console.error("Online betalingen controleren mislukt", error);
+  }
+  try {
+    await runSubscriptions();
+  } catch (error) {
+    console.error("Betaalde pakketten controleren mislukt", error);
   }
   try {
     await remindDeletions();

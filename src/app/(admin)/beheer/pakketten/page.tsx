@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { today } from "@/lib/dates";
-import { getPlanSettings, listGifts, listPlans } from "@/lib/plans";
+import { describeSubscription } from "@/lib/organizations";
+import { getPlanSettings, listGifts, listPlans, listSubscriptions } from "@/lib/plans";
 import { termPrice } from "@/lib/plan-prices";
 import { requirePlatformAdmin } from "@/lib/session";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Pakketten" };
 
 export default async function PlansPage() {
   await requirePlatformAdmin();
-  const [plans, settings, gifts] = await Promise.all([listPlans(), getPlanSettings(), listGifts()]);
+  const [plans, settings, gifts, subscriptions] = await Promise.all([listPlans(), getPlanSettings(), listGifts(), listSubscriptions()]);
   return (
     <PlansView
       isEnabled={settings.isEnabled}
@@ -20,6 +21,7 @@ export default async function PlansPage() {
         quarterPrice: termPrice(yearPrice, "quarter", settings),
         monthPrice: termPrice(yearPrice, "month", settings),
       }))}
+      subscriptions={subscriptions.map((row) => ({ organizationId: row.organizationId, organizationName: row.organizationName, planId: row.planId ?? "", description: describeSubscription(row) ?? "", amount: row.canceledAt ? null : row.renewAmount }))}
       gifts={gifts.map((gift) => ({ ...gift, hasEnded: gift.until !== null && gift.until < today() }))}
     />
   );

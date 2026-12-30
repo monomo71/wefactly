@@ -12,6 +12,7 @@ import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns }
 import { parseDocument } from "@/lib/document-lines";
 import { fieldErrors, type FormResult, type SaveResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
+import { missingOfCompany, missingOfCustomer, numberInvoice } from "@/lib/invoice-finalize";
 import { quotaReached } from "@/lib/invoice-quota";
 import { isRealPayment, toCents, toEuros, updateSettlement } from "@/lib/payments";
 import { claimInvoiceQuota } from "@/lib/plans";
@@ -19,7 +20,6 @@ import { formatEuro } from "@/lib/price";
 import { claimReminder, getOpenCosts } from "@/lib/reminder-store";
 import { type ReminderStep, reminderSteps } from "@/lib/reminders";
 import { requireOrganization } from "@/lib/session";
-import { takeNextNumber } from "@/lib/settings";
 
 import { type InvoiceCopy, invoiceSchema, type InvoiceValues, paymentSchema } from "./invoice";
 
@@ -114,21 +114,9 @@ export async function deleteInvoice(id: string): Promise<FormResult> {
 
 /** Wat er wettelijk of voor de betaling nog ontbreekt. */
 function missingDetails({ company, customer: buyer }: InvoiceParties): string | null {
-  const list = (items: [string, string][]) => items.filter(([value]) => !value).map(([, label]) => label);
-  const ofCompany = list([
-    [company.street, "straat"],
-    [company.zipCode, "postcode"],
-    [company.city, "plaats"],
-    [company.country === "NL" ? company.cocNumber : "-", "KVK-nummer"],
-    [company.vatNumber, "btw-nummer"],
-    [company.iban, "IBAN"],
-  ]);
+  const ofCompany = missingOfCompany(company);
   if (ofCompany.length > 0) return `Vul eerst je bedrijfsgegevens aan bij Instellingen > Bedrijf: ${ofCompany.join(", ")}.`;
-  const ofCustomer = list([
-    [buyer.street, "straat"],
-    [buyer.zipCode, "postcode"],
-    [buyer.city, "plaats"],
-  ]);
+  const ofCustomer = missingOfCustomer(buyer);
   if (ofCustomer.length > 0) return `Vul eerst het adres van ${buyer.name} aan bij Klanten: ${ofCustomer.join(", ")}.`;
   return null;
 }
@@ -171,14 +159,7 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
       if (remaining < 0) return { ok: false, message: `Je crediteert meer dan er nog open is van factuur ${original.number}.` };
     }
 
-    const number = await takeNextNumber(tx, organizationId, "invoice", async (candidate) => {
-      const [taken] = await tx
-        .select({ id: invoice.id })
-        .from(invoice)
-        .where(and(eq(invoice.organizationId, organizationId), eq(invoice.number, candidate)));
-      return Boolean(taken);
-    });
-    await tx.update(invoice).set({ status: "final", number, finalizedOn: today(), parties, ...totalColumns(totals), ...depositColumns(draft, totals.incl) }).where(ofInvoice(id, organizationId));
+    await numberInvoice(tx, organizationId, id, { parties, ...totalColumns(totals), ...depositColumns(draft, totals.incl) });
     await updateSettlement(tx, organizationId, id);
     return { ok: true };
   });

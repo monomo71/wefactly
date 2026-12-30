@@ -67,7 +67,7 @@ export async function getPayable(token: string) {
 }
 
 /** Mollie kan alleen een adres op internet bereiken. Zonder melding controleert weFactly de betaling zelf. */
-function webhookUrl() {
+export function webhookUrl() {
   const { hostname, protocol } = new URL(appUrl());
   const isPublic = protocol === "https:" && hostname.includes(".") && !isIP(hostname) && !hostname.startsWith("[") && !/\.(local|localhost|internal|test|lan)$/.test(hostname);
   return isPublic ? `${appUrl()}/api/betalingen/mollie` : undefined;

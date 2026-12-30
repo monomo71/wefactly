@@ -9,7 +9,8 @@ import { formatDate, today } from "@/lib/dates";
 import { getOpenDeletion, listOrphans } from "@/lib/deletions";
 import { getExportYears } from "@/lib/export/data";
 import { listExports } from "@/lib/export/service";
-import { FREE_PLAN, includedModules, listGifts, listPlans } from "@/lib/plans";
+import { terms } from "@/lib/plan-prices";
+import { FREE_PLAN, includedModules, listGifts, listPlans, listSubscriptions } from "@/lib/plans";
 import { listRestrictions } from "@/lib/restrictions";
 
 /** Gegevens over de bedrijven die weFactly gebruiken, voor de beheerder. Bedragen en klanten van een bedrijf horen hier niet. */
@@ -18,10 +19,20 @@ import { listRestrictions } from "@/lib/restrictions";
 const countedInvoice = and(eq(invoice.status, "final"), isNull(invoice.creditsInvoiceId));
 const total = { organizationId: member.organizationId, users: count(), lastActiveAt: max(member.lastActiveAt) };
 
+type Subscription = Awaited<ReturnType<typeof listSubscriptions>>[number];
+
+/** Een betaald pakket in één zin, of null als er geen is. */
+export function describeSubscription(row: Subscription | undefined) {
+  if (!row?.paidUntil) return null;
+  const until = formatDate(row.paidUntil, "long");
+  const term = row.renewTerm ? `${terms[row.renewTerm].label}, ` : "";
+  return `${term}${row.canceledAt ? `opgezegd, loopt tot en met ${until}` : `betaald tot en met ${until}`}${row.isTest ? " (test)" : ""}`;
+}
+
 export async function listOrganizations() {
   const { range } = planTrend(defaultTrend, today());
   const thisMonth = today().slice(0, 7);
-  const [organizations, members, modules, restrictions, invoices, gifts, plans] = await Promise.all([
+  const [organizations, members, modules, restrictions, invoices, gifts, plans, subscriptions] = await Promise.all([
     db.select({ id: organization.id, name: organization.name, createdAt: organization.createdAt }).from(organization).orderBy(desc(organization.createdAt)),
     db.select(total).from(member).groupBy(member.organizationId),
     db.select({ organizationId: organizationModule.organizationId, key: organizationModule.moduleKey }).from(organizationModule),
@@ -37,19 +48,22 @@ export async function listOrganizations() {
       .groupBy(invoice.organizationId),
     listGifts(),
     listPlans(),
+    listSubscriptions(),
   ]);
   const memberOf = new Map(members.map((row) => [row.organizationId, row]));
   const restrictionOf = new Map(restrictions.map(({ organizationId, ...row }) => [organizationId, row]));
   const invoicesOf = new Map(invoices.map((row) => [row.organizationId, row]));
   const modulesOf = Map.groupBy(modules, (row) => row.organizationId);
   const giftOf = new Map(gifts.map(({ organizationId, planId, until, note }) => [organizationId, { planId, until, note, hasEnded: until !== null && until < today() }]));
+  const paidOf = new Map(subscriptions.map((row) => [row.organizationId, row]));
   const planOf = (id: string) => {
     const gift = giftOf.get(id);
-    return plans.find((item) => item.id === (gift && !gift.hasEnded ? gift.planId : FREE_PLAN));
+    return plans.find((item) => item.id === (gift && !gift.hasEnded ? gift.planId : (paidOf.get(id)?.planId ?? FREE_PLAN)));
   };
   return organizations.map((item) => ({
     ...item,
     gift: giftOf.get(item.id) ?? null,
+    paidPlan: describeSubscription(paidOf.get(item.id)),
     planName: planOf(item.id)?.name ?? "",
     planModules: includedModules(planOf(item.id) ?? { kind: "free", modules: [] }),
     users: memberOf.get(item.id)?.users ?? 0,

@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { onlinePayment } from "@/db/schema";
+import { onlinePayment, subscriptionPayment } from "@/db/schema";
+import { syncPlanPayment } from "@/lib/billing/subscriptions";
 import { syncOnlinePayment } from "@/lib/online-payments";
 import { PaymentError } from "@/lib/online-payments/mollie";
 
@@ -17,10 +18,12 @@ export async function POST(request: Request) {
     .select({ id: onlinePayment.id })
     .from(onlinePayment)
     .where(and(eq(onlinePayment.provider, "mollie"), eq(onlinePayment.providerId, providerId)));
+  const [forPlan] = found ? [] : await db.select({ id: subscriptionPayment.id }).from(subscriptionPayment).where(eq(subscriptionPayment.providerId, providerId));
   // Ook bij een onbekend nummer gewoon 200, anders blijft Mollie het proberen en is te raden welke nummers bestaan.
-  if (!found) return new Response(null, { status: 200 });
+  if (!found && !forPlan) return new Response(null, { status: 200 });
   try {
-    await syncOnlinePayment(found.id);
+    if (found) await syncOnlinePayment(found.id);
+    else await syncPlanPayment(forPlan.id);
   } catch (error) {
     if (!(error instanceof PaymentError)) throw error;
     // Mollie probeert het later opnieuw.

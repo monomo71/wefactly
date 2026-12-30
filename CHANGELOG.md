@@ -13,6 +13,10 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Pakketten aan- of uitzetten in Beheer. Standaard staan ze uit en kan elk bedrijf zonder limiet factureren
 - Limiet op het aantal definitieve facturen per maand, met een teller bij Facturen en een keuze als ze op zijn
 - Pagina Pakket bij Instellingen: je pakket, de stand van deze maand, de prijzen en waarom per maand betalen meer kost
+- Zelf een pakket kiezen en betalen via Mollie, per jaar, kwartaal of maand, met automatisch verlengen, wijzigen en opzeggen
+- Mollie van weFactly zelf instellen in Beheer, los van de sleutels van bedrijven
+- Voor elke betaling een factuur in het eigen bedrijf van de beheerder, die de klant per mail krijgt en zelf kan openen
+- Bericht een week voor elke automatische afschrijving, en als een betaling niet lukt of wordt teruggeboekt
 
 ## 0.11.0
 

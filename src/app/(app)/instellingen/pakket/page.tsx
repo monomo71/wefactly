@@ -1,59 +1,87 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { HelpSteps } from "@/components/template/help-steps";
-import { Page } from "@/components/template/page";
-import { Panel } from "@/components/template/panel";
-import { StatTiles } from "@/components/template/stat-tiles";
-import { StatusPill } from "@/components/template/status-pill";
-import { formatDate } from "@/lib/dates";
+import { getBilling } from "@/lib/billing/settings";
+import { inclVat } from "@/lib/billing/invoices";
+import { getSubscription, listPlanPayments, syncPlanPayments } from "@/lib/billing/subscriptions";
+import { addDays, formatDate } from "@/lib/dates";
 import { type Term, termPrice, terms } from "@/lib/plan-prices";
-import { getInvoiceQuota, getOrganizationPlan, getPlanSettings, listPlans } from "@/lib/plans";
-import { formatEuro } from "@/lib/price";
+import { getInvoiceQuota, getOrganizationPlan, getPlanSettings, isRunning, listPlans } from "@/lib/plans";
+import { db } from "@/db";
+import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
+import { getSettings } from "@/lib/settings";
+
+import { PlanView } from "./plan-view";
 
 export const metadata: Metadata = { title: "Pakket" };
 
-const euro = (cents: number) => formatEuro(cents / 100);
-
-export default async function PlanPage() {
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ terug?: string | string[] }> }) {
   const { organization } = await requireOrganization();
   const settings = await getPlanSettings();
   if (!settings.isEnabled) notFound();
-  const [current, quota, plans] = await Promise.all([getOrganizationPlan(organization.id), getInvoiceQuota(organization.id), listPlans()]);
-  const choices = plans.filter((item) => item.isPublic);
-
-  const priceOf = (yearPrice: number, term: Term) => {
-    const price = termPrice(yearPrice, term, settings);
-    return { label: terms[term].label, value: euro(price), hint: term === "year" ? "Geen toeslag" : `${euro(price * terms[term].payments)} per jaar` };
-  };
+  const isBack = (await searchParams).terug !== undefined;
+  // De klant komt net terug van Mollie; de melding van Mollie kan nog onderweg zijn.
+  if (isBack) await syncPlanPayments(organization.id);
+  const billing = await getBilling();
+  const [current, quota, plans, own, isPaid, payments, vatRate] = await Promise.all([
+    getOrganizationPlan(organization.id),
+    getInvoiceQuota(organization.id),
+    listPlans(),
+    getSubscription(organization.id),
+    isRunning(db, organization.id),
+    listPlanPayments(organization.id),
+    billing ? getSettings(billing.seller).then((seller) => seller.defaultVatRate) : 21,
+  ]);
+  const isSeller = billing?.seller.id === organization.id;
+  const last = payments[0];
 
   return (
-    <Page title="Pakket" description="Wat je hebt en wat je kunt kiezen">
-      <StatTiles
-        stats={[
-          { label: "Je pakket", value: current.plan.name, hint: current.isGift ? `Gratis gekregen, ${current.until ? `tot en met ${formatDate(current.until, "long")}` : "zonder einddatum"}` : undefined },
-          {
-            label: "Definitief deze maand",
-            value: quota ? `${quota.used} van ${quota.limit}` : "Onbeperkt",
-            hint: quota ? `Op ${formatDate(quota.resetsOn, "long")} begint de telling opnieuw. Concepten, offertes en creditfacturen tellen niet mee.` : undefined,
-          },
-        ]}
-      />
-      {choices.map((item) => (
-        <Panel key={item.id} title={item.name} hint={item.description} action={item.id === current.plan.id && <StatusPill tone="green">Je pakket</StatusPill>}>
-          <StatTiles stats={item.yearPrice === 0 ? [{ label: "Prijs", value: euro(0) }] : [priceOf(item.yearPrice, "year"), priceOf(item.yearPrice, "quarter"), priceOf(item.yearPrice, "month")]} />
-        </Panel>
-      ))}
-      <HelpSteps
-        title="Waarom per kwartaal of per maand meer kost"
-        steps={[
-          "Voor elke betaling betalen wij kosten aan de betaalprovider. Per jaar is dat één keer, per kwartaal vier keer en per maand twaalf keer.",
-          `Per kwartaal komt er ${settings.quarterPercent}% bij, plus ${euro(settings.quarterCosts)} per betaling. Per maand is dat ${settings.monthPercent}% plus ${euro(settings.monthCosts)} per betaling.`,
-          "Betaal je per jaar, dan betaal je geen toeslag.",
-        ]}
-        note="Alle prijzen zijn exclusief btw en zonder losse modules. Wil je een ander pakket? Vraag het aan de beheerder van weFactly, die zet het voor je klaar."
-      />
-    </Page>
+    <PlanView
+      current={{ id: current.plan.id, name: current.plan.name, isGift: current.isGift, untilLabel: current.until && formatDate(current.until, "long") }}
+      quota={quota && { used: quota.used, limit: quota.limit, resetsOnLabel: formatDate(quota.resetsOn, "long") }}
+      isSeller={isSeller}
+      canChoose={billing !== null && !isSeller && !current.isGift && !organization.restriction && canManageOrganization(organization.role)}
+      hasBilling={billing !== null}
+      isTest={billing?.isTest ?? false}
+      subscription={
+        isPaid && own?.paidUntil
+          ? {
+              renewPlanId: own.renewPlanId ?? "",
+              renewPlanName: plans.find((item) => item.id === own.renewPlanId)?.name ?? "",
+              renewTerm: own.renewTerm,
+              renewAmount: own.renewAmount === null ? 0 : inclVat(own.renewAmount, vatRate),
+              untilLabel: formatDate(own.paidUntil, "long"),
+              renewsOnLabel: formatDate(addDays(own.paidUntil, 1), "long"),
+              isCanceled: own.canceledAt !== null,
+              canResume: own.mandateId !== null,
+              isCollecting: payments.some((item) => item.kind === "recurring" && item.status === "open"),
+            }
+          : null
+      }
+      hasFailed={!isPaid && own?.renewalFailedAt != null}
+      returned={isBack && last?.kind === "first" ? last.status : null}
+      choices={plans
+        .filter((item) => item.isPublic)
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          isPayable: (item.kind === "basic" || item.kind === "all") && item.yearPrice > 0,
+          prices: (Object.keys(terms) as Term[]).map((term) => {
+            const excl = termPrice(item.yearPrice, term, settings);
+            return { term, excl, incl: inclVat(excl, vatRate) };
+          }),
+        }))}
+      payments={payments.map((item) => ({
+        id: item.id,
+        title: `${item.planName}, ${terms[item.term].label.toLowerCase()}`,
+        detail: item.periodStart && item.periodEnd ? `${formatDate(item.periodStart, "long")} tot en met ${formatDate(item.periodEnd, "long")}` : "Nog niet betaald",
+        status: item.returned >= item.amountIncl ? ("returned" as const) : item.status,
+        amount: item.amountIncl,
+        invoiceNumber: item.invoiceNumber,
+      }))}
+      surcharges={{ quarterPercent: settings.quarterPercent, quarterCosts: settings.quarterCosts, monthPercent: settings.monthPercent, monthCosts: settings.monthCosts }}
+    />
   );
 }

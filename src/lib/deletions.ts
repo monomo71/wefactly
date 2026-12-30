@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { organization, organizationDeletion, organizationRestriction, user } from "@/db/schema";
 import { databaseName, withClient } from "@/lib/backups/postgres";
 import { getBackupSettings } from "@/lib/backups/service";
+import { revokeMandate } from "@/lib/billing/subscriptions";
 import { addDays, currentHour, formatDate, today } from "@/lib/dates";
 import { sendDeletedMail, sendDeletionCanceledMail, sendDeletionMail, sendDeletionReadyMail, sendDeletionReminderMail } from "@/lib/mail/platform";
 import { findOrphans, purgeRows } from "@/lib/purge";
@@ -97,6 +98,9 @@ async function backupSentence(cleanBackups: boolean) {
 /** Verwijdert een bedrijf echt. Kan pas vanaf de einddatum, en alleen zolang de aankondiging loopt. */
 export async function deleteOrganization(organizationId: string, options: { removeUsers: boolean; cleanBackups: boolean }, by: string): Promise<DeletionResult> {
   const owners = await getOwners(organizationId);
+  const pending = await getOpenDeletion(organizationId);
+  // Na het verwijderen is niet meer bekend welke machtiging erbij hoorde.
+  if (pending && pending.deleteOn <= today()) await revokeMandate(organizationId);
   const outcome = await withClient(databaseName(), async (client) => {
     const tx = drizzle(client);
     await client.query("begin");

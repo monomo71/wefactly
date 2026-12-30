@@ -13,6 +13,13 @@ export function addDays(date: string, days: number) {
   return result.toISOString().slice(0, 10);
 }
 
+/** Zelfde dag een aantal maanden later. Bestaat die dag niet, dan de laatste dag van die maand. */
+export function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10);
+}
+
 const short = new Intl.DateTimeFormat("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 const long = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" });
 

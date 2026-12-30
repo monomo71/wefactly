@@ -38,6 +38,8 @@ export type Organization = {
   restriction: Restriction | null;
   /** Naam van het pakket dat nu geldt. */
   planName: string;
+  /** Hoe het betaalde pakket ervoor staat. */
+  paidPlan: string | null;
   /** Modules die bij het pakket horen. */
   planModules: string[];
   gift: { planId: string; until: string | null; note: string; hasEnded: boolean } | null;

@@ -37,6 +37,9 @@ export type PlanRow = {
 };
 type Gift = { organizationId: string; organizationName: string; planId: string; until: string | null; note: string; givenByName: string; hasEnded: boolean };
 
+/** `amount` is de volgende betaling, exclusief btw. Leeg als het pakket is opgezegd. */
+type Paid = { organizationId: string; organizationName: string; planId: string; description: string; amount: number | null };
+
 function describeModules(row: PlanRow) {
   if (row.kind === "free") return "Geen modules";
   if (row.kind === "basic") return "Los erbij te kiezen";
@@ -48,7 +51,7 @@ function describeModules(row: PlanRow) {
 /** Bij het pakket Alles betekent nul dat de prijs nog moet komen. */
 const showPrice = (row: PlanRow, cents: number) => (row.kind === "all" && row.yearPrice === 0 ? "Nog geen prijs" : formatEuro(cents / 100));
 
-export function PlansView({ isEnabled, plans, gifts }: { isEnabled: boolean; plans: PlanRow[]; gifts: Gift[] }) {
+export function PlansView({ isEnabled, plans, subscriptions, gifts }: { isEnabled: boolean; plans: PlanRow[]; subscriptions: Paid[]; gifts: Gift[] }) {
   const [panel, setPanel] = useState<{ open: boolean; key: number; plan: PlanRow | null }>({ open: false, key: 0, plan: null });
   const [removing, setRemoving] = useState<PlanRow | null>(null);
   const [switching, setSwitching] = useState(false);
@@ -94,6 +97,7 @@ export function PlansView({ isEnabled, plans, gifts }: { isEnabled: boolean; pla
         <>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setSwitching(true)}>{isEnabled ? "Pakketten uitzetten" : "Pakketten aanzetten"}</Button>
           <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/beheer/pakketten/instellingen" />}>Prijzen en toeslagen</Button>
+          <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/beheer/pakketten/betalen" />}>Betalen instellen</Button>
           <Button size="sm" onClick={() => edit(null)}><PlusIcon />Eigen pakket</Button>
         </>
       }
@@ -111,6 +115,18 @@ export function PlansView({ isEnabled, plans, gifts }: { isEnabled: boolean; pla
         ]}
         emptyState={<EmptyState icon={PackageOpenIcon} title="Geen pakketten gevonden" description="Pas je zoekopdracht aan." />}
       />
+      <Panel title="Betaalde pakketten" hint="Volgende betaling, exclusief btw">
+        <SummaryList
+          items={subscriptions.map((row) => ({
+            id: row.organizationId,
+            title: row.organizationName,
+            detail: row.description,
+            badge: <StatusPill tone="green">{plans.find((item) => item.id === row.planId)?.name ?? ""}</StatusPill>,
+            value: row.amount === null ? "Geen" : formatEuro(row.amount / 100),
+          }))}
+          empty="Er heeft nog geen bedrijf een betaald pakket."
+        />
+      </Panel>
       <Panel title="Weggegeven pakketten" hint="Een pakket geef je weg bij Bedrijven">
         <SummaryList
           items={gifts.map((gift) => ({

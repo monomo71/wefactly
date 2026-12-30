@@ -41,7 +41,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 9. **Pakketten en betalen:**
    - Pakketten, prijzen en toeslagen instellen in Beheer, en een pakket weggeven (klaar).
    - De limiet van het gratis pakket, met de keuze bij de eerste factuur die er te veel is (klaar). Pakketten staan standaard uit; de beheerder zet ze aan in Beheer. Een factuur telt in de maand waarin hij definitief wordt.
-   - Betalen en automatisch verlengen via Mollie van de eigenaar van weFactly, met een factuur voor het bedrijf.
+   - Betalen en automatisch verlengen via Mollie van de eigenaar van weFactly, met een factuur voor het bedrijf (klaar). Bundels en losse modules zijn nog niet te koop; dat volgt als er modules zijn.
    - Niet betaald: herinneren en daarna terug naar Gratis.
    - Een mail na 12 maanden niet inloggen. Reageert niemand, dan krijgt de beheerder een bericht en kan die het verwijderen aankondigen.
 10. **CMS:** de openbare website van weFactly zelf beheren.
@@ -64,6 +64,8 @@ Besloten:
   - Bundels en Alles blijven verborgen tot er genoeg modules zijn. De website (stap 10) toont alleen pakketten die voor klanten zichtbaar zijn.
   - Eigen pakket: stelt de beheerder zelf samen en geeft die gratis weg, met of zonder einddatum. Komt nooit op de website.
 - **Betalen per jaar, kwartaal of maand:** per jaar is de gewone prijs. Per kwartaal en per maand komen er een percentage en de kosten van de betaalprovider per betaling bij. De klant krijgt daarbij duidelijk te zien waarom het bedrag hoger is.
+- **Verlengen:** weFactly bepaalt zelf wanneer er wordt afgeschreven: op de eerste dag van de nieuwe periode, met een bericht een week vooraf. Zolang de afschrijving loopt houdt het bedrijf het pakket. Lopende klanten houden hun eigen prijs als de prijs in Beheer verandert. Bij een pauze, een cadeau of uitgezette pakketten wordt er niet afgeschreven.
+- **Facturen voor pakketten:** komen in het eigen bedrijf van de beheerder, dat zelf geen limiet heeft. In de testmodus blijven het concepten. Zelf betalen kan alleen voor bedrijven in Nederland, omdat voor het buitenland andere btw-regels gelden.
 - **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
 
 ## Vragen bij elke nieuwe functie
