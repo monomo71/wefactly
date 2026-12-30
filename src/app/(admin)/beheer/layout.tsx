@@ -9,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       area="admin"
       account={{
         area: "admin",
-        user: { name: user.name, email: user.email, isPlatformAdmin: true },
+        user: { name: user.name, email: user.email, avatarId: user.avatarId ?? null, isPlatformAdmin: true },
         organizations: [],
       }}
     >

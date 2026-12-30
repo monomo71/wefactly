@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { EyeIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 
 import { deleteCustomer } from "./actions";
 import type { Customer, CustomerGroup } from "./customer";
+import { CustomerCard } from "./customer-card";
 import { CustomerPanel } from "./customer-panel";
 
 const primaryContact = (customer: Customer) => customer.contacts.find((contact) => contact.isPrimary);
@@ -47,6 +48,7 @@ type CustomersViewProps = { customers: Customer[]; groups: CustomerGroup[]; defa
 export function CustomersView({ customers, groups, defaultPaymentTermDays }: CustomersViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; customer: Customer | null }>({ open: false, key: 0, customer: null });
+  const [viewer, setViewer] = useState<{ open: boolean; customer: Customer | null }>({ open: false, customer: null });
   const [groupFilter, setGroupFilter] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<Customer | null>(null);
@@ -98,6 +100,7 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
         searchPlaceholder="Zoek klanten"
         filters={<GroupFilter label="Filter op klantgroep" groups={groups} value={groupFilter} onValueChange={setGroupFilter} />}
         rowActions={[
+          { label: "Bekijken", icon: EyeIcon, onClick: (customer) => setViewer({ open: true, customer }) },
           { label: "Bewerken", icon: PencilIcon, onClick: openPanel },
           {
             label: "Verwijderen",
@@ -115,6 +118,18 @@ export function CustomersView({ customers, groups, defaultPaymentTermDays }: Cus
             <EmptyState icon={UsersIcon} title="Geen klanten" description="Er zitten nog geen klanten in deze groep." />
           )
         }
+      />
+
+      <CustomerCard
+        open={viewer.open}
+        onOpenChange={(open) => setViewer((current) => ({ ...current, open }))}
+        customer={viewer.customer}
+        groups={groups}
+        defaultPaymentTermDays={defaultPaymentTermDays}
+        onEdit={(customer) => {
+          setViewer((current) => ({ ...current, open: false }));
+          openPanel(customer);
+        }}
       />
 
       <CustomerPanel

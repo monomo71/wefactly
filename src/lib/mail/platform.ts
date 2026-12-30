@@ -33,6 +33,14 @@ export function sendPasswordMail(user: { name: string; email: string }, url: str
   });
 }
 
+export function sendPasswordChangedMail(user: { name: string; email: string }) {
+  return sendInBackground({
+    to: [user.email],
+    subject: "Je wachtwoord voor weFactly is gewijzigd",
+    text: `Hallo ${firstName(user.name)},\n\nHet wachtwoord van je account is zojuist gewijzigd.\n\nHeb je dit niet zelf gedaan? Stel dan meteen een nieuw wachtwoord in via "Wachtwoord vergeten" op de inlogpagina.`,
+  });
+}
+
 export function sendVerificationMail(user: { name: string; email: string }, url: string) {
   return sendInBackground({
     to: [user.email],

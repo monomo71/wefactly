@@ -112,6 +112,8 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Titel en knoppen van een pagina | `src/components/template/page.tsx` |
 | Overzichten | `src/components/template/data-table.tsx` |
 | Paneel voor toevoegen en bewerken | `src/components/template/form-panel.tsx` |
+| Paneel om iets te bekijken | `src/components/template/view-panel.tsx` |
+| Eigen account | `src/components/template/account-panel.tsx` |
 | Inloggen en registreren | `src/components/template/auth-card.tsx` |
 | Formuliervelden | `src/components/template/form.tsx` |
 | Tabs in een formulier | `src/components/template/form-tabs.tsx` |

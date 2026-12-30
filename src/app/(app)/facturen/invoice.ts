@@ -16,6 +16,9 @@ export const invoiceSchema = z
 
 export type InvoiceValues = z.input<typeof invoiceSchema>;
 
+/** Wat een nieuwe factuur overneemt van een bestaande. Datums en referentie horen bij de oude. */
+export type InvoiceCopy = Pick<InvoiceValues, "customerId" | "notes" | "lines"> & { paymentTermDays: number; label: string };
+
 export type Invoice = {
   id: string;
   status: "draft" | "final";

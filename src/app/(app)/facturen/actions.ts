@@ -1,20 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { invoice, invoiceLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
-import { copyLine, getCurrentParties, prepareLines, totalColumns } from "@/lib/document-data";
+import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
 import type { FormResult, SaveResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
 
-import { invoiceSchema, type InvoiceValues } from "./invoice";
+import { type InvoiceCopy, invoiceSchema, type InvoiceValues } from "./invoice";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
 const gone: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze factuur bestaat niet meer." };
@@ -53,6 +53,30 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
   });
   revalidatePath("/facturen");
   return result;
+}
+
+/** Geeft de inhoud voor een kopie. Er wordt nog niets opgeslagen. */
+export async function getInvoiceCopy(id: string): Promise<{ ok: true; copy: InvoiceCopy } | Extract<FormResult, { ok: false }>> {
+  const { organization } = await requireOrganization();
+  if (!isId(id)) return gone;
+  const [source] = await db.select().from(invoice).where(ofInvoice(id, organization.id));
+  if (!source) return gone;
+  if (source.creditsInvoiceId) return { ok: false, message: "Een creditfactuur kan niet worden gedupliceerd." };
+  const lines = await db
+    .select()
+    .from(invoiceLine)
+    .where(and(eq(invoiceLine.invoiceId, id), eq(invoiceLine.organizationId, organization.id)))
+    .orderBy(asc(invoiceLine.position));
+  return {
+    ok: true,
+    copy: {
+      label: source.number ?? "een concept",
+      customerId: source.customerId,
+      paymentTermDays: source.paymentTermDays,
+      notes: source.notes,
+      lines: lines.map(toLineValues),
+    },
+  };
 }
 
 export async function deleteInvoice(id: string): Promise<FormResult> {

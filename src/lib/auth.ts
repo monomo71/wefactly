@@ -12,6 +12,8 @@ import { sendPasswordMail, sendVerificationMail } from "@/lib/mail/platform";
 export const auth = betterAuth({
   appName: "weFactly",
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  // input: false, zodat een foto alleen via saveAccount kan worden gekozen.
+  user: { additionalFields: { avatarId: { type: "string", required: false, input: false } } },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,

@@ -40,6 +40,9 @@ export const quoteTransitions: Record<QuoteState, QuoteState[]> = {
   declined: ["sent"],
 };
 
+/** Wat een nieuwe offerte overneemt van een bestaande. Datums en referentie horen bij de oude. */
+export type QuoteCopy = Pick<QuoteValues, "customerId" | "notes" | "lines"> & { label: string };
+
 export type Quote = {
   id: string;
   number: string;

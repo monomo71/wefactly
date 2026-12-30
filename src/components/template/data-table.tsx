@@ -174,6 +174,7 @@ export function DataTable<Row>({
                                   <Button
                                     variant="ghost"
                                     size="icon-sm"
+                                    className="pointer-fine:size-7"
                                     aria-label={`${action.label}: ${getRowLabel(row)}`}
                                     onClick={() => action.onClick(row)}
                                   />

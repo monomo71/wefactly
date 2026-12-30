@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckIcon, FileMinusIcon, FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { CheckIcon, CopyIcon, EyeIcon, FileMinusIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { DataTable, type Column } from "@/components/template/data-table";
+import { DocumentViewer } from "@/components/template/document-viewer";
 import { EmptyState } from "@/components/template/empty-state";
 import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
@@ -19,8 +20,8 @@ import { getInvoiceStatus, invoiceStatuses, type InvoiceStatus } from "@/lib/inv
 import { formatEuro } from "@/lib/price";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
-import { createCreditInvoice, deleteInvoice, finalizeInvoice, setInvoicePaid } from "./actions";
-import type { Invoice } from "./invoice";
+import { createCreditInvoice, deleteInvoice, finalizeInvoice, getInvoiceCopy, setInvoicePaid } from "./actions";
+import type { Invoice, InvoiceCopy } from "./invoice";
 import { InvoicePanel } from "./invoice-panel";
 import { PaymentPanel } from "./payment-panel";
 
@@ -47,23 +48,33 @@ const sum = (invoices: Invoice[]) => invoices.reduce((total, invoice) => total +
 
 export function InvoicesView({ invoices, options, defaults, today, canMail }: InvoicesViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
-  const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
+  const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null; copy: InvoiceCopy | null }>({ open: false, key: 0, invoice: null, copy: null });
+  const [viewer, setViewer] = useState<{ open: boolean; invoice: Invoice | null }>({ open: false, invoice: null });
   const [payment, setPayment] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
   const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; id: string; invoice?: Invoice }>({ open: false, kind: "delete", id: "" });
   const [statusFilter, setStatusFilter] = useState("");
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
   const mail = useSendPanel("invoice", canMail);
 
   const statusOf = (invoice: Invoice) => getInvoiceStatus(invoice, today);
   const numberOf = (invoice: Invoice) => invoice.number ?? "Concept";
   const unsettled = invoices.filter((invoice) => invoice.status === "final" && !invoice.settledOn);
   const visible = statusFilter ? invoices.filter((invoice) => statusOf(invoice) === statusFilter) : invoices;
-  const openPanel = (invoice: Invoice | null) => setPanel((current) => ({ open: true, key: current.key + 1, invoice }));
+  const openPanel = (invoice: Invoice | null, copy: InvoiceCopy | null = null) => setPanel((current) => ({ open: true, key: current.key + 1, invoice, copy }));
   const ask = (kind: Confirmation) => (invoice: Invoice) => setConfirm({ open: true, kind, id: invoice.id, invoice });
   /** Een concept wordt eerst definitief, want alleen dan heeft de factuur een nummer. */
   const askSend = (id: string, invoice?: Invoice) => {
     if (mail.checkSetup()) setConfirm({ open: true, kind: "send", id, invoice });
   };
+
+  function duplicate(invoice: Invoice) {
+    if (pending) return;
+    startTransition(async () => {
+      const result = await getInvoiceCopy(invoice.id);
+      if (result.ok) openPanel(null, result.copy);
+      else toast.error(result.message);
+    });
+  }
 
   const columns: Column<Invoice>[] = [
     { id: "number", header: "Nummer", cell: (invoice) => <span className="font-medium tabular-nums">{numberOf(invoice)}</span>, sortValue: numberOf },
@@ -192,9 +203,10 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
           />
         }
         rowActions={[
-          { label: "Pdf openen", icon: FileTextIcon, onClick: (invoice) => window.open(`/api/facturen/${invoice.id}/pdf`, "_blank", "noopener") },
+          { label: "Bekijken", icon: EyeIcon, onClick: (invoice) => setViewer({ open: true, invoice }) },
           { label: "Versturen per e-mail", icon: MailIcon, onClick: (invoice) => (isDraft(invoice) ? askSend(invoice.id, invoice) : mail.open(invoice.id)) },
-          { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
+          { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: (invoice) => openPanel(invoice) },
+          { label: "Dupliceren", icon: CopyIcon, isVisible: (invoice) => !invoice.creditsInvoiceId, onClick: duplicate },
           { label: "Definitief maken", icon: StampIcon, isVisible: isDraft, onClick: ask("finalize") },
           { label: "Verwijderen", icon: Trash2Icon, isVisible: isDraft, onClick: ask("delete") },
           {
@@ -219,12 +231,20 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
           )
         }
       />
+      <DocumentViewer
+        open={viewer.open}
+        onOpenChange={(open) => setViewer((state) => ({ ...state, open }))}
+        title={viewer.invoice?.number ?? "Conceptfactuur"}
+        description={viewer.invoice?.customerName ?? ""}
+        url={viewer.invoice ? `/api/facturen/${viewer.invoice.id}/pdf` : ""}
+      />
       <InvoicePanel
         key={`factuur-${panel.key}`}
         open={panel.open}
         onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}
         onSend={askSend}
         invoice={panel.invoice}
+        copy={panel.copy}
         options={options}
         defaults={defaults}
         today={today}

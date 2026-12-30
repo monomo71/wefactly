@@ -8,6 +8,12 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
+- Offertes en facturen bekijken in een schuifpaneel
+- Offertes en facturen dupliceren
+- Klanten en producten bekijken op één kaart
+- Eigen account wijzigen: naam, profielfoto en wachtwoord
+- Een collega een mail sturen om een nieuw wachtwoord in te stellen
+
 ## 0.9.0
 
 Eerste genummerde versie, om te testen.

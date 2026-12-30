@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { CopyIcon, EyeIcon, FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { DataTable, type Column } from "@/components/template/data-table";
+import { DocumentViewer } from "@/components/template/document-viewer";
 import { EmptyState } from "@/components/template/empty-state";
 import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
@@ -19,8 +20,8 @@ import type { FormResult } from "@/lib/form-result";
 import { formatEuro } from "@/lib/price";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
-import { createInvoiceFromQuote, deleteQuote, setQuoteStatus } from "./actions";
-import { getQuoteStatus, type Quote, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
+import { createInvoiceFromQuote, deleteQuote, getQuoteCopy, setQuoteStatus } from "./actions";
+import { getQuoteStatus, type Quote, type QuoteCopy, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
 import { QuotePanel } from "./quote-panel";
 
 type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean };
@@ -31,7 +32,8 @@ const sum = (quotes: Quote[]) => quotes.reduce((total, quote) => total + Math.ro
 export function QuotesView({ quotes, options, defaults, today, canMail }: QuotesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
-  const [panel, setPanel] = useState<{ open: boolean; key: number; quote: Quote | null }>({ open: false, key: 0, quote: null });
+  const [panel, setPanel] = useState<{ open: boolean; key: number; quote: Quote | null; copy: QuoteCopy | null }>({ open: false, key: 0, quote: null, copy: null });
+  const [viewer, setViewer] = useState<{ open: boolean; quote: Quote | null }>({ open: false, quote: null });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<Quote | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
@@ -41,7 +43,7 @@ export function QuotesView({ quotes, options, defaults, today, canMail }: Quotes
   const statusOf = (quote: Quote) => getQuoteStatus(quote, today);
   const withStatus = (status: QuoteStatus) => quotes.filter((quote) => statusOf(quote) === status);
   const visible = statusFilter ? withStatus(statusFilter as QuoteStatus) : quotes;
-  const openPanel = (quote: Quote | null) => setPanel((current) => ({ open: true, key: current.key + 1, quote }));
+  const openPanel = (quote: Quote | null, copy: QuoteCopy | null = null) => setPanel((current) => ({ open: true, key: current.key + 1, quote, copy }));
 
   function run(action: () => Promise<FormResult>, done: string, afterwards?: () => void) {
     if (pending) return;
@@ -53,6 +55,15 @@ export function QuotesView({ quotes, options, defaults, today, canMail }: Quotes
       }
       toast.success(done);
       afterwards?.();
+    });
+  }
+
+  function duplicate(quote: Quote) {
+    if (pending) return;
+    startTransition(async () => {
+      const result = await getQuoteCopy(quote.id);
+      if (result.ok) openPanel(null, result.copy);
+      else toast.error(result.message);
     });
   }
 
@@ -112,14 +123,15 @@ export function QuotesView({ quotes, options, defaults, today, canMail }: Quotes
           />
         }
         rowActions={[
-          { label: "Pdf openen", icon: FileTextIcon, onClick: (quote) => window.open(`/api/offertes/${quote.id}/pdf`, "_blank", "noopener") },
+          { label: "Bekijken", icon: EyeIcon, onClick: (quote) => setViewer({ open: true, quote }) },
           {
             label: "Versturen per e-mail",
             icon: MailIcon,
             isVisible: (quote) => !quote.hasInvoice && quote.status !== "declined",
             onClick: (quote) => mail.open(quote.id),
           },
-          { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: openPanel },
+          { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: (quote) => openPanel(quote) },
+          { label: "Dupliceren", icon: CopyIcon, onClick: duplicate },
           { label: "Markeer als verzonden", icon: SendIcon, isVisible: isDraft, onClick: moveTo("sent", "Offerte gemarkeerd als verzonden") },
           {
             label: "Verwijderen",
@@ -154,12 +166,20 @@ export function QuotesView({ quotes, options, defaults, today, canMail }: Quotes
           )
         }
       />
+      <DocumentViewer
+        open={viewer.open}
+        onOpenChange={(open) => setViewer((state) => ({ ...state, open }))}
+        title={viewer.quote?.number ?? ""}
+        description={viewer.quote?.customerName ?? ""}
+        url={viewer.quote ? `/api/offertes/${viewer.quote.id}/pdf` : ""}
+      />
       <QuotePanel
         key={panel.key}
         open={panel.open}
         onOpenChange={(open) => setPanel((state) => ({ ...state, open }))}
         onSend={mail.open}
         quote={panel.quote}
+        copy={panel.copy}
         options={options}
         defaults={defaults}
         today={today}

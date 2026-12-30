@@ -57,6 +57,13 @@
       "when": 1798556319208,
       "tag": "0007_e_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798616700431,
+      "tag": "0008_profielfoto",
+      "breakpoints": true
     }
   ]
 }

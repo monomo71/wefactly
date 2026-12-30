@@ -3,10 +3,10 @@
 ## 1. Doel
 WeFactly moet een sterke, stabiele Core hebben en daarna uitbreidbaar worden met betaalde **NIET-Core modules**.
 
-Deze strategie geldt voor twee verkoopvormen:
+Er zijn twee manieren om weFactly te gebruiken:
 
 1. **SaaS marketplace** — klanten zetten modules aan/uit en betalen een kleine maandelijkse fee.
-2. **Self-hosted plugins** — gebruikers kopen losse plugins met licentiecode, inclusief 1 jaar updates; daarna betalen ze een upgrade/verlengprijs.
+2. **Zelf installeren** — alles is open source: alle modules, zonder limiet en zonder licentiecode.
 
 Dit document is belangrijk omdat dit concept eerder in Maartens prompt zat, maar die prompt niet meer teruggevonden is.
 
@@ -84,53 +84,14 @@ organization_modules
 - disabled_at
 ```
 
-## 4. Self-hosted pluginmodel
-Voor self-hosted gebruikers worden NIET-Core modules los verkocht als plugins.
+## 4. Zelf installeren
+Besloten op 30 december 2026: er komen geen licentiecodes. In open code kan iedereen zo'n controle weghalen, en dat mag ook.
 
-Model:
+- Wie weFactly zelf installeert, kan elke module gratis aanzetten.
+- Klanten van de gehoste versie betalen voor het gemak: hosting, updates, back-ups en hulp.
+- Limieten en betalen gelden dus alleen in de gehoste versie en moeten uit te zetten zijn.
 
-- Gebruiker koopt plugin.
-- Gebruiker ontvangt licentienummer/license key.
-- Licentie geeft recht op gebruik van plugin.
-- Inclusief 1 jaar gratis updates.
-- Na 1 jaar blijft plugin werken, maar updates vereisen verlenging/upgradeprijs.
-
-Concepttabellen of externe licentieserver:
-
-```text
-plugin_licenses
-- id
-- license_key
-- plugin_key
-- customer_email
-- instance_id
-- domain
-- status
-- purchased_at
-- updates_until
-- activations_limit
-
-plugin_license_activations
-- id
-- license_id
-- instance_id
-- domain
-- activated_at
-- last_check_at
-```
-
-## 5. Licentieprincipes
-Licensing mag gebruikers niet onnodig frustreren, maar moet verkoop beschermen.
-
-Gewenst gedrag:
-
-- Online activatie via licentieserver.
-- Instance ID voor self-hosted installatie.
-- Grace period als licentieserver tijdelijk niet bereikbaar is.
-- Plugin blijft werken na verlopen updateperiode, maar krijgt geen nieuwe updates.
-- Admin toont duidelijk: actief, updates geldig tot, verlengen.
-
-## 6. Technische scheiding
+## 5. Technische scheiding
 Core en plugins moeten technisch gescheiden blijven.
 
 Richting:
@@ -146,7 +107,7 @@ Plugins
   ├─ UI tabs/routes
   ├─ extra data/repositories
   ├─ permissions
-  └─ billing/licensing metadata
+  └─ billing metadata
 ```
 
 Plugins mogen Core niet breken. Extra modules injecteren functionaliteit via duidelijke extension points.
@@ -161,7 +122,7 @@ Voorbeeld extension points:
 - Instellingen sectie
 - Administratie-menu item
 
-## 7. UI-regel voor plugins
+## 6. UI-regel voor plugins
 Extra modules mogen de Core UI niet vervuilen.
 
 Daarom:
@@ -179,7 +140,7 @@ Product detail drawer
   - Tab: Abonnement     (NIET-Core plugin)
 ```
 
-## 8. Buildvolgorde marketplace
+## 7. Buildvolgorde marketplace
 Niet direct alles bouwen.
 
 Fase 1 — Nu:
@@ -196,19 +157,13 @@ Fase 3 — SaaS:
 - Module aan/uit per organisatie.
 - Billing/subscription koppeling.
 
-Fase 4 — Self-hosted verkoop:
-- Licentieserver.
-- Plugin downloads/updates.
-- License key activatie.
-- Update entitlement/verlengingen.
-
-## 9. Belangrijk voor Copilot/AI
+## 8. Belangrijk voor Copilot/AI
 Bij nieuwe WeFactly functionaliteit altijd eerst bepalen:
 
 1. Is dit Core?
 2. Is dit NIET-Core/Marketplace?
 3. Hoort dit in een bestaande module als tab?
-4. Heeft dit billing/licentie-impact?
+4. Heeft dit gevolgen voor pakketten of betalen?
 5. Mag dit zichtbaar zijn zonder actieve module?
 
 Twijfel? Dan niet in Core bouwen. Eerst documenteren als mogelijke NIET-Core module.

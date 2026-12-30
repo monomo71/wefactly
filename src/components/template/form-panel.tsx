@@ -1,10 +1,9 @@
 "use client";
 
-import { XIcon } from "lucide-react";
-
+import { PanelHeader, panelWidth } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 
 type FormPanelProps = {
   open: boolean;
@@ -38,10 +37,7 @@ export function FormPanel({
 }: FormPanelProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        showCloseButton={false}
-        className="data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:lg:w-[60vw]"
-      >
+      <SheetContent showCloseButton={false} className={panelWidth}>
         <form
           noValidate
           className="flex min-h-0 flex-1 flex-col"
@@ -51,15 +47,7 @@ export function FormPanel({
             onSubmit(new FormData(event.currentTarget), submitter?.dataset.extra === "true");
           }}
         >
-          <div className="flex items-start justify-between gap-4 border-b px-6 py-6 lg:px-10">
-            <div className="flex flex-col gap-2">
-              <SheetTitle className="type-title">{title}</SheetTitle>
-              <SheetDescription className="type-label">{description}</SheetDescription>
-            </div>
-            <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Sluiten" />}>
-              <XIcon />
-            </SheetClose>
-          </div>
+          <PanelHeader title={title} description={description} />
           <div className="flex-1 overflow-y-auto px-6 py-8 lg:px-10">
             {error && <FieldError className="mb-8 border border-destructive p-4">{error}</FieldError>}
             {children}

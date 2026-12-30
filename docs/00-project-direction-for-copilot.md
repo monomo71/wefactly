@@ -39,7 +39,7 @@ WeFactly bestaat uit:
 1. **Core** — verplichte basisfunctionaliteit.
 2. **NIET-Core modules** — optionele betaalde uitbreidingen/marketplace.
 3. **SaaS shell** — organisaties, abonnementen, module toggles.
-4. **Self-hosted plugin/licensing** — plugins kopen met licentiecode en updates.
+4. **Zelf installeren** — alle modules gratis, zonder licentiecode.
 
 ## Core modules
 - Instellingen
@@ -59,10 +59,8 @@ Voor SaaS:
 - kleine maandelijkse fee per module.
 
 Voor self-hosted:
-- plugin los kopen;
-- licentienummer;
-- 1 jaar gratis updates;
-- daarna upgrade/verlengprijs.
+- alle modules gratis;
+- geen licentiecode.
 
 Zie: `docs/05-marketplace-plugin-strategy.md`.
 

@@ -11,7 +11,7 @@ import type { DocumentOptions } from "@/lib/document-lines";
 import { type FormResult, withoutErrors } from "@/lib/form-result";
 
 import { saveQuote } from "./actions";
-import type { Quote } from "./quote";
+import type { Quote, QuoteCopy } from "./quote";
 
 type QuotePanelProps = {
   open: boolean;
@@ -19,14 +19,17 @@ type QuotePanelProps = {
   /** Na "Opslaan en versturen". Het concept is dan opgeslagen. */
   onSend: (id: string) => void;
   quote: Quote | null;
+  /** Inhoud voor een nieuwe offerte die lijkt op een bestaande. */
+  copy: QuoteCopy | null;
   options: DocumentOptions;
   defaults: { vatRate: number; validUntil: string };
   today: string;
 };
 
-export function QuotePanel({ open, onOpenChange, onSend, quote, options, defaults, today }: QuotePanelProps) {
-  const [customerId, setCustomerId] = useState(quote?.customerId ?? "");
-  const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(quote?.lines ?? []));
+export function QuotePanel({ open, onOpenChange, onSend, quote, copy, options, defaults, today }: QuotePanelProps) {
+  const source = quote ?? copy;
+  const [customerId, setCustomerId] = useState(source?.customerId ?? "");
+  const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(source?.lines ?? []));
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
   const errors = result.ok ? {} : (result.errors ?? {});
@@ -58,7 +61,7 @@ export function QuotePanel({ open, onOpenChange, onSend, quote, options, default
       open={open}
       onOpenChange={onOpenChange}
       title={quote ? "Offerte bewerken" : "Nieuwe offerte"}
-      description={quote ? quote.number : "Het offertenummer volgt bij het opslaan"}
+      description={quote ? quote.number : copy ? `Kopie van ${copy.label}, nog niet opgeslagen` : "Het offertenummer volgt bij het opslaan"}
       submitLabel="Concept opslaan"
       extraSubmitLabel="Opslaan en versturen"
       pending={pending}
@@ -97,7 +100,7 @@ export function QuotePanel({ open, onOpenChange, onSend, quote, options, default
         />
       </FormSection>
       <FormSection title="Tekst op de offerte">
-        <TextareaField name="notes" label="Opmerking" description="Staat onder de totalen, voor de klant zichtbaar. Gaat niet mee naar de factuur." defaultValue={quote?.notes} error={errors.notes} />
+        <TextareaField name="notes" label="Opmerking" description="Staat onder de totalen, voor de klant zichtbaar. Gaat niet mee naar de factuur." defaultValue={source?.notes} error={errors.notes} />
       </FormSection>
     </FormPanel>
   );

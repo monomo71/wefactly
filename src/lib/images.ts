@@ -12,9 +12,11 @@ import { MAX_IMAGE_BYTES } from "@/lib/image-rules";
  * later eventueel bij een opslagdienst of CDN.
  */
 const kinds = {
-  producten: { extension: "webp", sizes: { groot: 1200, klein: 160 } },
+  producten: { extension: "webp", sizes: { groot: 1200, klein: 160 }, fit: "inside" },
   // Een pdf kan geen WebP bevatten, vandaar PNG.
-  logo: { extension: "png", sizes: { groot: 800 } },
+  logo: { extension: "png", sizes: { groot: 800 }, fit: "inside" },
+  // Een profielfoto is altijd vierkant.
+  avatar: { extension: "webp", sizes: { groot: 256 }, fit: "cover" },
 } as const;
 
 export type ImageKind = keyof typeof kinds;
@@ -41,7 +43,7 @@ export async function storeImage(kind: ImageKind, file: File): Promise<string | 
       sizesOf(kind).map(async ([size, pixels]): Promise<[ImageSize, Buffer]> => {
         const image = sharp(input, { limitInputPixels: 50_000_000 })
           .rotate()
-          .resize({ width: pixels, height: pixels, fit: "inside", withoutEnlargement: true });
+          .resize({ width: pixels, height: pixels, fit: kinds[kind].fit, withoutEnlargement: kinds[kind].fit === "inside" });
         return [size, await (kinds[kind].extension === "png" ? image.png() : image.webp({ quality: 82 })).toBuffer()];
       }),
     );

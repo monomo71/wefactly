@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       area="app"
       account={{
         area: "app",
-        user: { name: user.name, email: user.email, isPlatformAdmin: user.role === "admin" },
+        user: { name: user.name, email: user.email, avatarId: user.avatarId ?? null, isPlatformAdmin: user.role === "admin" },
         organizations: organizations.map(({ id, name }) => ({ id, name })),
         currentOrganizationId: organization.id,
       }}

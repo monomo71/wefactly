@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import { ImageIcon, PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, ImageIcon, PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -16,6 +16,7 @@ import { formatEuro } from "@/lib/price";
 
 import { deleteProduct } from "./actions";
 import { imageUrl, type Product, type ProductGroup, type ProductUnit } from "./product";
+import { ProductCard } from "./product-card";
 import { ProductPanel } from "./product-panel";
 
 type ProductsViewProps = { products: Product[]; groups: ProductGroup[]; units: ProductUnit[]; defaultVatRate: number };
@@ -23,6 +24,7 @@ type ProductsViewProps = { products: Product[]; groups: ProductGroup[]; units: P
 export function ProductsView({ products, groups, units, defaultVatRate }: ProductsViewProps) {
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; product: Product | null }>({ open: false, key: 0, product: null });
+  const [viewer, setViewer] = useState<{ open: boolean; product: Product | null }>({ open: false, product: null });
   const [groupFilter, setGroupFilter] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -101,6 +103,7 @@ export function ProductsView({ products, groups, units, defaultVatRate }: Produc
         searchPlaceholder="Zoek producten"
         filters={<GroupFilter label="Filter op productgroep" groups={groups} value={groupFilter} onValueChange={setGroupFilter} />}
         rowActions={[
+          { label: "Bekijken", icon: EyeIcon, onClick: (product) => setViewer({ open: true, product }) },
           { label: "Bewerken", icon: PencilIcon, onClick: openPanel },
           {
             label: "Verwijderen",
@@ -118,6 +121,17 @@ export function ProductsView({ products, groups, units, defaultVatRate }: Produc
             <EmptyState icon={PackageIcon} title="Geen producten" description="Er zitten nog geen producten in deze groep." />
           )
         }
+      />
+      <ProductCard
+        open={viewer.open}
+        onOpenChange={(open) => setViewer((current) => ({ ...current, open }))}
+        product={viewer.product}
+        group={viewer.product ? groupOf(viewer.product) : ""}
+        unit={viewer.product ? unitOf(viewer.product) : ""}
+        onEdit={(product) => {
+          setViewer((current) => ({ ...current, open: false }));
+          openPanel(product);
+        }}
       />
       <ProductPanel
         key={panel.key}

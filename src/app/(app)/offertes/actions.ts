@@ -1,19 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { customer, invoice, invoiceLine, quote, quoteLine } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
-import { copyLine, getCurrentParties, prepareLines, totalColumns } from "@/lib/document-data";
+import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
 import type { FormResult, SaveResult } from "@/lib/form-result";
 import { requireOrganization } from "@/lib/session";
 import { getSettings, takeNextNumber } from "@/lib/settings";
 
-import { quoteSchema, type QuoteState, quoteTransitions, type QuoteValues } from "./quote";
+import { type QuoteCopy, quoteSchema, type QuoteState, quoteTransitions, type QuoteValues } from "./quote";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
 const gone: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze offerte bestaat niet meer." };
@@ -58,6 +58,20 @@ export async function saveQuote(id: string | null, values: QuoteValues): Promise
   });
   revalidatePath("/offertes");
   return result;
+}
+
+/** Geeft de inhoud voor een kopie. Er wordt nog niets opgeslagen. */
+export async function getQuoteCopy(id: string): Promise<{ ok: true; copy: QuoteCopy } | Extract<FormResult, { ok: false }>> {
+  const { organization } = await requireOrganization();
+  if (!isId(id)) return gone;
+  const [source] = await db.select().from(quote).where(ofQuote(id, organization.id));
+  if (!source) return gone;
+  const lines = await db
+    .select()
+    .from(quoteLine)
+    .where(and(eq(quoteLine.quoteId, id), eq(quoteLine.organizationId, organization.id)))
+    .orderBy(asc(quoteLine.position));
+  return { ok: true, copy: { label: source.number, customerId: source.customerId, notes: source.notes, lines: lines.map(toLineValues) } };
 }
 
 export async function deleteQuote(id: string): Promise<FormResult> {

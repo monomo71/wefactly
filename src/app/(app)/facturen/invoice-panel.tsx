@@ -11,7 +11,7 @@ import type { DocumentOptions } from "@/lib/document-lines";
 import { type FormResult, withoutErrors } from "@/lib/form-result";
 
 import { saveInvoice } from "./actions";
-import type { Invoice } from "./invoice";
+import type { Invoice, InvoiceCopy } from "./invoice";
 
 type InvoicePanelProps = {
   open: boolean;
@@ -19,15 +19,18 @@ type InvoicePanelProps = {
   /** Na "Opslaan en versturen". Het concept is dan opgeslagen. */
   onSend: (id: string) => void;
   invoice: Invoice | null;
+  /** Inhoud voor een nieuwe factuur die lijkt op een bestaande. */
+  copy: InvoiceCopy | null;
   options: DocumentOptions;
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
 };
 
-export function InvoicePanel({ open, onOpenChange, onSend, invoice, options, defaults, today }: InvoicePanelProps) {
-  const [customerId, setCustomerId] = useState(invoice?.customerId ?? "");
-  const [paymentTermDays, setPaymentTermDays] = useState(String(invoice?.paymentTermDays ?? defaults.paymentTermDays));
-  const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(invoice?.lines ?? []));
+export function InvoicePanel({ open, onOpenChange, onSend, invoice, copy, options, defaults, today }: InvoicePanelProps) {
+  const source = invoice ?? copy;
+  const [customerId, setCustomerId] = useState(source?.customerId ?? "");
+  const [paymentTermDays, setPaymentTermDays] = useState(String(source?.paymentTermDays ?? defaults.paymentTermDays));
+  const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(source?.lines ?? []));
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
   const errors = result.ok ? {} : (result.errors ?? {});
@@ -74,7 +77,7 @@ export function InvoicePanel({ open, onOpenChange, onSend, invoice, options, def
       open={open}
       onOpenChange={onOpenChange}
       title={invoice ? `${noun} bewerken` : "Nieuwe factuur"}
-      description="Concept: het nummer volgt bij definitief maken"
+      description={copy ? `Kopie van ${copy.label}, nog niet opgeslagen` : "Concept: het nummer volgt bij definitief maken"}
       submitLabel="Concept opslaan"
       extraSubmitLabel="Opslaan en versturen"
       pending={pending}
@@ -102,7 +105,7 @@ export function InvoicePanel({ open, onOpenChange, onSend, invoice, options, def
         <LinesField lines={lines} onChange={changeLines} products={options.products} units={options.units} defaultVatRate={defaults.vatRate} errors={errors} />
       </FormSection>
       <FormSection title="Tekst op de factuur">
-        <TextareaField name="notes" label="Opmerking" description="Staat onder de totalen, voor de klant zichtbaar." defaultValue={invoice?.notes} error={errors.notes} />
+        <TextareaField name="notes" label="Opmerking" description="Staat onder de totalen, voor de klant zichtbaar." defaultValue={source?.notes} error={errors.notes} />
       </FormSection>
     </FormPanel>
   );

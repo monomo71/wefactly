@@ -2,11 +2,11 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt, like } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invitation } from "@/db/schema";
+import { invitation, member, user as userTable, verification } from "@/db/schema";
 import { type ActionResult, runAuthAction } from "@/lib/action-result";
 import { auth } from "@/lib/auth";
 import { getMailAccount } from "@/lib/mail/account";
@@ -72,6 +72,29 @@ export async function changeRole(memberId: string, role: string): Promise<Action
   return run((organizationId, requestHeaders) =>
     auth.api.updateMemberRole({ headers: requestHeaders, body: { memberId, role: parsed.data, organizationId } }),
   );
+}
+
+const MAX_OPEN_RESET_LINKS = 3;
+
+/** Mailt een collega een link om zelf een nieuw wachtwoord te kiezen. Een beheerder krijgt het wachtwoord nooit te zien. */
+export async function mailPasswordReset(memberId: string): Promise<ActionResult> {
+  const { organization } = await requireOrganization();
+  if (!canManageOrganization(organization.role)) return { ok: false, message: "Je hebt hier geen rechten voor." };
+  const [found] = await db
+    .select({ userId: userTable.id, email: userTable.email, role: member.role })
+    .from(member)
+    .innerJoin(userTable, eq(userTable.id, member.userId))
+    .where(and(eq(member.id, String(memberId)), eq(member.organizationId, organization.id)));
+  if (!found) return { ok: false, message: "Deze gebruiker hoort niet meer bij de organisatie." };
+  if (found.role === "owner" && organization.role !== "owner") return { ok: false, message: "Je hebt hier geen rechten voor." };
+  if (!(await getMailAccount(null))) return { ok: false, message: "weFactly kan nog geen e-mail versturen. De beheerder van weFactly stelt dat in bij Beheer > E-mail." };
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(verification)
+    .where(and(eq(verification.value, found.userId), like(verification.identifier, "reset-password:%"), gt(verification.expiresAt, new Date())));
+  if (total >= MAX_OPEN_RESET_LINKS) return { ok: false, message: "Er zijn het afgelopen uur al meerdere mails gestuurd. Laat je collega ook bij ongewenste mail kijken." };
+  return runAuthAction(() => auth.api.requestPasswordReset({ body: { email: found.email, redirectTo: "/wachtwoord-herstellen" } }));
 }
 
 export async function removeUser(memberId: string): Promise<ActionResult> {

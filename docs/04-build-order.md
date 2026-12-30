@@ -17,7 +17,11 @@ Elk onderdeel wordt helemaal werkend gemaakt, inclusief database, voordat het vo
 
 Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst besproken en dan pas gebouwd:
 
-7. **Verbeterpunten:** kleine verbeteringen aan wat er al is.
+7. **Verbeterpunten:**
+   - Bekijken in een schuifpaneel, dupliceren, klant- en productkaart, eigen account met foto en wachtwoord. Klaar.
+   - Mailteksten en kleuren aanpassen, met invulwoorden zoals [naam] en [bedrijf].
+   - Herinneringen en aanmaningen, automatisch of met de hand.
+   - Facturen online betalen, met Mollie of Stripe.
 8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.
@@ -28,6 +32,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 Besloten:
 
 - **Openbaar:** het hele systeem blijft open source, ook het CMS, de mailings en de modules.
+- **Geen licentiecodes:** wie weFactly zelf installeert, krijgt alle modules zonder limiet.
 - **Mollie op twee plekken, los van elkaar:** de eigenaar van weFactly ontvangt er geld mee voor pakketten en modules. Een bedrijf kan een eigen Mollie-sleutel invullen, zodat klanten een factuur online kunnen betalen.
 - **Pakketten:** gratis tot ongeveer 6 facturen per maand, met alleen factureren. Voor € 1 per maand onbeperkt factureren, zonder modules. Modules hebben elk een eigen prijs en zijn aan en uit te zetten.
 - **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
@@ -37,7 +42,6 @@ Nog te bespreken bij stap 9:
 - Is € 1 inclusief of exclusief btw, en betaal je per maand of per jaar?
 - Wat valt er precies onder gratis, en wat gebeurt er bij de zevende factuur?
 - Hoort online betalen van facturen bij de basis of is het een module?
-- Krijgt wie weFactly zelf installeert alle modules zonder limiet en zonder licentiecode? Zo ja, dan vervalt het licentiemodel in `docs/05-marketplace-plugin-strategy.md`.
 
 ## Vragen bij elke nieuwe functie
 1. Hoort dit bij Core of bij de marketplace?

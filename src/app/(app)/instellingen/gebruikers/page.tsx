@@ -17,7 +17,7 @@ export default async function UsersPage() {
 
   const [members, invitations, platformMail] = await Promise.all([
     db
-      .select({ id: member.id, userId: member.userId, name: userTable.name, email: userTable.email, role: member.role })
+      .select({ id: member.id, userId: member.userId, name: userTable.name, email: userTable.email, avatarId: userTable.avatarId, role: member.role })
       .from(member)
       .innerJoin(userTable, eq(member.userId, userTable.id))
       .where(eq(member.organizationId, organization.id))

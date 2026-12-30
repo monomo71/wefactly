@@ -24,7 +24,7 @@ NIET-Core modules zijn optionele uitbreidingen.
 Ze kunnen in twee vormen verkocht worden:
 
 1. **SaaS** — maandelijkse fee per organisatie/module.
-2. **Self-hosted** — losse plugin met licentienummer, 1 jaar updates en daarna upgrade/verlengprijs.
+2. **Zelf installeren** — alle modules gratis, zonder licentiecode.
 
 Voorbeelden:
 
@@ -80,7 +80,7 @@ In de huidige fase hoeft dit nog niet volledig technisch af te zijn, maar nieuwe
 ## 5. Conclusie
 - Basisfunctionaliteit hoort in Core.
 - Uitbreidingen horen in NIET-Core modules.
-- NIET-Core modules worden via marketplace/licentie/billing geactiveerd.
+- NIET-Core modules worden via de marketplace geactiveerd.
 - UI-uitbreidingen lopen via duidelijke extension points.
 - Bij twijfel: niet in Core bouwen, maar documenteren als mogelijke marketplace-module.
 
