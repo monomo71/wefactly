@@ -7,6 +7,7 @@ import { FormSection, SelectField, TextareaField, TextField } from "@/components
 import { FormPanel } from "@/components/template/form-panel";
 import { HelpSteps } from "@/components/template/help-steps";
 import type { FieldErrors } from "@/lib/form-result";
+import { startDownload } from "@/lib/start-download";
 
 export type ExportInput = { year: string; password: string; reason: string };
 export type ExportResult = { ok: true; id: string; warning?: string } | { ok: false; message: string; errors?: FieldErrors };
@@ -34,7 +35,7 @@ export function ExportPanel({ open, onOpenChange, title, years, needsReason = fa
       const next = await action({ year: read("year"), password: read("password"), reason: read("reason") });
       setResult(next);
       if (!next.ok) return;
-      window.open(`/api/administratie/${next.id}`, "_self");
+      startDownload(`/api/administratie/${next.id}`);
       if (next.warning) toast.warning(next.warning);
       else toast.success("De download is gestart. Bij veel facturen duurt het even.");
       onStarted();

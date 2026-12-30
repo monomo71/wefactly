@@ -19,6 +19,7 @@ import { DetailList, DetailSection, ViewPanel } from "@/components/template/view
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import { formatSize } from "@/lib/file-size";
+import { startDownload } from "@/lib/start-download";
 
 import { checkBackup, confirmForBackups, copyBackup, createBackup, removeBackup, restoreBackup, resumeAutomation, searchBackups } from "./actions";
 
@@ -154,7 +155,7 @@ export function BackupsView({ backups, lastGood, now, automatic, hour, remoteEna
       const confirmed = await confirmForBackups(password);
       if (!confirmed.ok) return setError(confirmed.message);
       if (panel.kind === "download") {
-        window.open(`/api/beheer/back-ups/${panel.row.id}`, "_self");
+        startDownload(`/api/beheer/back-ups/${panel.row.id}`);
       } else {
         const response = await fetch("/api/beheer/back-ups/importeren", { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } }).catch(() => null);
         if (!response?.ok) {
