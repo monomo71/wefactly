@@ -12,6 +12,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon-sm"
+      className="rounded-full"
       aria-label="Wissel tussen licht en donker"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >

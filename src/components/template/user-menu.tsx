@@ -47,7 +47,7 @@ export function UserMenu({ area, user, organizations, currentOrganizationId }: U
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`${initialsOf(user.name)}, gebruikersmenu`} />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={`${initialsOf(user.name)}, gebruikersmenu`} />}>
           <UserAvatar name={user.name} avatarId={user.avatarId} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">

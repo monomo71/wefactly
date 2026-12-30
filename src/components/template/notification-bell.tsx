@@ -60,7 +60,7 @@ export function NotificationBell() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="relative"
+        className="relative rounded-full"
         aria-label={unread.length > 0 ? `Meldingen, ${unread.length} ongelezen` : "Meldingen"}
         onClick={() => setOpen(true)}
       >

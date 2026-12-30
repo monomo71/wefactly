@@ -40,7 +40,7 @@ Voorbeelden voor later:
 - Urenregistratie
 - Projectadministratie
 - Voorraad of eenvoudige ordermodule
-- Mollie/Stripe betaalmodules
+- Online betalen via Stripe (betaalde module; Mollie zit in de basis)
 - Boekhoudkoppelingen
 - AI-assistent voor administratie
 - Geavanceerde rapportages
