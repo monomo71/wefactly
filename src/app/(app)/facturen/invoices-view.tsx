@@ -333,7 +333,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
       />
       {mail.panel}
       <ConfirmDialog
-        open={confirm.open}
+        open={confirm.open && current !== undefined}
         onOpenChange={(open) => setConfirm((state) => ({ ...state, open }))}
         title={confirmation.title}
         description={confirmation.description}
