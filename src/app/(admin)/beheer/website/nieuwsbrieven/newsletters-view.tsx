@@ -2,22 +2,27 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CopyIcon, EyeIcon, MailIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CopyIcon, EyeIcon, MailIcon, PencilIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
-import { Notice } from "@/components/template/notice";
 import { Page } from "@/components/template/page";
 import { Button } from "@/components/ui/button";
+import type { Audience } from "@/lib/newsletter-rules";
 import type { NewsletterRow } from "@/lib/newsletter-store";
 
 import { addNewsletter, removeNewsletter } from "./actions";
+import { SendPanel } from "./send-panel";
 
-/** Alle nieuwsbrieven, om te maken en te bekijken. */
-export function NewslettersView({ newsletters }: { newsletters: NewsletterRow[] }) {
+type Row = NewsletterRow & { lastSent: string };
+type NewslettersViewProps = { newsletters: Row[]; audiences: Record<Audience, number>; today: string; isLimited: boolean };
+
+/** Alle nieuwsbrieven, om te maken, te bekijken en te versturen. */
+export function NewslettersView({ newsletters, audiences, today, isLimited }: NewslettersViewProps) {
   const router = useRouter();
+  const [sending, setSending] = useState<{ open: boolean; row?: Row; key: number }>({ open: false, key: 0 });
   const [deleting, setDeleting] = useState<NewsletterRow | null>(null);
   const [pending, startTransition] = useTransition();
   const edit = (id: string) => router.push(`/beheer/website/nieuwsbrieven/${id}`);
@@ -31,13 +36,13 @@ export function NewslettersView({ newsletters }: { newsletters: NewsletterRow[] 
   }
 
   return (
-    <Page title="Nieuwsbrieven" description="Maken, bekijken en een proef sturen" actions={<Button size="sm" disabled={pending} onClick={() => add()}>Nieuwe nieuwsbrief</Button>}>
-      <Notice tone="neutral" title="Dit is een proef">Je kunt een nieuwsbrief maken en naar jezelf sturen. Versturen aan iedereen komt bij de mailings.</Notice>
+    <Page title="Nieuwsbrieven" description="Maken, bekijken en versturen" actions={<Button size="sm" disabled={pending} onClick={() => add()}>Nieuwe nieuwsbrief</Button>}>
       <DataTable
         rows={newsletters}
         columns={[
           { id: "subject", header: "Onderwerp", cell: (row) => <span className="font-medium">{row.subject}</span>, sortValue: (row) => row.subject },
           { id: "saved", header: "Laatst gewijzigd", cell: (row) => row.savedLabel, sortValue: (row) => row.savedAt },
+          { id: "sent", header: "Laatst verstuurd", cell: (row) => row.lastSent || "Nog niet" },
         ]}
         getRowId={(row) => row.id}
         getRowLabel={(row) => row.subject}
@@ -45,12 +50,24 @@ export function NewslettersView({ newsletters }: { newsletters: NewsletterRow[] 
         searchPlaceholder="Zoek nieuwsbrief"
         rowActions={[
           { label: "Bewerken", icon: PencilIcon, onClick: (row) => edit(row.id) },
+          { label: "Versturen", icon: SendIcon, onClick: (row) => setSending(({ key }) => ({ open: true, row, key: key + 1 })) },
           { label: "Voorbeeld", icon: EyeIcon, onClick: (row) => window.open(`/api/beheer/nieuwsbrieven/${row.id}`, "_blank") },
           { label: "Dupliceren", icon: CopyIcon, onClick: (row) => add(row.id) },
           { label: "Verwijderen", icon: Trash2Icon, onClick: setDeleting },
         ]}
         emptyState={<EmptyState icon={MailIcon} title="Nog geen nieuwsbrieven" description="Een nieuwe begint met een voorbeeld dat je aanpast." />}
       />
+      {sending.row && (
+        <SendPanel
+          key={sending.key}
+          open={sending.open}
+          onOpenChange={(open) => setSending((current) => ({ ...current, open }))}
+          newsletter={sending.row}
+          audiences={audiences}
+          today={today}
+          isLimited={isLimited}
+        />
+      )}
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}

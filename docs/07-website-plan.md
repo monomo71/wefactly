@@ -56,6 +56,6 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 4. Kennisbank, veelgestelde vragen en blog: rubrieken, zoeken, en aangeven of een antwoord hielp (klaar).
 5. Vindbaarheid en deelafbeeldingen (klaar). De talen volgen als alles in het Nederlands af is.
 6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding (klaar).
-7. Nieuwsbrieven opmaken met dezelfde editor (proef). De bestaande mailteksten blijven zoals ze zijn. Versturen aan iedereen komt in stap 11, mailings.
+7. Nieuwsbrieven opmaken met dezelfde editor (proef). De bestaande mailteksten blijven zoals ze zijn. Versturen aan iedereen hoort bij stap 11, mailings.
 
 De app zelf vertalen gebeurt tegelijk met de website, in één keer.

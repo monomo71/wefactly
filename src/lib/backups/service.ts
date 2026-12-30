@@ -6,7 +6,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import { db } from "@/db";
-import { backup, backupSettings, organizationDeletion, platformSettings } from "@/db/schema";
+import { backup, backupSettings, newsletterMailing, organizationDeletion, platformSettings } from "@/db/schema";
 import { filesIn, hashFile, readArchive, restoreFiles, writeArchive } from "@/lib/backups/archive";
 import { BackupError, toBackupMessage } from "@/lib/backups/error";
 import { backupPath, type BackupKind, parseFileName, toFileName } from "@/lib/backups/files";
@@ -494,6 +494,8 @@ async function keepServerData(trial: string) {
       const paused = { automationPausedAt: new Date() };
       for (const row of deleted) await tx.insert(organizationDeletion).values(row).onConflictDoUpdate({ target: organizationDeletion.id, set: row });
       await tx.insert(platformSettings).values({ id: 1, ...paused }).onConflictDoUpdate({ target: platformSettings.id, set: paused });
+      // Na de back-up kunnen er al nieuwsbrieven zijn verstuurd. De beheerder kijkt dus eerst.
+      await tx.update(newsletterMailing).set({ status: "paused", note: "Er is een back-up teruggezet. Een deel van de ontvangers kan deze mail al hebben." }).where(inArray(newsletterMailing.status, ["scheduled", "sending"]));
     });
   });
   return skipped ?? new Set<string>();

@@ -20,6 +20,8 @@ export const siteSettings = pgTable(
     googleCode: text("google_code").default("").notNull(),
     bingCode: text("bing_code").default("").notNull(),
     newsletterEnabled: boolean("newsletter_enabled").default(false).notNull(),
+    /** Zoveel nieuwsbrieven gaan er hoogstens in 24 uur weg. Een gewoon postvak staat maar een paar honderd mails per dag toe. */
+    newsletterDailyMax: integer("newsletter_daily_max").default(400).notNull(),
     /** Nummers van diensten die bezoekers meten. Ze laden pas na toestemming. Leeg is uit. */
     analyticsId: text("analytics_id").default("").notNull(),
     adsId: text("ads_id").default("").notNull(),

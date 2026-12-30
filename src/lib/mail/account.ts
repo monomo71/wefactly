@@ -14,6 +14,9 @@ export const ofOwner = (owner: MailOwner) => (owner === null ? isNull(mailAccoun
 export const secretContext = (owner: MailOwner) => `mail:${owner ?? "platform"}`;
 export const appUrl = () => (process.env.BETTER_AUTH_URL ?? "http://localhost:3200").replace(/\/+$/, "");
 
+/** Of anderen deze weFactly kunnen openen. Op je eigen computer werken links in een mail alleen voor jezelf. */
+export const isOnline = () => !/^(localhost|127\.|\[?::1|.*\.local$)/.test(new URL(appUrl()).hostname);
+
 export const getMailAccount = cache(async (owner: MailOwner): Promise<MailAccount | null> => {
   const [account] = await db.select().from(mailAccount).where(ofOwner(owner));
   return account ?? null;

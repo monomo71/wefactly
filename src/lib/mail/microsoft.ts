@@ -71,6 +71,7 @@ async function requestToken(grant: Record<string, string>) {
       code === "invalid_client"
         ? "Het clientgeheim van de Microsoft-koppeling klopt niet of is verlopen. De beheerder van weFactly kan dit herstellen."
         : "De verbinding met Microsoft is verlopen. Maak opnieuw verbinding bij de instellingen voor e-mail.",
+      "account",
     );
   }
   const token = tokenSchema.safeParse(body);
@@ -98,7 +99,7 @@ export async function finishAuthorization(code: string, verifier: string) {
 export async function sendWithMicrosoft(account: MailAccount, message: Buffer) {
   const context = secretContext(account.organizationId);
   const refreshToken = decrypt(account.secret, context);
-  if (!refreshToken) throw new MailError("De verbinding met Microsoft is niet meer te lezen. Maak opnieuw verbinding.");
+  if (!refreshToken) throw new MailError("De verbinding met Microsoft is niet meer te lezen. Maak opnieuw verbinding.", "account");
   const token = await requestToken({ grant_type: "refresh_token", refresh_token: refreshToken });
   if (token.refresh_token && token.refresh_token !== refreshToken) {
     await db
@@ -120,7 +121,7 @@ export async function sendWithMicrosoft(account: MailAccount, message: Buffer) {
   if (response.ok) return;
   console.error("Versturen via Microsoft mislukt:", response.status);
   if (response.status === 413) throw new MailError("De bijlage is te groot voor Microsoft.");
-  if (response.status === 429) throw new MailError("Microsoft vindt dat er te veel mails tegelijk gaan. Probeer het over een paar minuten opnieuw.");
-  if (response.status === 401 || response.status === 403) throw new MailError("Microsoft staat versturen vanuit dit postvak niet toe. Maak opnieuw verbinding.");
-  throw new MailError("Microsoft weigert het bericht. Controleer de ontvanger.");
+  if (response.status === 429) throw new MailError("Microsoft vindt dat er te veel mails tegelijk gaan. Probeer het over een paar minuten opnieuw.", "busy");
+  if (response.status === 401 || response.status === 403) throw new MailError("Microsoft staat versturen vanuit dit postvak niet toe. Maak opnieuw verbinding.", "account");
+  throw new MailError("Microsoft weigert het bericht. Controleer de ontvanger.", response.status < 500 ? "recipient" : "unknown");
 }

@@ -1,4 +1,4 @@
-import { BookOpenIcon, BotIcon, CircleHelpIcon, CookieIcon, CornerDownRightIcon, FilesIcon, MailIcon, NewspaperIcon, SearchCheckIcon, TagsIcon, UsersIcon } from "lucide-react";
+import { BookOpenIcon, BotIcon, CircleHelpIcon, CookieIcon, CornerDownRightIcon, FilesIcon, MailIcon, NewspaperIcon, SearchCheckIcon, SendIcon, TagsIcon, UsersIcon } from "lucide-react";
 
 import type { SettingsGroup } from "@/lib/settings-navigation";
 
@@ -16,7 +16,8 @@ export const websiteNavigation: SettingsGroup[] = [
   {
     title: "Bezoekers",
     items: [
-      { title: "Nieuwsbrieven", description: "Maken, bekijken en een proef sturen", href: "/beheer/website/nieuwsbrieven", icon: MailIcon },
+      { title: "Nieuwsbrieven", description: "Maken, bekijken en versturen", href: "/beheer/website/nieuwsbrieven", icon: MailIcon },
+      { title: "Verzendingen", description: "Wat is verstuurd en wat nog komt", href: "/beheer/website/verzendingen", icon: SendIcon },
       { title: "Aanmeldingen", description: "Wie de nieuwsbrief wil", href: "/beheer/website/nieuwsbrief", icon: UsersIcon },
       { title: "Cookies", description: "Bezoekers en advertenties meten", href: "/beheer/website/cookies", icon: CookieIcon },
     ],

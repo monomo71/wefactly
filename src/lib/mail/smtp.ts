@@ -5,7 +5,7 @@ import { BlockList, isIP } from "node:net";
 import nodemailer from "nodemailer";
 
 import { type MailAccount, secretContext } from "@/lib/mail/account";
-import { MailError } from "@/lib/mail/mail-error";
+import { MailError, type MailProblem } from "@/lib/mail/mail-error";
 import { decrypt } from "@/lib/secrets";
 
 const MAIL_PORTS = [25, 465, 587, 2525];
@@ -29,7 +29,7 @@ type SmtpSettings = Pick<MailAccount, "organizationId" | "host" | "port" | "secu
 async function resolveServer({ organizationId, host, port, security }: SmtpSettings) {
   const internalAllowed = organizationId === null || process.env.MAIL_ALLOW_INTERNAL_HOSTS === "true";
   const addresses = await lookup(host, { all: true }).catch(() => []);
-  if (addresses.length === 0) throw new MailError(`De server ${host} is niet gevonden. Controleer de naam.`);
+  if (addresses.length === 0) throw new MailError(`De server ${host} is niet gevonden. Controleer de naam.`, "busy");
   const isInternal = addresses.some(({ address, family }) => internal.check(address, family === 6 ? "ipv6" : "ipv4"));
 
   if (!internalAllowed && isInternal) throw new MailError("Deze server staat in een intern netwerk en is hier niet toegestaan.");
@@ -60,25 +60,35 @@ export async function createSmtpTransport(account: SmtpSettings, password: strin
 export function readPassword(account: Pick<MailAccount, "organizationId" | "secret">) {
   if (!account.secret) return "";
   const password = decrypt(account.secret, secretContext(account.organizationId));
-  if (password === null) throw new MailError("Het opgeslagen wachtwoord is niet meer te lezen. Vul het opnieuw in bij de instellingen voor e-mail.");
+  if (password === null) throw new MailError("Het opgeslagen wachtwoord is niet meer te lezen. Vul het opnieuw in bij de instellingen voor e-mail.", "account");
   return password;
+}
+
+function getProblem(code: string, responseCode: number | undefined, command: string): MailProblem {
+  if (code === "EAUTH" || code === "ETLS") return "account";
+  if (responseCode && responseCode >= 400 && responseCode < 500) return "busy";
+  // Bij DATA is het vaak het spamfilter van de ontvanger.
+  if (command === "RCPT TO" || (command === "DATA" && responseCode)) return "recipient";
+  if (code === "ECONNECTION" || code === "EDNS" || command === "CONN") return "busy";
+  return responseCode ? "account" : "unknown";
 }
 
 /** Vertaalt een fout van de mailserver naar een melding waar je iets mee kunt. */
 export function toMailError(error: unknown, account: Pick<MailAccount, "provider" | "host">): MailError {
   if (error instanceof MailError) return error;
-  const { code = "", responseCode, message = "" } = error as { code?: string; responseCode?: number; message?: string };
+  const { code = "", responseCode, command = "", message = "" } = error as { code?: string; responseCode?: number; command?: string; message?: string };
+  const problem = getProblem(code, responseCode, command);
   console.error("Mail versturen mislukt:", code, responseCode ?? "");
 
   if (code === "EAUTH") {
-    if (account.provider === "google") return new MailError("Google weigert de aanmelding. Gebruik een app-wachtwoord van 16 letters, niet je gewone wachtwoord.");
-    if (/(office365|outlook)\.com$/i.test(account.host)) return new MailError("Microsoft weigert de aanmelding. Kies bij Soort mail voor Microsoft 365 en maak verbinding met de knop.");
-    return new MailError("De mailserver weigert de aanmelding. Controleer gebruikersnaam en wachtwoord.");
+    if (account.provider === "google") return new MailError("Google weigert de aanmelding. Gebruik een app-wachtwoord van 16 letters, niet je gewone wachtwoord.", problem);
+    if (/(office365|outlook)\.com$/i.test(account.host)) return new MailError("Microsoft weigert de aanmelding. Kies bij Soort mail voor Microsoft 365 en maak verbinding met de knop.", problem);
+    return new MailError("De mailserver weigert de aanmelding. Controleer gebruikersnaam en wachtwoord.", problem);
   }
-  if (/certificate|self-signed|altname/i.test(message)) return new MailError("Het beveiligingscertificaat van de mailserver klopt niet. Controleer de servernaam bij je provider.");
-  if (code === "ETLS" || /wrong version number|ssl|tls/i.test(message)) return new MailError("De beveiligde verbinding lukt niet. Probeer poort 465 met SSL/TLS of poort 587 met STARTTLS.");
+  if (/certificate|self-signed|altname/i.test(message)) return new MailError("Het beveiligingscertificaat van de mailserver klopt niet. Controleer de servernaam bij je provider.", problem);
+  if (code === "ETLS" || /wrong version number|ssl|tls/i.test(message)) return new MailError("De beveiligde verbinding lukt niet. Probeer poort 465 met SSL/TLS of poort 587 met STARTTLS.", problem);
   if (code === "EENVELOPE" || code === "EMESSAGE" || responseCode) {
-    return new MailError(`De mailserver weigert het bericht${responseCode ? ` (code ${responseCode})` : ""}. Controleer de afzender en de ontvanger.`);
+    return new MailError(`De mailserver weigert het bericht${responseCode ? ` (code ${responseCode})` : ""}. Controleer de afzender en de ontvanger.`, problem);
   }
-  return new MailError("De mailserver reageert niet. Controleer servernaam, poort en beveiliging.");
+  return new MailError("De mailserver reageert niet. Controleer servernaam, poort en beveiliging.", problem);
 }

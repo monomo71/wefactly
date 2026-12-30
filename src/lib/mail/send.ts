@@ -16,6 +16,8 @@ export type OutgoingMail = MailContent & {
   attachments?: { filename: string; content: Buffer }[];
   /** Een mail die zelf al is opgemaakt, zoals een nieuwsbrief. Dan vervalt de standaardbrief. */
   design?: { html: string; images: { cid: string; filename: string; content: Buffer }[] };
+  /** Alleen bij een mailing: hiermee toont het mailprogramma zelf een knop om af te melden. Er gaat dan geen kopie naar jezelf. */
+  unsubscribeUrl?: string;
 };
 
 /** Wat er bekend is over de verzending, voor het logboek. */
@@ -31,7 +33,8 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
     to: mail.to,
-    bcc: account.copyToSelf ? account.fromEmail : undefined,
+    headers: mail.unsubscribeUrl ? { "List-Unsubscribe": `<${mail.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
+    bcc: account.copyToSelf && !mail.unsubscribeUrl ? account.fromEmail : undefined,
     subject: mail.subject,
     text,
     html: mail.design?.html ?? renderMailHtml(content, layout),
@@ -48,7 +51,7 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
     const result = await transport.sendMail(message);
     const rejected = result.rejected.map(String).filter((address) => mail.to.includes(address));
     // Dan is hoogstens de kopie aan jezelf aangekomen.
-    if (rejected.length === mail.to.length) throw new MailError(`De mailserver weigert ${rejected.join(", ")}. Controleer het adres.`);
+    if (rejected.length === mail.to.length) throw new MailError(`De mailserver weigert ${rejected.join(", ")}. Controleer het adres.`, "recipient");
     return { from, rejected, messageId: result.messageId, response: result.response };
   } catch (error) {
     throw toMailError(error, account);

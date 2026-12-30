@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 import type { SiteContent } from "@/lib/website/shared";
 
@@ -46,6 +46,49 @@ export const newsletter = pgTable("newsletter", {
   savedAt: timestamp("saved_at", { withTimezone: true }).defaultNow().notNull(),
   createdAt: createdAt(),
 });
+
+/** De opgemaakte mail zoals hij wordt verstuurd. Op de plek van de afmeldlink staat nog geen persoon. */
+export type RenderedNewsletter = { subject: string; html: string; text: string; images: string[] };
+
+/** Een nieuwsbrief die naar een groep gaat. De inhoud ligt vast, dus later aanpassen verandert niets aan wat is verstuurd. */
+export const newsletterMailing = pgTable("newsletter_mailing", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  newsletterId: uuid("newsletter_id").references(() => newsletter.id, { onDelete: "set null" }),
+  subject: text("subject").notNull(),
+  rendered: jsonb("rendered").$type<RenderedNewsletter>().notNull(),
+  audience: text("audience", { enum: ["all", "customers", "others"] }).notNull(),
+  status: text("status", { enum: ["scheduled", "sending", "paused", "done", "stopped"] }).default("scheduled").notNull(),
+  sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+  /** Na een storing van de mailserver wacht de verzending tot dit moment. */
+  retryAt: timestamp("retry_at", { withTimezone: true }),
+  /** Storingen op rij. Bij te veel gaat de verzending op pauze. */
+  problems: integer("problems").default(0).notNull(),
+  /** Waarom hij wacht of op pauze staat. */
+  note: text("note").default("").notNull(),
+  createdByName: text("created_by_name").default("").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** Eén regel per ontvanger. Zo krijgt niemand dezelfde mailing twee keer. */
+export const newsletterDelivery = pgTable(
+  "newsletter_delivery",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mailingId: uuid("mailing_id")
+      .notNull()
+      .references(() => newsletterMailing.id, { onDelete: "cascade" }),
+    subscriberId: uuid("subscriber_id")
+      .notNull()
+      .references(() => newsletterSubscriber.id, { onDelete: "cascade" }),
+    /** `sending` staat er al voordat de mail weggaat. Valt de server dan uit, dan sturen we hem niet nog eens. */
+    status: text("status", { enum: ["queued", "sending", "sent", "failed", "skipped"] }).default("queued").notNull(),
+    note: text("note").default("").notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique("newsletter_delivery_once_key").on(table.mailingId, table.subscriberId), index("newsletter_delivery_status_idx").on(table.status, table.changedAt)],
+);
 
 /** Bewijs van een cookiekeuze. Het id staat ook in de cookie van de bezoeker; verder weten we niet wie het is. */
 export const cookieChoice = pgTable("cookie_choice", {

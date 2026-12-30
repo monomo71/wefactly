@@ -8,7 +8,7 @@ import { newsletter } from "@/db/schema";
 import { formatMoment } from "@/lib/dates";
 import type { SiteContent } from "@/lib/website/shared";
 
-/** Nieuwsbrieven bewaren. Versturen aan iedereen komt bij de mailings. */
+/** Nieuwsbrieven bewaren. Versturen staat in newsletter-mailings.ts. */
 
 const subjectOf = (content: SiteContent) => String(content.root.props?.subject ?? "").trim() || "Zonder onderwerp";
 

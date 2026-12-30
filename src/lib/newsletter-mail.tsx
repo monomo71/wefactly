@@ -8,8 +8,9 @@ import { z } from "zod";
 import { isMailBlockType, type MailContext, mailBlocks } from "@/components/newsletter/blocks";
 import { MailFrame } from "@/components/newsletter/frame";
 import { prepareMail } from "@/components/newsletter/prepare";
+import type { RenderedNewsletter } from "@/db/schema";
 import { readImage } from "@/lib/images";
-import { appUrl, getMailAccount } from "@/lib/mail/account";
+import { appUrl, getMailAccount, isOnline } from "@/lib/mail/account";
 import { sendMail } from "@/lib/mail/send";
 import { TEST_TOKEN } from "@/lib/newsletter-rules";
 import { fillIn, type SiteContent } from "@/lib/website/shared";
@@ -49,8 +50,8 @@ type Sources = { logo: string; image: (id: string) => string; leaveUrl: string }
 /** De hele mail, met een versie zonder opmaak voor wie dat liever leest. */
 async function render(content: SiteContent, { logo, image, leaveUrl }: Sources) {
   const [data, account, { renderToStaticMarkup }] = await Promise.all([getSiteData(), getMailAccount(null), import("react-dom/server")]);
-  const isOnline = (slug: string) => data.publishedSlugs.includes(`blog/${slug}`);
-  const context: MailContext = { image, link: (href) => (href.startsWith("/") || href.startsWith("#") ? new URL(href, appUrl()).href : href), posts: data.posts.filter((post) => isOnline(post.slug)) };
+  const isPublished = (slug: string) => data.publishedSlugs.includes(`blog/${slug}`);
+  const context: MailContext = { image, link: (href) => (href.startsWith("/") || href.startsWith("#") ? new URL(href, appUrl()).href : href), posts: data.posts.filter((post) => isPublished(post.slug)) };
   const blocks = content.content.map((block) => {
     if (!isMailBlockType(block.type) || (block.type === "MailPosts" && context.posts.length === 0) || (block.type === "MailImage" && !block.props.image)) return null;
     const draw = mailBlocks[block.type] as (props: unknown, context: MailContext) => React.ReactNode;
@@ -84,11 +85,39 @@ const leaveUrl = () => `${appUrl()}/nieuwsbrief/afmelden/${TEST_TOKEN}`;
 /** Zoals de mail eruitziet, om te bekijken in de browser. */
 export const renderPreview = (content: SiteContent) => render(content, { logo: "/logo/logo-mail.png", image: (id) => `/api/nieuwsbrief/afbeelding/${id}`, leaveUrl: leaveUrl() });
 
-/** Stuurt een proef. Afbeeldingen gaan mee als bijlage, zodat ze ook te zien zijn als weFactly nog niet op internet staat. */
+/** Afbeeldingen als bijlage, zodat ze ook te zien zijn als weFactly nog niet op internet staat. */
+async function attach(ids: string[]) {
+  const images = await Promise.all(ids.map(async (id) => ({ cid: id, filename: `${id}.jpg`, content: await readMailImage(id) })));
+  return [{ cid: "logo", filename: "logo.png", content: await readFile(path.join(process.cwd(), "public/logo/logo-mail.png")) }, ...images];
+}
+
+/** Staat in de opgemaakte mail op de plek waar bij elke ontvanger een eigen code komt. */
+const TOKEN = "ONTVANGER";
+
+/** Maakt de mail één keer op, voor alle ontvangers. */
+export async function renderMailing(content: SiteContent): Promise<RenderedNewsletter> {
+  const used = new Set<string>();
+  // Op internet staan de afbeeldingen op de server. Dat houdt elke mail klein.
+  const image = (id: string) => (isOnline() ? `${appUrl()}/api/nieuwsbrief/afbeelding/${id}` : (used.add(id), `cid:${id}`));
+  const mail = await render(content, { logo: isOnline() ? `${appUrl()}/logo/logo-mail.png` : "cid:logo", image, leaveUrl: `${appUrl()}/nieuwsbrief/afmelden/${TOKEN}` });
+  return { ...mail, images: [...used] };
+}
+
+const fillToken = (value: string, token: string) => value.replaceAll(`/nieuwsbrief/afmelden/${TOKEN}`, `/nieuwsbrief/afmelden/${token}`);
+
+/** Zoals de mail is verstuurd, om te bekijken in de browser. */
+export const viewMailing = ({ html }: RenderedNewsletter) => fillToken(html, TEST_TOKEN).replaceAll('"cid:logo"', '"/logo/logo-mail.png"').replace(/"cid:([0-9a-f-]{36})"/g, '"/api/nieuwsbrief/afbeelding/$1"');
+
+/** Geeft een functie die de mail naar één ontvanger stuurt. De bijlagen worden maar één keer gelezen. */
+export async function prepareMailing({ subject, html, text, images }: RenderedNewsletter) {
+  const attachments = html.includes("cid:") ? await attach(images) : [];
+  return (to: string, token: string) =>
+    sendMail(null, { to: [to], subject, text: fillToken(text, token), design: { html: fillToken(html, token), images: attachments }, unsubscribeUrl: `${appUrl()}/api/nieuwsbrief/afmelden/${token}` });
+}
+
+/** Stuurt een proef. */
 export async function sendTest(content: SiteContent, to: string) {
   const used = new Set<string>();
   const { subject, html, text } = await render(content, { logo: "cid:logo", image: (id) => { used.add(id); return `cid:${id}`; }, leaveUrl: leaveUrl() });
-  const images = await Promise.all([...used].map(async (id) => ({ cid: id, filename: `${id}.jpg`, content: await readMailImage(id) })));
-  const logo = await readFile(path.join(process.cwd(), "public/logo/logo-mail.png"));
-  await sendMail(null, { to: [to], subject: `Proef: ${subject}`, text, design: { html, images: [{ cid: "logo", filename: "logo.png", content: logo }, ...images] } });
+  await sendMail(null, { to: [to], subject: `Proef: ${subject}`, text, design: { html, images: await attach([...used]) } });
 }
