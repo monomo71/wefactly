@@ -53,11 +53,13 @@ export const modulePrice = pgTable(
   (table) => [check("module_price_check", sql`${table.yearPrice} >= 0`)],
 );
 
-/** Wat het extra kost om per kwartaal of per maand te betalen. Er is altijd hoogstens één rij. */
+/** Of pakketten gelden, en wat het extra kost om per kwartaal of per maand te betalen. Er is altijd hoogstens één rij. */
 export const planSettings = pgTable(
   "plan_settings",
   {
     id: integer("id").primaryKey().default(1),
+    /** Uit betekent: geen limiet en geen pakketten in beeld. Zo heeft wie weFactly zelf installeert er geen last van. */
+    isEnabled: boolean("is_enabled").default(false).notNull(),
     quarterPercent: integer("quarter_percent").default(5).notNull(),
     /** Kosten van de betaalprovider per betaling, in centen. */
     quarterCosts: integer("quarter_costs").default(35).notNull(),

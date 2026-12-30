@@ -17,19 +17,21 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import type { DocumentOptions } from "@/lib/document-lines";
 import type { FormResult } from "@/lib/form-result";
+import type { InvoiceQuota } from "@/lib/invoice-quota";
 import { formatEuro } from "@/lib/price";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
+import { useQuotaDialog } from "../_plan/quota-dialog";
 import { createInvoiceFromQuote, deleteQuote, getQuoteCopy, setQuoteStatus } from "./actions";
 import { getQuoteStatus, type Quote, type QuoteCopy, type QuoteState, quoteStatuses, type QuoteStatus, quoteTransitions } from "./quote";
 import { QuotePanel } from "./quote-panel";
 
-type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean; openId?: string };
+type QuotesViewProps = { quotes: Quote[]; options: DocumentOptions; quota: InvoiceQuota | null; defaults: { vatRate: number; validUntil: string }; today: string; canMail: boolean; openId?: string };
 
 const tones: Record<QuoteStatus, Tone> = { draft: "neutral", sent: "blue", expired: "red", accepted: "green", declined: "amber", invoiced: "purple" };
 const sum = (quotes: Quote[]) => quotes.reduce((total, quote) => total + Math.round(quote.totalIncl * 100), 0) / 100;
 
-export function QuotesView({ quotes, options, defaults, today, canMail, openId }: QuotesViewProps) {
+export function QuotesView({ quotes, options, quota, defaults, today, canMail, openId }: QuotesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; quote: Quote | null; copy: QuoteCopy | null }>({ open: false, key: 0, quote: null, copy: null });
@@ -46,6 +48,7 @@ export function QuotesView({ quotes, options, defaults, today, canMail, openId }
   const [statusFilter, setStatusFilter] = useState("");
   const [pending, startTransition] = useTransition();
   const mail = useSendPanel("quote", canMail);
+  const limit = useQuotaDialog(quota, "Offertes maken en versturen kan gewoon door.");
 
   const statusOf = (quote: Quote) => getQuoteStatus(quote, today);
   const withStatus = (status: QuoteStatus) => quotes.filter((quote) => statusOf(quote) === status);
@@ -159,7 +162,7 @@ export function QuotesView({ quotes, options, defaults, today, canMail, openId }
             label: "Factuur maken",
             icon: ReceiptIcon,
             isVisible: (quote) => !quote.hasInvoice && (quote.status === "sent" || quote.status === "accepted"),
-            onClick: (quote) => run(() => createInvoiceFromQuote(quote.id), "Conceptfactuur staat klaar", () => router.push("/facturen")),
+            onClick: (quote) => limit.check() && run(() => createInvoiceFromQuote(quote.id), "Conceptfactuur staat klaar", () => router.push("/facturen")),
           },
           { label: "Geaccepteerd", icon: ThumbsUpIcon, isVisible: canBecome("accepted"), onClick: moveTo("accepted", "Offerte is geaccepteerd") },
           { label: "Afgewezen", icon: ThumbsDownIcon, isVisible: canBecome("declined"), onClick: moveTo("declined", "Offerte is afgewezen") },
@@ -201,6 +204,7 @@ export function QuotesView({ quotes, options, defaults, today, canMail, openId }
         today={today}
       />
       {mail.panel}
+      {limit.dialog}
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

@@ -7,6 +7,7 @@ import { addDays, today } from "@/lib/dates";
 import { getDocumentOptions, toLineValues } from "@/lib/document-data";
 import { getMailAccount } from "@/lib/mail/account";
 import { getMailedOn } from "@/lib/mail/log";
+import { getInvoiceQuota } from "@/lib/plans";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "Offertes" };
 export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[] }> }) {
   const { bekijk } = await searchParams;
   const { organization } = await requireOrganization();
-  const [quotes, draftLines, invoices, options, settings, mailedOn, mailAccount] = await Promise.all([
+  const [quotes, draftLines, invoices, options, settings, mailedOn, mailAccount, quota] = await Promise.all([
     db
       .select({ quote, customerName: customer.name })
       .from(quote)
@@ -38,6 +39,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
     getSettings(organization),
     getMailedOn(organization.id, "quote"),
     getMailAccount(organization.id),
+    getInvoiceQuota(organization.id),
   ]);
   const linesByQuote = Map.groupBy(draftLines, ({ line }) => line.quoteId);
   const invoiced = new Set(invoices.map((item) => item.quoteId));
@@ -63,6 +65,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
         lines: (linesByQuote.get(item.id) ?? []).map(({ line }) => toLineValues(line)),
       }))}
       options={options}
+      quota={quota}
       canMail={mailAccount !== null}
       openId={typeof bekijk === "string" ? bekijk : undefined}
       defaults={{ vatRate: settings.defaultVatRate, validUntil: addDays(date, settings.quoteValidDays) }}

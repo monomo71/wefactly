@@ -155,6 +155,13 @@
       "when": 1798637087373,
       "tag": "0021_pakketten",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798643577301,
+      "tag": "0022_pakket_limiet",
+      "breakpoints": true
     }
   ]
 }

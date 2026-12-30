@@ -15,9 +15,10 @@ import { SummaryList } from "@/components/template/summary-list";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import { addonModules } from "@/lib/modules";
+import { countInvoices } from "@/lib/invoice-quota";
 import { formatEuro } from "@/lib/price";
 
-import { deletePlan } from "./actions";
+import { deletePlan, setPlansEnabled } from "./actions";
 import { PlanPanel } from "./plan-panel";
 
 export type PlanRow = {
@@ -47,10 +48,12 @@ function describeModules(row: PlanRow) {
 /** Bij het pakket Alles betekent nul dat de prijs nog moet komen. */
 const showPrice = (row: PlanRow, cents: number) => (row.kind === "all" && row.yearPrice === 0 ? "Nog geen prijs" : formatEuro(cents / 100));
 
-export function PlansView({ plans, gifts }: { plans: PlanRow[]; gifts: Gift[] }) {
+export function PlansView({ isEnabled, plans, gifts }: { isEnabled: boolean; plans: PlanRow[]; gifts: Gift[] }) {
   const [panel, setPanel] = useState<{ open: boolean; key: number; plan: PlanRow | null }>({ open: false, key: 0, plan: null });
   const [removing, setRemoving] = useState<PlanRow | null>(null);
-  const [, startTransition] = useTransition();
+  const [switching, setSwitching] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const free = plans.find((item) => item.kind === "free");
   const edit = (plan: PlanRow | null) => setPanel((current) => ({ open: true, key: current.key + 1, plan }));
 
   const columns: Column<PlanRow>[] = [
@@ -74,12 +77,22 @@ export function PlansView({ plans, gifts }: { plans: PlanRow[]; gifts: Gift[] })
     });
   }
 
+  function toggle() {
+    setSwitching(false);
+    startTransition(async () => {
+      const result = await setPlansEnabled(!isEnabled);
+      if (result.ok) toast.success(isEnabled ? "Pakketten staan uit" : "Pakketten staan aan");
+      else toast.error(result.message);
+    });
+  }
+
   return (
     <Page
       title="Pakketten"
-      description="Prijzen exclusief btw en zonder losse modules"
+      description={isEnabled ? "Prijzen exclusief btw en zonder losse modules" : "Pakketten staan uit: elk bedrijf factureert zonder limiet"}
       actions={
         <>
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => setSwitching(true)}>{isEnabled ? "Pakketten uitzetten" : "Pakketten aanzetten"}</Button>
           <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/beheer/pakketten/instellingen" />}>Prijzen en toeslagen</Button>
           <Button size="sm" onClick={() => edit(null)}><PlusIcon />Eigen pakket</Button>
         </>
@@ -111,6 +124,19 @@ export function PlansView({ plans, gifts }: { plans: PlanRow[]; gifts: Gift[] })
         />
       </Panel>
       <PlanPanel key={panel.key} open={panel.open} onOpenChange={(open) => setPanel((current) => ({ ...current, open }))} plan={panel.plan} />
+      <ConfirmDialog
+        open={switching}
+        onOpenChange={setSwitching}
+        title={isEnabled ? "Pakketten uitzetten?" : "Pakketten aanzetten?"}
+        description={
+          isEnabled
+            ? "Elk bedrijf kan daarna weer zonder limiet factureren. De pagina Pakket verdwijnt bij de instellingen van bedrijven. Weggegeven pakketten en prijzen blijven bewaard."
+            : `Elk bedrijf zonder weggegeven pakket krijgt ${free?.name ?? "Gratis"}, met ${countInvoices(free?.invoiceLimit ?? 0)} per maand. Dat geldt ook voor je eigen bedrijf. Facturen die deze maand al definitief zijn gemaakt, tellen mee.`
+        }
+        confirmLabel={isEnabled ? "Uitzetten" : "Aanzetten"}
+        destructive={isEnabled}
+        onConfirm={toggle}
+      />
       <ConfirmDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)} title="Pakket verwijderen?" description={`${removing?.name ?? "Dit pakket"} wordt verwijderd. Dat kan alleen als geen bedrijf het heeft.`} confirmLabel="Verwijderen" onConfirm={remove} />
     </Page>
   );

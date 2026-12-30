@@ -18,10 +18,12 @@ import { formatDate } from "@/lib/dates";
 import type { DocumentOptions } from "@/lib/document-lines";
 import type { FormResult } from "@/lib/form-result";
 import { getDue, getInvoiceStatus, invoiceStatuses, type InvoiceStatus, openAmount } from "@/lib/invoice";
+import type { InvoiceQuota } from "@/lib/invoice-quota";
 import { formatEuro } from "@/lib/price";
 import { reminderLabels, type ReminderSettings } from "@/lib/reminders";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
+import { useQuotaDialog } from "../_plan/quota-dialog";
 import { createCreditInvoice, deleteInvoice, finalizeInvoice, getInvoiceCopy, removePayment } from "./actions";
 import { CreditPanel } from "./credit-panel";
 import type { Invoice, InvoiceCopy } from "./invoice";
@@ -32,6 +34,8 @@ import { ReminderPanel } from "./reminder-panel";
 type InvoicesViewProps = {
   invoices: Invoice[];
   options: DocumentOptions;
+  /** Null als er geen limiet is. */
+  quota: InvoiceQuota | null;
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
   canMail: boolean;
@@ -57,7 +61,7 @@ const tones: Record<InvoiceStatus, Tone> = {
 };
 const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + Math.round(amount * 100), 0) / 100;
 
-export function InvoicesView({ invoices, options, defaults, today, canMail, reminderSettings, openId, remindId }: InvoicesViewProps) {
+export function InvoicesView({ invoices, options, quota, defaults, today, canMail, reminderSettings, openId, remindId }: InvoicesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null; copy: InvoiceCopy | null }>({ open: false, key: 0, invoice: null, copy: null });
@@ -81,6 +85,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
   const [statusFilter, setStatusFilter] = useState("");
   const [pending, startTransition] = useTransition();
   const mail = useSendPanel("invoice", canMail);
+  const limit = useQuotaDialog(quota, "Je concept blijft bewaard.");
 
   const statusOf = (invoice: Invoice) => getInvoiceStatus(invoice, today);
   const numberOf = (invoice: Invoice) => invoice.number ?? "Concept";
@@ -88,9 +93,11 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
   const visible = statusFilter ? invoices.filter((invoice) => statusOf(invoice) === statusFilter) : invoices;
   const openPanel = (invoice: Invoice | null, copy: InvoiceCopy | null = null) => setPanel((current) => ({ open: true, key: current.key + 1, invoice, copy }));
   const ask = (kind: Confirmation) => (invoice: Invoice) => setConfirm({ open: true, kind, id: invoice.id, invoice });
+  /** Een creditfactuur telt niet mee voor de limiet. */
+  const mayFinalize = (id: string) => Boolean(invoices.find((item) => item.id === id)?.creditsInvoiceId) || limit.check();
   /** Een concept wordt eerst definitief, want alleen dan heeft de factuur een nummer. */
   const askSend = (id: string, invoice?: Invoice) => {
-    if (mail.checkSetup()) setConfirm({ open: true, kind: "send", id, invoice });
+    if (mail.checkSetup() && mayFinalize(id)) setConfirm({ open: true, kind: "send", id, invoice });
   };
 
   function duplicate(invoice: Invoice) {
@@ -231,6 +238,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
           { label: "Openstaand", value: formatEuro(sum(unsettled.map(openAmount))) },
           { label: "Verlopen", value: formatEuro(sum(unsettled.map((invoice) => getDue(invoice, today)?.amount ?? 0))) },
           { label: "Concepten", value: invoices.filter(isDraft).length },
+          ...(quota ? [{ label: "Definitief deze maand", value: `${quota.used} van ${quota.limit}`, hint: quota.isReached ? `Weer ruimte vanaf ${formatDate(quota.resetsOn, "long")}` : undefined }] : []),
         ]}
       />
       <DataTable
@@ -254,7 +262,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
           { label: "Versturen per e-mail", icon: MailIcon, onClick: (invoice) => (isDraft(invoice) ? askSend(invoice.id, invoice) : mail.open(invoice.id)) },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: (invoice) => openPanel(invoice) },
           { label: "Dupliceren", icon: CopyIcon, isVisible: (invoice) => !invoice.creditsInvoiceId, onClick: duplicate },
-          { label: "Definitief maken", icon: StampIcon, isVisible: isDraft, onClick: ask("finalize") },
+          { label: "Definitief maken", icon: StampIcon, isVisible: isDraft, onClick: (invoice) => mayFinalize(invoice.id) && ask("finalize")(invoice) },
           { label: "Verwijderen", icon: Trash2Icon, isVisible: isDraft, onClick: ask("delete") },
           {
             label: "Betaling vastleggen",
@@ -332,6 +340,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
         onMail={(id, step, costs) => mail.open(id, { type: "reminder", step, costs })}
       />
       {mail.panel}
+      {limit.dialog}
       <ConfirmDialog
         open={confirm.open && current !== undefined}
         onOpenChange={(open) => setConfirm((state) => ({ ...state, open }))}

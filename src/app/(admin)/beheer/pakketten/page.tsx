@@ -14,6 +14,7 @@ export default async function PlansPage() {
   const [plans, settings, gifts] = await Promise.all([listPlans(), getPlanSettings(), listGifts()]);
   return (
     <PlansView
+      isEnabled={settings.isEnabled}
       plans={plans.map(({ id, kind, name, description, yearPrice, invoiceLimit, minModules, freeModules, modules, isPublic }) => ({
         id, kind, name, description, yearPrice, invoiceLimit, minModules, freeModules, modules, isPublic,
         quarterPrice: termPrice(yearPrice, "quarter", settings),

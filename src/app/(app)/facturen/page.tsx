@@ -9,6 +9,7 @@ import { roundEuros } from "@/lib/invoice";
 import { getMailAccount } from "@/lib/mail/account";
 import { getMailedOn } from "@/lib/mail/log";
 import { isRealPayment } from "@/lib/payments";
+import { getInvoiceQuota } from "@/lib/plans";
 import { getReminders, getReminderSettings } from "@/lib/reminder-store";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Facturen" };
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[]; herinner?: string | string[] }> }) {
   const { bekijk, herinner } = await searchParams;
   const { organization } = await requireOrganization();
-  const [invoices, draftLines, options, settings, mailedOn, mailAccount, payments, reminders, reminderSettings] = await Promise.all([
+  const [invoices, draftLines, options, settings, mailedOn, mailAccount, payments, reminders, reminderSettings, quota] = await Promise.all([
     db
       .select({ invoice, customerName: customer.name, customerKind: customer.kind })
       .from(invoice)
@@ -46,6 +47,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       .orderBy(desc(invoicePayment.createdAt)),
     getReminders(db, organization.id),
     getReminderSettings(organization.id),
+    getInvoiceQuota(organization.id),
   ]);
   const linesByInvoice = Map.groupBy(draftLines, ({ line }) => line.invoiceId);
 
@@ -96,6 +98,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         lines: (linesByInvoice.get(item.id) ?? []).map(({ line }) => toLineValues(line)),
       }))}
       options={options}
+      quota={quota}
       canMail={mailAccount !== null}
       reminderSettings={reminderSettings}
       remindId={typeof herinner === "string" ? herinner : undefined}

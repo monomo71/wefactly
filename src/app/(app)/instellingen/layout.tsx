@@ -1,5 +1,7 @@
 import { SettingsShell } from "@/components/template/settings-shell";
+import { getPlanSettings } from "@/lib/plans";
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-  return <SettingsShell>{children}</SettingsShell>;
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const { isEnabled } = await getPlanSettings();
+  return <SettingsShell hasPlans={isEnabled}>{children}</SettingsShell>;
 }

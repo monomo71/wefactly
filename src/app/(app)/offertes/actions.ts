@@ -11,6 +11,8 @@ import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
 import type { FormResult, SaveResult } from "@/lib/form-result";
+import { quotaReached } from "@/lib/invoice-quota";
+import { getInvoiceQuota } from "@/lib/plans";
 import { requireOrganization } from "@/lib/session";
 import { getSettings, takeNextNumber } from "@/lib/settings";
 
@@ -119,6 +121,8 @@ export async function createInvoiceFromQuote(id: string): Promise<FormResult> {
   if (organization.restriction) return paused;
   const organizationId = organization.id;
   if (!isId(id)) return gone;
+  const quota = await getInvoiceQuota(organizationId);
+  if (quota?.isReached) return { ok: false, message: quotaReached(quota) };
   const settings = await getSettings(organization);
 
   const result = await db.transaction(async (tx): Promise<FormResult> => {

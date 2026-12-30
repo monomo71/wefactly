@@ -29,6 +29,8 @@ export const invoice = pgTable(
     status: text("status", { enum: ["draft", "final"] }).default("draft").notNull(),
     /** Pas bij definitief maken uitgegeven, zodat er geen gaten in de nummering komen. */
     number: text("number"),
+    /** De dag van definitief maken. Telt voor de limiet van het pakket. Leeg bij facturen van voor de pakketten. */
+    finalizedOn: date("finalized_on"),
     customerId: uuid("customer_id").notNull(),
     /** Gevuld bij een creditfactuur: de factuur die wordt gecrediteerd. */
     creditsInvoiceId: uuid("credits_invoice_id"),

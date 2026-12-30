@@ -40,7 +40,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Vaste redenen (klaar) bij pauzeren, blokkeren, verwijderen en downloaden. Een eigen tekst kan altijd.
 9. **Pakketten en betalen:**
    - Pakketten, prijzen en toeslagen instellen in Beheer, en een pakket weggeven (klaar).
-   - De limiet van het gratis pakket, met de keuze bij de eerste factuur die er te veel is.
+   - De limiet van het gratis pakket, met de keuze bij de eerste factuur die er te veel is (klaar). Pakketten staan standaard uit; de beheerder zet ze aan in Beheer. Een factuur telt in de maand waarin hij definitief wordt.
    - Betalen en automatisch verlengen via Mollie van de eigenaar van weFactly, met een factuur voor het bedrijf.
    - Niet betaald: herinneren en daarna terug naar Gratis.
    - Een mail na 12 maanden niet inloggen. Reageert niemand, dan krijgt de beheerder een bericht en kan die het verwijderen aankondigen.

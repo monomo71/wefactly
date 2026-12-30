@@ -118,6 +118,15 @@ export async function giveOrganizationPlan(organizationId: string, values: Recor
   return result;
 }
 
+/** Zet de limiet en de pagina Pakket aan of uit, voor alle bedrijven. */
+export async function setPlansEnabled(isEnabled: boolean): Promise<ActionResult> {
+  await requirePlatformAdmin();
+  await getPlanSettings();
+  await db.update(planSettings).set({ isEnabled: isEnabled === true }).where(eq(planSettings.id, 1));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 const settingsSchema = z.object({ quarterPercent: whole(0, 100), quarterCosts: cents, monthPercent: whole(0, 100), monthCosts: cents });
 
 export async function savePlanSettings(values: Record<string, FormDataEntryValue>): Promise<FormResult> {

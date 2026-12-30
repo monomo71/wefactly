@@ -10,6 +10,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 - Pakketten in Beheer: namen, prijzen, limiet, bundelkorting en de toeslag voor betalen per kwartaal of per maand
 - Zelf een pakket samenstellen en gratis weggeven aan een bedrijf, met of zonder einddatum
+- Pakketten aan- of uitzetten in Beheer. Standaard staan ze uit en kan elk bedrijf zonder limiet factureren
+- Limiet op het aantal definitieve facturen per maand, met een teller bij Facturen en een keuze als ze op zijn
+- Pagina Pakket bij Instellingen: je pakket, de stand van deze maand, de prijzen en waarom per maand betalen meer kost
 
 ## 0.11.0
 

@@ -47,6 +47,8 @@ Je hebt [Node.js](https://nodejs.org) 22 of nieuwer, [Docker](https://www.docker
 
 Jezelf beheerder van de hele installatie maken: registreer eerst in de app en voer dan `npm run beheerder -- jouw@email.nl` uit. De beheeromgeving staat op `/beheer`.
 
+Op een eigen installatie kan elk bedrijf zonder limiet factureren. Wil je weFactly aan anderen aanbieden met pakketten en een limiet, zet die dan aan bij `/beheer/pakketten`.
+
 ### E-mail instellen
 
 E-mail stel je op twee plekken in:

@@ -7,7 +7,7 @@ import { settingsNavigation } from "@/lib/settings-navigation";
 import { cn } from "@/lib/utils";
 
 /** Instellingen in drie kolommen: hoofdmenu, submenu en de velden. Op een smal scherm staat het submenu boven de velden. */
-export function SettingsShell({ children }: { children: React.ReactNode }) {
+export function SettingsShell({ hasPlans, children }: { hasPlans: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -21,7 +21,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             <div key={group.title} className="flex shrink-0 flex-col gap-2">
               <h2 className="type-label px-3 text-muted-foreground">{group.title}</h2>
               <ul className="flex gap-0.5 lg:flex-col">
-                {group.items.map((item) => {
+                {group.items.filter((item) => hasPlans || !item.needsPlans).map((item) => {
                   const active = pathname === item.href;
                   return (
                     <li key={item.href}>

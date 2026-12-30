@@ -12,7 +12,9 @@ import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns }
 import { parseDocument } from "@/lib/document-lines";
 import { fieldErrors, type FormResult, type SaveResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
+import { quotaReached } from "@/lib/invoice-quota";
 import { isRealPayment, toCents, toEuros, updateSettlement } from "@/lib/payments";
+import { claimInvoiceQuota } from "@/lib/plans";
 import { formatEuro } from "@/lib/price";
 import { claimReminder, getOpenCosts } from "@/lib/reminder-store";
 import { type ReminderStep, reminderSteps } from "@/lib/reminders";
@@ -142,6 +144,10 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
     const [draft] = await tx.select().from(invoice).where(ofInvoice(id, organizationId)).for("update");
     if (!draft) return gone;
     if (draft.status !== "draft") return locked;
+    if (!draft.creditsInvoiceId) {
+      const quota = await claimInvoiceQuota(tx, organizationId);
+      if (quota?.isReached) return { ok: false, message: quotaReached(quota) };
+    }
 
     const parties = await getCurrentParties(tx, organization, draft.customerId);
     const missing = missingDetails(parties);
@@ -172,7 +178,7 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
         .where(and(eq(invoice.organizationId, organizationId), eq(invoice.number, candidate)));
       return Boolean(taken);
     });
-    await tx.update(invoice).set({ status: "final", number, parties, ...totalColumns(totals), ...depositColumns(draft, totals.incl) }).where(ofInvoice(id, organizationId));
+    await tx.update(invoice).set({ status: "final", number, finalizedOn: today(), parties, ...totalColumns(totals), ...depositColumns(draft, totals.incl) }).where(ofInvoice(id, organizationId));
     await updateSettlement(tx, organizationId, id);
     return { ok: true };
   });

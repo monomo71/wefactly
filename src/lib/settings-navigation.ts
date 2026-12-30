@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  PackageIcon,
   CreditCardIcon,
   BellRingIcon,
   BuildingIcon,
@@ -15,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type SettingsItem = { title: string; description: string; href: string; icon: LucideIcon };
+export type SettingsItem = { title: string; description: string; href: string; icon: LucideIcon; /** Alleen in beeld als pakketten aanstaan in Beheer. */ needsPlans?: boolean };
 export type SettingsGroup = { title: string; items: SettingsItem[] };
 
 /** Het submenu van Instellingen. Een nieuwe instelling voeg je hier toe, met een eigen map in app/(app)/instellingen. */
@@ -48,6 +49,7 @@ export const settingsNavigation: SettingsGroup[] = [
   {
     title: "Organisatie",
     items: [
+      { title: "Pakket", description: "Wat je hebt en wat je kunt kiezen", href: "/instellingen/pakket", icon: PackageIcon, needsPlans: true },
       { title: "Gebruikers", description: "Toegang en rechten", href: "/instellingen/gebruikers", icon: ShieldIcon },
       { title: "Logboek", description: "Wat er wanneer naar wie is verstuurd", href: "/instellingen/logboek", icon: HistoryIcon },
       { title: "Back-up", description: "Je hele administratie downloaden", href: "/instellingen/back-up", icon: ArchiveIcon },
