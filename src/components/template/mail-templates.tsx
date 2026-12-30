@@ -267,7 +267,7 @@ function StylePanel({ open, onOpenChange, example, style, sender, save }: PanelP
           <SwitchField
             name="showLogo"
             label="Logo bovenaan"
-            description="Uit betekent dat je bedrijfsnaam er staat."
+            description="Uit betekent dat de naam er als tekst staat."
             defaultChecked={draft.showLogo}
             onCheckedChange={(showLogo) => setDraft((current) => ({ ...current, showLogo }))}
           />

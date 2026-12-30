@@ -1,5 +1,10 @@
 # weFactly
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/logo/logo-donker.svg">
+  <img src="public/logo/logo-licht.svg" alt="Logo van weFactly" width="320">
+</picture>
+
 Open-source programma voor facturen en administratie, in het Nederlands. Je draait het op je eigen computer of server.
 
 - **Klanten** met meerdere contactpersonen en eigen klantgroepen

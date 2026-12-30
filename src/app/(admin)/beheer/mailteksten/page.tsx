@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { MailTemplates } from "@/components/template/mail-templates";
-import { getMailSender, getMailStyle, getTemplates } from "@/lib/mail/template-store";
+import { getMailSender, getMailStyle, getTemplates, platformLogo } from "@/lib/mail/template-store";
 import { requirePlatformAdmin } from "@/lib/session";
 
 import { savePlatformStyle, savePlatformText } from "./actions";
@@ -16,7 +16,7 @@ export default async function PlatformMailTemplatesPage() {
       description="Mails van weFactly zelf aan gebruikers"
       templates={templates}
       style={style}
-      sender={{ name, logoUrl: null, footer }}
+      sender={{ name, logoUrl: platformLogo.url, footer }}
       canEdit
       actions={{ saveTemplate: savePlatformText, saveStyle: savePlatformStyle }}
     />

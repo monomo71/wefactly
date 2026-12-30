@@ -8,6 +8,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
+- Nieuw logo van weFactly in het menu, op de inlogpagina's, in de mails van weFactly zelf en als icoon in de browser
 - Grootte van het logo op offertes en facturen kiezen, met een voorbeeldfactuur
 - Overzicht van bedrijven in Beheer: sinds wanneer, laatst actief en het aantal facturen per maand
 - Een bedrijf pauzeren of blokkeren in Beheer, met een reden die het bedrijf op het scherm en in de mail leest

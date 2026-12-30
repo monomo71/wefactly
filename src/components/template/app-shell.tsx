@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Logo } from "@/components/template/logo";
 import { NotificationBell } from "@/components/template/notification-bell";
 import { UserMenu, type UserMenuProps } from "@/components/template/user-menu";
 import { ThemeToggle } from "@/components/template/theme-toggle";
@@ -46,9 +47,8 @@ export function AppShell({ area, account, children }: AppShellProps) {
     <SidebarProvider>
       <Sidebar role="complementary" aria-label="Menu">
         <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-5">
-          <Link href="/" className="flex items-center gap-3 text-xl font-bold tracking-tight">
-            <span aria-hidden className="size-5 bg-foreground" />
-            weFactly
+          <Link href="/" className="self-start">
+            <Logo />
           </Link>
         </SidebarHeader>
         <SidebarContent className="py-4">

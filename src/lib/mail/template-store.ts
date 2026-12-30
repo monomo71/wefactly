@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import sharp from "sharp";
 import { z } from "zod";
@@ -103,10 +105,13 @@ export async function getMailSender(owner: MailOwner) {
   };
 }
 
+/** Het logo in mails van weFactly zelf. */
+export const platformLogo = { url: "/logo/logo-mail.png", read: () => readFile(path.join(process.cwd(), "public/logo/logo-mail.png")) };
+
 /** Logo als bijlage in de mail, zodat het ook zichtbaar is als weFactly niet op internet staat. */
-async function loadLogo(logoId: string) {
+async function loadLogo(read: () => Promise<Buffer>) {
   try {
-    const content = await readImage("logo", logoId, "groot");
+    const content = await read();
     const { width = 1, height = 1 } = await sharp(content).metadata();
     const scale = Math.min(1, 220 / width, 64 / height);
     return { content, width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
@@ -119,7 +124,9 @@ async function loadLogo(logoId: string) {
 
 export async function getMailLayout(owner: MailOwner): Promise<{ layout: MailLayout; logo: Buffer | null }> {
   const [style, sender] = await Promise.all([getMailStyle(owner), getMailSender(owner)]);
-  const logo = style.showLogo && sender.logoId ? await loadLogo(sender.logoId) : null;
+  const { logoId } = sender;
+  const read = owner === null ? platformLogo.read : logoId ? () => readImage("logo", logoId, "groot") : null;
+  const logo = style.showLogo && read ? await loadLogo(read) : null;
   return {
     layout: {
       accentColor: style.accentColor,
