@@ -1,7 +1,7 @@
 import { Fragment, isValidElement } from "react";
 import { FilterXSS } from "xss";
 
-import { appSlugs, safeHref, type SiteBlock, type SiteData } from "@/lib/website/shared";
+import { appSlugs, fillIn, safeHref, type SiteBlock, type SiteData } from "@/lib/website/shared";
 
 import { Audience, type AudienceProps } from "./audience";
 import { Changelog } from "./changelog";
@@ -9,14 +9,17 @@ import { Closing, type ClosingProps } from "./closing";
 import { FeatureList, type FeatureListProps } from "./feature-list";
 import { Features, type FeaturesProps } from "./features";
 import { Hero, type HeroProps } from "./hero";
+import { KnowledgeIndex, type KnowledgeIndexProps } from "./knowledge-index";
 import { ModuleBuilder, type ModuleBuilderProps } from "./module-builder";
 import { PlanTable, type PlanTableProps } from "./plan-table";
+import { PostIndex, type PostIndexProps } from "./post-index";
 import { Pricing, type PricingProps } from "./pricing";
+import { QuestionIndex, type QuestionIndexProps } from "./question-index";
 import { Questions, type QuestionsProps } from "./questions";
 import { Savings, type SavingsProps } from "./savings";
 import { type FooterProps, SiteFooter } from "./site-footer";
 import { type HeaderProps, SiteHeader } from "./site-header";
-import { ImageBlock, type ImageBlockProps, ImageText, type ImageTextProps, PageTitle, type PageTitleProps, RichText, type RichTextProps } from "./text-blocks";
+import { ImageBlock, type ImageBlockProps, ImageText, type ImageTextProps, PageTitle, type PageTitleProps, RichText, type RichTextProps, Steps, type StepsProps, Tip, type TipProps } from "./text-blocks";
 
 /** Wat je per blok in de editor invult. De rest komt uit `SiteData`. */
 export type BlockProps = {
@@ -33,6 +36,11 @@ export type BlockProps = {
   RichText: RichTextProps;
   ImageText: ImageTextProps;
   ImageBlock: ImageBlockProps;
+  Steps: StepsProps;
+  Tip: TipProps;
+  KnowledgeIndex: Omit<KnowledgeIndexProps, "categories" | "articles" | "search">;
+  QuestionIndex: Omit<QuestionIndexProps, "categories" | "questions">;
+  PostIndex: Omit<PostIndexProps, "posts">;
   Changelog: Record<never, never>;
   Closing: ClosingProps;
   SiteHeader: HeaderProps;
@@ -55,6 +63,11 @@ export const blocks: { [Type in BlockType]: (props: BlockProps[Type], data: Site
   RichText: (props) => <RichText {...props} />,
   ImageText: (props) => <ImageText {...props} />,
   ImageBlock: (props) => <ImageBlock {...props} />,
+  Steps: (props) => <Steps {...props} />,
+  Tip: (props) => <Tip {...props} />,
+  KnowledgeIndex: (props, data) => <KnowledgeIndex {...props} categories={data.categories} articles={data.articles} search={data.search} />,
+  QuestionIndex: (props, data) => <QuestionIndex {...props} categories={data.categories.filter((item) => item.kind === "question")} questions={data.questions.map((item) => (isMissing(item.more, data.publishedSlugs) ? { ...item, more: { label: "", href: "" } } : item))} />,
+  PostIndex: (props, data) => <PostIndex {...props} posts={data.posts} />,
   Changelog: (_, data) => <Changelog releases={data.releases} />,
   Closing: (props) => <Closing {...props} />,
   SiteHeader: (props) => <SiteHeader {...props} />,
@@ -71,14 +84,11 @@ const cleaner = new FilterXSS({
 
 type PrepareOptions = { data: SiteData; isHome: boolean; hideMissing: boolean };
 
-/** Vult de vaste woorden tussen haken in, en houdt het euroteken bij het bedrag. */
-export const fillIn = (text: string, data: SiteData) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replace(/€ (?=\d)/g, "€\u00a0");
-
 /** Een pagina van de site die niet (meer) online staat. */
 function isMissing(value: unknown, published: string[]) {
   if (typeof value !== "object" || value === null || !("href" in value) || typeof value.href !== "string") return false;
-  const [, slug] = value.href.match(/^\/([a-z0-9-]+)(?:[/?#]|$)/) ?? [];
-  return slug !== undefined && !appSlugs.includes(slug) && !published.includes(slug);
+  const [, path] = value.href.match(/^\/([a-z0-9-]+(?:\/[a-z0-9-]+)?)\/?(?:[?#]|$)/) ?? [];
+  return path !== undefined && !appSlugs.includes(path.split("/")[0]) && !published.includes(path);
 }
 
 /** Vult prijzen in, maakt links veilig en haalt links weg naar pagina's die er niet zijn. Invoervelden van de editor blijven met rust. */
@@ -90,7 +100,11 @@ export function prepare(value: unknown, options: PrepareOptions, key = ""): unkn
       return options.isHome && href.startsWith("/#") ? href.slice(1) : href;
     }
     const text = fillIn(value, options.data);
-    return key === "body" ? <div dangerouslySetInnerHTML={{ __html: cleaner.process(text) }} /> : text;
+    if (key !== "body") return text;
+    const html = cleaner.process(text);
+    // In lopende tekst blijven de woorden staan en verdwijnt alleen de link.
+    const linked = options.hideMissing ? html.replace(/<a href="([^"]*)">([\s\S]*?)<\/a>/g, (link, href: string, words: string) => (isMissing({ href }, options.data.publishedSlugs) ? words : link)) : html;
+    return <div dangerouslySetInnerHTML={{ __html: linked }} />;
   }
   if (Array.isArray(value)) return value.filter((item) => !options.hideMissing || !isMissing(item, options.data.publishedSlugs)).map((item) => prepare(item, options));
   if (typeof value !== "object" || value === null || isValidElement(value)) return value;

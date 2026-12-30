@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
-import type { SiteContent } from "@/lib/website/shared";
+import type { SiteContent, SitePicture } from "@/lib/website/shared";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
@@ -18,13 +18,28 @@ export const siteSettings = pgTable(
   (table) => [check("site_settings_one_check", sql`${table.id} = 1`)],
 );
 
-/** Pagina's van de openbare website. Bezoekers zien alleen `published`. */
+/** Rubrieken van de kennisbank en van de veelgestelde vragen. */
+export const siteCategory = pgTable(
+  "site_category",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind", { enum: ["article", "question"] }).notNull(),
+    locale: text("locale").default("nl").notNull(),
+    name: text("name").notNull(),
+    description: text("description").default("").notNull(),
+    position: integer("position").default(0).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("site_category_name_unique").on(table.locale, table.kind, table.name)],
+);
+
+/** Pagina's, artikelen en blogberichten van de openbare website. Bezoekers zien alleen `published`. */
 export const sitePage = pgTable(
   "site_page",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** `frame` is het menu bovenaan en de onderkant, die op elke pagina staan. */
-    kind: text("kind", { enum: ["page", "frame"] }).default("page").notNull(),
+    /** `frame` is het menu bovenaan en de onderkant. `article` hoort bij de kennisbank en `post` bij de blog. */
+    kind: text("kind", { enum: ["page", "frame", "article", "post"] }).default("page").notNull(),
     locale: text("locale").default("nl").notNull(),
     /** Dezelfde pagina in een andere taal heeft dezelfde sleutel. */
     translationKey: uuid("translation_key").defaultRandom().notNull(),
@@ -35,6 +50,18 @@ export const sitePage = pgTable(
     seoTitle: text("seo_title").default("").notNull(),
     seoDescription: text("seo_description").default("").notNull(),
     isHidden: boolean("is_hidden").default(false).notNull(),
+    /** De velden hieronder zijn alleen voor artikelen en blogberichten. */
+    categoryId: uuid("category_id").references(() => siteCategory.id, { onDelete: "set null" }),
+    position: integer("position").default(0).notNull(),
+    summary: text("summary").default("").notNull(),
+    cover: jsonb("cover").$type<SitePicture>(),
+    authorName: text("author_name").default("").notNull(),
+    postedOn: date("posted_on", { mode: "string" }),
+    /** De gepubliceerde tekst zonder opmaak, om in te zoeken. */
+    searchText: text("search_text").default("").notNull(),
+    /** Hoeveel bezoekers zeiden dat het wel of niet hielp. */
+    helpedCount: integer("helped_count").default(0).notNull(),
+    notHelpedCount: integer("not_helped_count").default(0).notNull(),
     draft: jsonb("draft").$type<SiteContent>().notNull(),
     published: jsonb("published").$type<SiteContent>(),
     /** Gaat bij elke keer opslaan omhoog. Zo overschrijft een tweede venster geen nieuwer werk. */
@@ -59,6 +86,27 @@ export const sitePageVersion = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index("site_page_version_page_idx").on(table.pageId, table.createdAt)],
+);
+
+/** Veelgestelde vragen. */
+export const siteQuestion = pgTable(
+  "site_question",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locale: text("locale").default("nl").notNull(),
+    translationKey: uuid("translation_key").defaultRandom().notNull(),
+    categoryId: uuid("category_id").references(() => siteCategory.id, { onDelete: "set null" }),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    /** Pagina of artikel met meer uitleg. */
+    moreHref: text("more_href").default("").notNull(),
+    position: integer("position").default(0).notNull(),
+    isPublished: boolean("is_published").default(true).notNull(),
+    helpedCount: integer("helped_count").default(0).notNull(),
+    notHelpedCount: integer("not_helped_count").default(0).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("site_question_translation_unique").on(table.translationKey, table.locale)],
 );
 
 /** Afbeeldingen voor de website. Het id is ook de naam van het bestand. */

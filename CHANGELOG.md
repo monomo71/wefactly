@@ -10,6 +10,10 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 - Openbare website van weFactly, die je zelf beheert in Beheer. Standaard staat hij uit en komen bezoekers op de inlogpagina
 - Pagina's maken en bewerken door blokken te slepen, met eigen teksten en afbeeldingen, een voorbeeld voor computer, tablet en telefoon, en automatisch bewaren als concept
+- Kennisbank met rubrieken en een zoekfunctie, met 15 artikelen om mee te beginnen
+- Pagina met veelgestelde vragen, met rubrieken en een zoekfunctie
+- Blog met een overzicht en een eigen omslag per bericht
+- Bezoekers laten weten of een artikel of antwoord hielp. In Beheer zie je hoe vaak
 - Publiceren, offline halen en een vorige versie terugzetten
 - Prijzen, een vergelijking van je pakketten en de wijzigingen per versie vullen zichzelf in
 - Kant-en-klare pagina's voor prijzen, functies en wijzigingen

@@ -61,3 +61,44 @@ export function ImageBlock({ image, caption, width }: ImageBlockProps) {
     </figure>
   );
 }
+
+export type StepsProps = { anchor?: string; title: React.ReactNode; items: { title: React.ReactNode; text: React.ReactNode; image: SitePicture | null }[] };
+
+/** Uitleg in genummerde stappen, met een schermafbeelding als dat helpt. */
+export function Steps({ anchor, title, items }: StepsProps) {
+  return (
+    <section id={anchor || undefined} className="py-14 lg:py-20">
+      <div className="site-shell">
+        {title && <h2 className="site-subheading mb-8">{title}</h2>}
+        <ol className="max-w-[46rem]">
+          {items.map((item, index) => (
+            <li key={index} className="grid grid-cols-[3.5rem_1fr] border-t py-7">
+              <span aria-hidden className="font-heading text-4xl leading-none text-[#c2188f]">{index + 1}</span>
+              <div>
+                <p className="text-xl font-medium">{item.title}</p>
+                <p className="mt-1.5 text-lg leading-relaxed text-muted-foreground">{item.text}</p>
+                {item.image && <Picture image={item.image} sizes="(min-width: 64rem) 40rem, 85vw" className="mt-5 w-full border" />}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+export type TipProps = { title: React.ReactNode; text: React.ReactNode };
+
+/** Een opvallende tip of waarschuwing tussen de tekst. */
+export function Tip({ title, text }: TipProps) {
+  return (
+    <section className="py-8">
+      <div className="site-shell">
+        <div className="max-w-[46rem] bg-[#f3ecfb] p-7">
+          <p className="text-xl font-medium">{title}</p>
+          <p className="mt-2 text-lg leading-relaxed">{text}</p>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -10,6 +10,6 @@ export const metadata: Metadata = { title: "Website" };
 export default async function WebsitePage() {
   await requirePlatformAdmin();
   await ensureWebsite();
-  const [isEnabled, pages] = await Promise.all([isSiteEnabled(), listSitePages()]);
+  const [isEnabled, pages] = await Promise.all([isSiteEnabled(), listSitePages("page", "frame")]);
   return <WebsiteView isEnabled={isEnabled} pages={pages.filter((page) => page.kind === "page")} frame={pages.find((page) => page.kind === "frame")!} />;
 }

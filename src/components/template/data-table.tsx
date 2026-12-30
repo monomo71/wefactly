@@ -7,11 +7,13 @@ import {
   ArrowUpIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  EllipsisIcon,
   SearchIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -33,6 +35,8 @@ export type RowAction<Row> = {
   onClick: (row: Row) => void;
   /** Laat weg als de actie voor elke rij geldt. */
   isVisible?: (row: Row) => boolean;
+  /** Staat in het menu Meer, voor een overzicht met veel acties. */
+  isExtra?: boolean;
 };
 
 type DataTableProps<Row> = {
@@ -167,7 +171,7 @@ export function DataTable<Row>({
                       // Schuift bij de aangewezen rij in beeld als de tabel breder is dan het scherm.
                       <TableCell className="right-0 py-1.5 pr-2 pl-0 transition-colors group-focus-within/row:bg-background group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] pointer-fine:group-focus-within/row:sticky pointer-fine:group-hover/row:sticky">
                         <div className="flex justify-end opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100">
-                          {rowActions.filter((action) => action.isVisible?.(row) ?? true).map((action) => (
+                          {rowActions.filter((action) => !action.isExtra && (action.isVisible?.(row) ?? true)).map((action) => (
                             <Tooltip key={action.label}>
                               <TooltipTrigger
                                 render={
@@ -185,6 +189,7 @@ export function DataTable<Row>({
                               <TooltipContent>{action.label}</TooltipContent>
                             </Tooltip>
                           ))}
+                          <ExtraActions row={row} label={getRowLabel(row)} actions={rowActions.filter((action) => action.isExtra && (action.isVisible?.(row) ?? true))} />
                         </div>
                       </TableCell>
                     )}
@@ -252,5 +257,17 @@ export function DataTable<Row>({
         </>
       )}
     </section>
+  );
+}
+
+function ExtraActions<Row>({ row, label, actions }: { row: Row; label: string; actions: RowAction<Row>[] }) {
+  if (actions.length === 0) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Meer: ${label}`} />}><EllipsisIcon /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {actions.map((action) => <DropdownMenuItem key={action.label} onClick={() => action.onClick(row)}><action.icon />{action.label}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

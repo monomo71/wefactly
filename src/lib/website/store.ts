@@ -1,19 +1,21 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { z } from "zod";
 
 import { isBlockType } from "@/components/site/blocks";
 import { db } from "@/db";
-import { siteImage, sitePage, sitePageVersion, siteSettings } from "@/db/schema";
+import { siteCategory, siteImage, sitePage, sitePageVersion, siteQuestion, siteSettings } from "@/db/schema";
 import { formatMoment, today } from "@/lib/dates";
 import { addonModules } from "@/lib/modules";
 import { getPlanSettings, listPlans } from "@/lib/plans";
 
 import { readReleases } from "./changelog";
 import { firstPages, frameTemplate, STARTER_VERSION } from "./defaults";
-import { DEFAULT_LOCALE, type SiteContent, type SiteData } from "./shared";
+import { getLibrary, plainText } from "./library";
+import { ARTICLES_SLUG, DEFAULT_LOCALE, fillIn, type PageKind, pathOf, POSTS_SLUG, type SiteContent, type SiteData } from "./shared";
+import { starterArticles, starterCategories, starterPosts, starterQuestions } from "./starters";
 
 /** Lezen en opslaan van de openbare website. */
 
@@ -22,6 +24,24 @@ const MAX_CONTENT_BYTES = 1_000_000;
 
 export const isSiteEnabled = cache(async () => (await db.select().from(siteSettings))[0]?.isEnabled ?? false);
 export const setSiteEnabled = (isEnabled: boolean) => db.insert(siteSettings).values({ id: 1, isEnabled }).onConflictDoUpdate({ target: siteSettings.id, set: { isEnabled } });
+
+/** Vanaf dit nummer hoort de kennisbank bij de startpagina's. */
+const LIBRARY_SINCE = 3;
+
+/** De eerste rubrieken, artikelen, berichten en vragen. */
+async function addLibrary(tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
+  await tx.insert(siteCategory).values(starterCategories.map((category, position) => ({ ...category, position }))).onConflictDoNothing();
+  const categories = await tx.select().from(siteCategory).where(eq(siteCategory.locale, DEFAULT_LOCALE));
+  const categoryId = (kind: "article" | "question", name: string) => categories.find((item) => item.kind === kind && item.name === name)?.id;
+  await tx
+    .insert(sitePage)
+    .values([
+      ...starterArticles.map(({ category, content, ...article }, position) => ({ ...article, kind: "article" as const, categoryId: categoryId("article", category), position, draft: content })),
+      ...starterPosts.map(({ content, ...post }) => ({ ...post, kind: "post" as const, draft: content })),
+    ])
+    .onConflictDoNothing();
+  if ((await tx.$count(siteQuestion)) === 0) await tx.insert(siteQuestion).values(starterQuestions.map(({ category, ...question }, position) => ({ ...question, categoryId: categoryId("question", category), position })));
+}
 
 /**
  * Zet de startpagina's klaar, ook als een nieuwe versie van weFactly er meer heeft. Een verwijderde pagina komt niet terug.
@@ -40,6 +60,7 @@ export async function ensureWebsite() {
         .set({ draft: content })
         .where(and(eq(sitePage.kind, page.kind), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, page.slug), eq(sitePage.revision, 1), isNull(sitePage.published)));
     }
+    if (from < LIBRARY_SINCE) await addLibrary(tx);
     await tx.insert(siteSettings).values({ id: 1, starterVersion: STARTER_VERSION }).onConflictDoUpdate({ target: siteSettings.id, set: { starterVersion: STARTER_VERSION } });
   });
 }
@@ -52,28 +73,56 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     readReleases(),
     db.select({ slug: sitePage.slug }).from(sitePage).where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), isNotNull(sitePage.published))),
   ]);
+  const library = await getLibrary(published.map((row) => row.slug));
+  const words = {
+    yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
+    freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
+    year: Number(today().slice(0, 4)),
+  };
+  const card = <Card extends { title: string; summary: string }>(item: Card) => ({ ...item, title: fillIn(item.title, words), summary: fillIn(item.summary, words) });
   return {
+    ...library,
+    ...words,
+    articles: library.articles.map(card),
+    posts: library.posts.map(card),
+    questions: library.questions.map((item) => ({ ...item, question: fillIn(item.question, words), answer: fillIn(item.answer, words) })),
+    search: null,
     // Een bundel heeft zijn eigen uitleg nodig en krijgt later een eigen blok.
     plans: plans.filter((plan) => plan.isPublic && (plan.kind === "free" || plan.kind === "basic")).map(({ id, name, description, yearPrice, invoiceLimit }) => ({ id, name, description, yearPrice, invoiceLimit })),
     surcharges: { quarterPercent: settings.quarterPercent, quarterCosts: settings.quarterCosts, monthPercent: settings.monthPercent, monthCosts: settings.monthCosts },
-    yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
-    freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
     modules: addonModules.map(({ key, name, description }) => ({ key, name, description })),
     releases,
-    year: Number(today().slice(0, 4)),
-    publishedSlugs: published.map((row) => row.slug),
   };
 });
 
 /** Wat een bezoeker op dit adres ziet, of null als de website uit staat of de pagina er niet is. */
-export const getPublishedPage = cache(async (slug: string) => {
+export const getPublishedPage = cache(async (slug: string, kind: Exclude<PageKind, "frame"> = "page") => {
   if (!(await isSiteEnabled())) return null;
+  // Zonder overzicht zijn de artikelen en berichten ook niet te zien.
+  if (kind !== "page" && !(await getPublishedPage(kind === "article" ? ARTICLES_SLUG : POSTS_SLUG))) return null;
   const [page] = await db
-    .select({ slug: sitePage.slug, title: sitePage.title, seoTitle: sitePage.seoTitle, seoDescription: sitePage.seoDescription, isHidden: sitePage.isHidden, content: sitePage.published })
+    .select({
+      id: sitePage.id,
+      kind: sitePage.kind,
+      slug: sitePage.slug,
+      title: sitePage.title,
+      seoTitle: sitePage.seoTitle,
+      seoDescription: sitePage.seoDescription,
+      isHidden: sitePage.isHidden,
+      summary: sitePage.summary,
+      categoryId: sitePage.categoryId,
+      cover: sitePage.cover,
+      authorName: sitePage.authorName,
+      postedOn: sitePage.postedOn,
+      publishedAt: sitePage.publishedAt,
+      content: sitePage.published,
+    })
     .from(sitePage)
-    .where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, slug)));
+    .where(and(eq(sitePage.kind, kind), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, slug)));
   return page?.content ? { ...page, content: page.content } : null;
 });
+
+export const isPageOnline = async (slug: string) => (await db.$count(sitePage, and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), eq(sitePage.slug, slug), isNotNull(sitePage.published)))) > 0;
 
 /** Menu en onderkant. Zonder publicatie gelden de standaardteksten. */
 export async function getFrame(isDraft = false): Promise<SiteContent> {
@@ -81,7 +130,7 @@ export async function getFrame(isDraft = false): Promise<SiteContent> {
   return (isDraft ? frame?.draft : frame?.published) ?? frameTemplate;
 }
 
-export async function listSitePages() {
+export async function listSitePages(...kinds: PageKind[]) {
   const rows = await db
     .select({
       id: sitePage.id,
@@ -94,11 +143,21 @@ export async function listSitePages() {
       isPublished: sql<boolean>`${sitePage.published} is not null`,
       hasChanges: sql<boolean>`${sitePage.published} is not null and ${sitePage.draft} <> ${sitePage.published}`,
       draftSavedAt: sitePage.draftSavedAt,
+      categoryId: sitePage.categoryId,
+      categoryName: siteCategory.name,
+      summary: sitePage.summary,
+      coverId: sql<string | null>`${sitePage.cover}->>'id'`,
+      coverAlt: sql<string | null>`${sitePage.cover}->>'alt'`,
+      authorName: sitePage.authorName,
+      postedOn: sitePage.postedOn,
+      helpedCount: sitePage.helpedCount,
+      notHelpedCount: sitePage.notHelpedCount,
     })
     .from(sitePage)
-    .where(eq(sitePage.locale, DEFAULT_LOCALE))
-    .orderBy(asc(sitePage.slug));
-  return rows.map(({ draftSavedAt, ...row }) => ({ ...row, savedAt: draftSavedAt.getTime(), savedLabel: formatMoment(draftSavedAt) }));
+    .leftJoin(siteCategory, eq(siteCategory.id, sitePage.categoryId))
+    .where(and(eq(sitePage.locale, DEFAULT_LOCALE), inArray(sitePage.kind, kinds)))
+    .orderBy(asc(siteCategory.position), desc(sitePage.postedOn), asc(sitePage.position), asc(sitePage.slug));
+  return rows.map(({ draftSavedAt, ...row }) => ({ ...row, path: pathOf(row.kind, row.slug), savedAt: draftSavedAt.getTime(), savedLabel: formatMoment(draftSavedAt) }));
 }
 export type SitePageRow = Awaited<ReturnType<typeof listSitePages>>[number];
 
@@ -113,7 +172,7 @@ const contentSchema = z.object({
 });
 
 /** De beperkingen van de editor gelden alleen op het scherm, dus hier wordt de vorm nog eens gecontroleerd. */
-export function readContent(value: unknown, kind: "page" | "frame"): SiteContent | null {
+export function readContent(value: unknown, kind: PageKind): SiteContent | null {
   if (JSON.stringify(value ?? null).length > MAX_CONTENT_BYTES) return null;
   const parsed = contentSchema.safeParse(value);
   if (!parsed.success) return null;
@@ -138,7 +197,7 @@ export async function publishPage(id: string, revision: number, publishedByName:
   return db.transaction(async (tx) => {
     const [page] = await tx.select({ draft: sitePage.draft }).from(sitePage).where(and(eq(sitePage.id, id), eq(sitePage.revision, revision))).for("update");
     if (!page) return false;
-    await tx.update(sitePage).set({ published: page.draft, publishedAt: new Date() }).where(eq(sitePage.id, id));
+    await tx.update(sitePage).set({ published: page.draft, publishedAt: new Date(), searchText: plainText(page.draft), postedOn: sql`case when ${sitePage.kind} = 'post' then coalesce(${sitePage.postedOn}, ${today()}::date) end` }).where(eq(sitePage.id, id));
     await tx.insert(sitePageVersion).values({ pageId: id, content: page.draft, publishedByName });
     const kept = tx.select({ id: sitePageVersion.id }).from(sitePageVersion).where(eq(sitePageVersion.pageId, id)).orderBy(desc(sitePageVersion.createdAt)).limit(KEEP_VERSIONS);
     await tx.delete(sitePageVersion).where(and(eq(sitePageVersion.pageId, id), notInArray(sitePageVersion.id, kept)));

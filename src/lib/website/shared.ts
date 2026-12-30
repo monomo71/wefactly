@@ -7,6 +7,12 @@ export type SiteLink = { label: string; href: string };
 export type SitePicture = { id: string; alt: string; width: number; height: number };
 export type Release = { version: string; intro: string; items: string[] };
 
+export type SiteCategory = { id: string; kind: "article" | "question"; name: string; description: string };
+export type ArticleCard = { slug: string; title: string; summary: string; categoryId: string | null };
+export type PostCard = { slug: string; title: string; summary: string; cover: SitePicture | null; dateLabel: string };
+export type SiteQuestionItem = { id: string; question: string; answer: string; categoryId: string | null; more: SiteLink };
+export type SiteSearch = { query: string; results: { href: string; title: string; summary: string; kind: "article" | "question" }[] };
+
 export type SiteBlock = { type: string; props: { id: string } & Record<string, unknown> };
 /** Zoals Puck een pagina opslaat, met een eigen versienummer voor als de vorm ooit verandert. */
 export type SiteContent = { version: 1; root: { props?: Record<string, unknown> }; content: SiteBlock[] };
@@ -21,7 +27,13 @@ export type SiteData = {
   modules: { key: string; name: string; description: string }[];
   releases: Release[];
   year: number;
-  /** Adressen van pagina's die online staan. */
+  categories: SiteCategory[];
+  articles: ArticleCard[];
+  posts: PostCard[];
+  questions: SiteQuestionItem[];
+  /** Waar de bezoeker in de kennisbank op zoekt. */
+  search: SiteSearch | null;
+  /** Adressen van pagina's, artikelen en berichten die online staan, zonder schuine streep vooraan. */
   publishedSlugs: string[];
 };
 
@@ -29,13 +41,21 @@ export type SiteData = {
 export const DEFAULT_LOCALE = "nl";
 export const futureLocales = ["en", "de", "fr", "es"];
 
-/** Pagina's die nog komen. Een link ernaartoe blijft verborgen. */
-const comingSlugs = ["blog", "kennisbank"];
+/** Vaste plekken voor artikelen, berichten en vragen. Het adres ligt vast en de pagina is niet te verwijderen, net als de homepage. */
+export const ARTICLES_SLUG = "kennisbank";
+export const POSTS_SLUG = "blog";
+export const QUESTIONS_SLUG = "veelgestelde-vragen";
+export const isFixedSlug = (slug: string) => ["", ARTICLES_SLUG, POSTS_SLUG, QUESTIONS_SLUG].includes(slug);
+
+export type PageKind = "page" | "frame" | "article" | "post";
+/** Het adres van een pagina, zonder schuine streep vooraan. */
+export const pathOf = (kind: PageKind, slug: string) => (kind === "article" ? `${ARTICLES_SLUG}/${slug}` : kind === "post" ? `${POSTS_SLUG}/${slug}` : slug);
+
 /** Adressen van de app zelf. Een nieuwe map in src/app hoort hier ook bij; een test controleert dat. */
 export const appSlugs = [
   "afsluiten", "api", "beheer", "betalen", "bevestigen", "dashboard", "facturen", "geblokkeerd", "hulp", "inloggen", "instellingen", "klanten", "offertes", "producten", "registreren", "uitnodiging", "wachtwoord-herstellen", "wachtwoord-vergeten", "website", "welkom",
 ];
-export const isReservedSlug = (slug: string) => [...appSlugs, ...comingSlugs, ...futureLocales, DEFAULT_LOCALE].includes(slug);
+export const isReservedSlug = (slug: string) => [...appSlugs, ...futureLocales, DEFAULT_LOCALE].includes(slug);
 
 /** Maakt van een titel een adres: "Voor zzp'ers" wordt "voor-zzpers". */
 export const toSlug = (title: string) =>
@@ -53,3 +73,6 @@ export function safeHref(href: string) {
   const value = href.trim();
   return /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i.test(value) ? value : "#";
 }
+
+/** Vult de vaste woorden tussen haken in, en houdt het euroteken bij het bedrag. */
+export const fillIn = (text: string, data: Pick<SiteData, "yearPrice" | "freeLimit" | "year">) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replace(/€ (?=\d)/g, "€\u00a0");

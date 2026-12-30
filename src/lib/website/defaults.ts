@@ -1,6 +1,6 @@
 import type { BlockProps, BlockType } from "@/components/site/blocks";
 
-import type { SiteContent } from "./shared";
+import { ARTICLES_SLUG, POSTS_SLUG, QUESTIONS_SLUG, type SiteContent } from "./shared";
 
 /** Waarmee een nieuw blok, een nieuwe pagina en een nieuwe website beginnen. [prijs], [gratis] en [jaar] vult de website zelf in. */
 
@@ -142,6 +142,11 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   RichText: { anchor: "", body: "<h2>Tussenkop</h2><p>Schrijf hier je tekst.</p>", surface: "white" },
   ImageText: { anchor: "", title: "Een kop bij het beeld", body: "<p>Vertel hier wat de bezoeker ziet en wat die eraan heeft.</p>", action: none, image: null, imageSide: "right", surface: "white" },
   ImageBlock: { image: null, caption: "", width: "page" },
+  Steps: { anchor: "", title: "Zo doe je dat", items: [{ title: "Eerste stap", text: "Wat moet iemand doen?", image: null }, { title: "Tweede stap", text: "En daarna?", image: null }] },
+  Tip: { title: "Goed om te weten", text: "Een korte tip of waarschuwing." },
+  KnowledgeIndex: { title: "Hoe kunnen we je helpen?", text: "Uitleg over alles in weFactly, stap voor stap." },
+  QuestionIndex: { title: "Veelgestelde vragen", text: "Typ een woord of blader door de rubrieken." },
+  PostIndex: { anchor: "", title: "Lees ook", count: "3" },
   Changelog: {},
   Closing: { anchor: "", title: "Je eerste factuur kan vandaag de deur uit", text: "Maak een account, vul je bedrijfsgegevens in en verstuur.", action: start },
   SiteHeader: {
@@ -167,9 +172,9 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   },
 };
 
-/** Per blok het type, of het type met teksten die anders zijn dan de standaard. */
+/** Zet een pagina in elkaar. Per blok het type, of het type met teksten die anders zijn dan de standaard. */
 type Start = BlockType | { [Type in BlockType]: [Type, Partial<BlockProps[Type]>] }[BlockType];
-const page = (...starts: Start[]): SiteContent => ({
+export const page = (...starts: Start[]): SiteContent => ({
   version: 1,
   root: { props: {} },
   content: starts.map((start, index) => {
@@ -235,8 +240,14 @@ export type TemplateId = keyof typeof pageTemplates;
 
 const changelog = page(["PageTitle", { title: "Wat er nieuw is", text: "Elke versie van weFactly, met wat er is bijgekomen en verbeterd." }], "Changelog");
 
+/** Waarmee een nieuw artikel en een nieuw blogbericht beginnen. */
+export const libraryTemplates = {
+  article: page(["RichText", { body: "<p>Schrijf hier je tekst.</p>" }], "Steps"),
+  post: page(["RichText", { body: "<p>Schrijf hier je tekst.</p>" }]),
+};
+
 /** Gaat omhoog als er een startpagina bij komt of een tekst verandert. Een nieuwe pagina krijgt dat nummer als `since`. */
-export const STARTER_VERSION = 2;
+export const STARTER_VERSION = 3;
 
 /** De pagina's waarmee een nieuwe website begint, nog niet gepubliceerd. */
 export const firstPages = [
@@ -244,4 +255,7 @@ export const firstPages = [
   { since: 1, slug: "wijzigingen", title: "Wijzigingen", seoTitle: "Wijzigingen per versie | weFactly", seoDescription: "Bekijk wat er per versie nieuw en verbeterd is in weFactly.", content: changelog },
   { since: 2, slug: "prijzen", title: "Prijzen", seoTitle: "Prijzen: gratis of € [prijs] per jaar | weFactly", seoDescription: "Vergelijk Gratis en Basis. Alle functies zitten in elk pakket. Voor € [prijs] per jaar stuur je onbeperkt facturen, exclusief btw.", content: pricesPage },
   { since: 2, slug: "functies", title: "Functies", seoTitle: "Alle functies voor offertes en facturen | weFactly", seoDescription: "Offertes, facturen, online betalen, herinneringen, eigen mailteksten en een dashboard. Bekijk alles wat in weFactly zit, ook gratis.", content: featuresPage },
+  { since: 3, slug: ARTICLES_SLUG, title: "Kennisbank", seoTitle: "Kennisbank: uitleg over weFactly", seoDescription: "Leer stap voor stap werken met weFactly: facturen maken, online laten betalen, herinneringen instellen en mailen vanaf je eigen adres.", content: page("KnowledgeIndex") },
+  { since: 3, slug: QUESTIONS_SLUG, title: "Veelgestelde vragen", seoTitle: "Veelgestelde vragen over weFactly", seoDescription: "Antwoord op vragen over beginnen, prijzen, facturen, je gegevens en zelf installeren. Doorzoek alle vragen of kies een rubriek.", content: page("QuestionIndex") },
+  { since: 3, slug: POSTS_SLUG, title: "Blog", seoTitle: "Blog over factureren en ondernemen | weFactly", seoDescription: "Praktische uitleg voor ondernemers over facturen, betaald krijgen en werken met weFactly.", content: page(["PageTitle", { title: "Blog", text: "Praktische uitleg over factureren en betaald krijgen." }], ["PostIndex", { title: "", count: "all" }]) },
 ];

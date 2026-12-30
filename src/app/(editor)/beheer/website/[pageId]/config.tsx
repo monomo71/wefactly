@@ -2,6 +2,7 @@
 
 import type { ComponentConfig, Config, Field, Fields } from "@puckeditor/core";
 
+import { type ArticleInfo, ArticleView } from "@/components/site/article-view";
 import { type BlockProps, blocks, type BlockType, prepare } from "@/components/site/blocks";
 import { blockDefaults } from "@/lib/website/defaults";
 import type { SiteData } from "@/lib/website/shared";
@@ -28,7 +29,7 @@ const richText: Field = {
 const list = (label: string, arrayFields: AnyFields, summaryKey: string, defaultItemProps: Record<string, unknown>, max = 20): Field =>
   ({ type: "array", label, arrayFields, defaultItemProps, max, getItemSummary: (item: Record<string, unknown>) => (typeof item[summaryKey] === "string" && item[summaryKey]) || "Nog leeg" }) as unknown as Field;
 
-export function createConfig(paths: string[]): Config {
+export function createConfig(paths: string[], article: ArticleInfo | null, data: SiteData): Config {
   const link = (label: string): Field => ({ type: "object", label, objectFields: { label: plain("Tekst, leeg is geen knop"), href: linkField("Gaat naar", paths) } }) as Field;
   const links = (label: string) => list(label, { label: plain("Tekst"), href: linkField("Gaat naar", paths) }, "label", { label: "Nieuwe link", href: "" });
 
@@ -83,6 +84,11 @@ export function createConfig(paths: string[]): Config {
     RichText: { label: "Tekst", fields: { body: richText, surface, anchor } },
     ImageText: { label: "Tekst met afbeelding", fields: { title: text("Titel"), body: richText, action: link("Knop"), image: imageField("Afbeelding"), imageSide: choice("Afbeelding staat", { right: "Rechts", left: "Links" }), surface, anchor } },
     ImageBlock: { label: "Grote afbeelding", fields: { image: imageField("Afbeelding"), caption: line("Onderschrift"), width: choice("Breedte", { page: "Zo breed als de tekst", full: "Hele scherm" }) } },
+    Steps: { label: "Stappen", fields: { title: line("Titel, mag leeg blijven"), items: list("Stappen", { title: line("Wat"), text: text("Uitleg"), image: imageField("Schermafbeelding") }, "title", { title: "Nieuwe stap", text: "Wat moet iemand doen?", image: null }, 30), anchor } },
+    Tip: { label: "Tip", fields: { title: line("Titel"), text: text("Tekst") } },
+    KnowledgeIndex: { label: "Kennisbank", fields: { title: text("Titel"), text: text("Tekst") } },
+    QuestionIndex: { label: "Alle vragen", fields: { title: text("Titel"), text: text("Tekst") } },
+    PostIndex: { label: "Blogberichten", fields: { title: line("Titel, mag leeg blijven"), count: choice("Aantal", { "3": "De nieuwste drie", all: "Alle berichten" }), anchor } },
     Changelog: { label: "Wijzigingen per versie", fields: {} },
     Closing: { label: "Laatste oproep", fields: { title: text("Titel"), text: text("Tekst"), action: link("Knop"), anchor } },
     SiteHeader: { label: "Menu bovenaan", fields: { links: links("Links"), login: link("Link om in te loggen"), action: link("Knop") } },
@@ -112,13 +118,14 @@ export function createConfig(paths: string[]): Config {
 
   return {
     components,
-    categories: {
+    // In een artikel of bericht past alleen inhoud. De titel en samenvatting staan er al boven.
+    categories: article ? { content: { title: "Inhoud", components: ["RichText", "Steps", "Tip", "ImageText", "ImageBlock"] }, end: { title: "Vragen en afsluiten", components: ["Questions", "Closing"] }, other: { visible: false } } : {
       start: { title: "Bovenaan", components: ["Hero", "PageTitle"] },
-      content: { title: "Tekst en beeld", components: ["RichText", "ImageText", "ImageBlock", "Features", "FeatureList", "Audience"] },
-      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "Changelog"] },
+      content: { title: "Tekst en beeld", components: ["RichText", "ImageText", "ImageBlock", "Steps", "Tip", "Features", "FeatureList", "Audience"] },
+      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "PostIndex", "KnowledgeIndex", "QuestionIndex", "Changelog"] },
       end: { title: "Vragen en afsluiten", components: ["Questions", "Closing"] },
       frame: { visible: false, components: ["SiteHeader", "SiteFooter"] },
     },
-    root: { fields: {}, render: ({ children }: { children?: React.ReactNode }) => <div className="site">{children}</div> },
+    root: { fields: {}, render: ({ children }: { children?: React.ReactNode }) => <div className="site">{article ? <ArticleView info={article} data={data}>{children}</ArticleView> : children}</div> },
   };
 }

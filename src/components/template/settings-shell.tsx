@@ -3,25 +3,35 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { settingsNavigation } from "@/lib/settings-navigation";
+import { settingsNavigation, type SettingsGroup } from "@/lib/settings-navigation";
+import { websiteNavigation } from "@/lib/website/navigation";
 import { cn } from "@/lib/utils";
 
-/** Instellingen in drie kolommen: hoofdmenu, submenu en de velden. Op een smal scherm staat het submenu boven de velden. */
 export function SettingsShell({ hasPlans, children }: { hasPlans: boolean; children: React.ReactNode }) {
+  const groups = settingsNavigation.map((group) => ({ ...group, items: group.items.filter((item) => hasPlans || !item.needsPlans) }));
+  return <SubmenuShell label="Instellingen" groups={groups}>{children}</SubmenuShell>;
+}
+
+export function WebsiteShell({ children }: { children: React.ReactNode }) {
+  return <SubmenuShell label="Website" groups={websiteNavigation}>{children}</SubmenuShell>;
+}
+
+/** Drie kolommen: hoofdmenu, submenu en de inhoud. Op een smal scherm staat het submenu boven de inhoud. */
+function SubmenuShell({ label, groups, children }: { label: string; groups: SettingsGroup[]; children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
       <nav
-        aria-label="Instellingen"
+        aria-label={label}
         className="shrink-0 border-b lg:w-64 lg:border-r lg:border-b-0"
       >
         <div className="flex gap-6 overflow-x-auto px-5 py-4 lg:sticky lg:top-16 lg:max-h-[calc(100svh-4rem)] lg:flex-col lg:gap-8 lg:overflow-y-auto lg:px-3 lg:py-10">
-          {settingsNavigation.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="flex shrink-0 flex-col gap-2">
               <h2 className="type-label px-3 text-muted-foreground">{group.title}</h2>
               <ul className="flex gap-0.5 lg:flex-col">
-                {group.items.filter((item) => hasPlans || !item.needsPlans).map((item) => {
+                {group.items.map((item) => {
                   const active = pathname === item.href;
                   return (
                     <li key={item.href}>
