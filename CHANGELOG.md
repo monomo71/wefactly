@@ -16,7 +16,7 @@ Eerste genummerde versie, om te testen.
 - Producten met prijs in- en exclusief btw, eenheden en afbeelding
 - Offertes met pdf, om te zetten naar een factuur
 - Facturen met doorlopende nummering, pdf met logo, betalingen en creditfacturen
-- Offertes en facturen mailen via een eigen mailserver, Google of Microsoft 365
+- Offertes en facturen mailen via een eigen mailserver, Google of Microsoft 365 (Microsoft is nog niet met een echt account getest)
 - Dashboard met omzet, openstaande en verlopen facturen
 - Meerdere bedrijven en gebruikers, met rollen en uitnodigingen
 - Wachtwoord vergeten en e-mailadres bevestigen
