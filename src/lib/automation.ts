@@ -13,6 +13,7 @@ import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
 import { type DocumentKind, getMailedOn } from "@/lib/mail/log";
 import { getPayLink, syncOpenPayments } from "@/lib/online-payments";
+import { cleanSubscribers } from "@/lib/newsletter";
 import { getReminders, getReminderSettings } from "@/lib/reminder-store";
 import { getNextStep, reminderLabels, type ReminderSettings, suggestCosts } from "@/lib/reminders";
 
@@ -159,6 +160,11 @@ export async function runAutomation() {
     await checkInactivity();
   } catch (error) {
     console.error("Controleren op ongebruikte bedrijven mislukt", error);
+  }
+  try {
+    await cleanSubscribers();
+  } catch (error) {
+    console.error("Opruimen van de nieuwsbrief mislukt", error);
   }
   const owners = await db
     .select({ id: organization.id, name: organization.name })

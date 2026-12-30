@@ -1,16 +1,19 @@
 import { Fragment, isValidElement } from "react";
 import { FilterXSS } from "xss";
 
+import { inUse } from "@/lib/website/cookies";
 import { appSlugs, fillIn, safeHref, type SiteBlock, type SiteData } from "@/lib/website/shared";
 
 import { Audience, type AudienceProps } from "./audience";
 import { Changelog } from "./changelog";
 import { Closing, type ClosingProps } from "./closing";
+import { CookieList } from "./cookie-list";
 import { FeatureList, type FeatureListProps } from "./feature-list";
 import { Features, type FeaturesProps } from "./features";
 import { Hero, type HeroProps } from "./hero";
 import { KnowledgeIndex, type KnowledgeIndexProps } from "./knowledge-index";
 import { ModuleBuilder, type ModuleBuilderProps } from "./module-builder";
+import { Newsletter, type NewsletterProps } from "./newsletter";
 import { PlanTable, type PlanTableProps } from "./plan-table";
 import { PostIndex, type PostIndexProps } from "./post-index";
 import { Pricing, type PricingProps } from "./pricing";
@@ -42,9 +45,11 @@ export type BlockProps = {
   QuestionIndex: Omit<QuestionIndexProps, "categories" | "questions">;
   PostIndex: Omit<PostIndexProps, "posts">;
   Changelog: Record<never, never>;
+  CookieList: Record<never, never>;
+  Newsletter: Omit<NewsletterProps, "isOpen">;
   Closing: ClosingProps;
   SiteHeader: HeaderProps;
-  SiteFooter: FooterProps;
+  SiteFooter: Omit<FooterProps, "isNewsletterOpen" | "hasCookieChoice">;
 };
 export type BlockType = keyof BlockProps;
 
@@ -69,9 +74,11 @@ export const blocks: { [Type in BlockType]: (props: BlockProps[Type], data: Site
   QuestionIndex: (props, data) => <QuestionIndex {...props} categories={data.categories.filter((item) => item.kind === "question")} questions={data.questions.map((item) => (isMissing(item.more, data.publishedSlugs) ? { ...item, more: { label: "", href: "" } } : item))} />,
   PostIndex: (props, data) => <PostIndex {...props} posts={data.posts} />,
   Changelog: (_, data) => <Changelog releases={data.releases} />,
+  CookieList: (_, data) => <CookieList config={data.trackers} />,
+  Newsletter: (props, data) => <Newsletter {...props} isOpen={data.hasNewsletter} />,
   Closing: (props) => <Closing {...props} />,
   SiteHeader: (props) => <SiteHeader {...props} />,
-  SiteFooter: (props) => <SiteFooter {...props} />,
+  SiteFooter: (props, data) => <SiteFooter {...props} isNewsletterOpen={data.hasNewsletter} hasCookieChoice={inUse(data.trackers).length > 0} />,
 };
 export const isBlockType = (type: string): type is BlockType => Object.hasOwn(blocks, type);
 

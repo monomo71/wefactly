@@ -29,7 +29,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 - **Startpagina's:** staan in `src/lib/website/defaults.ts`. Komt er een bij of verandert een tekst, verhoog dan `STARTER_VERSION`. Wat de beheerder al heeft bewerkt, gepubliceerd of verwijderd, blijft zoals het is.
 - **Kennisbank en blog:** artikelen en berichten zijn pagina's met een eigen soort (`kind`) in dezelfde tabel, dus met dezelfde editor, concepten en versies. Ze zijn pas te zien als het overzicht (`/kennisbank` of `/blog`) online staat. De eerste teksten staan in `src/lib/website/starters.ts`.
 - **Zoeken:** met de Nederlandse woordherkenning van PostgreSQL, in artikelen en vragen (`src/lib/website/library.ts`).
-- **Hielp dit?** We tellen alleen ja en nee en bewaren niets over de bezoeker. Tegen misbruik door robots zit nog geen rem; dat hoort bij de beveiliging voordat de site openbaar gaat.
+- **Hielp dit?** We tellen alleen ja en nee en bewaren niets over de bezoeker.
 - **Feiten in de blog:** regels en bedragen over facturen en incasso komen van Ondernemersplein en Rijksoverheid, gecontroleerd op 30 december 2026. Controleer ze elk jaar in januari.
 - **Adressen:** een pagina kan geen adres krijgen dat de app zelf gebruikt. Komt er een map bij in `src/app`, zet die dan ook in `appSlugs` in `src/lib/website/shared.ts`.
 - **Automatische blokken:** prijzen uit Pakketten, versies uit `CHANGELOG.md`, modules, vergelijkingstabellen, vragen en kennisbank. Ze lezen op de server en zijn altijd actueel.
@@ -40,9 +40,12 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 - **Ander adres:** verandert een adres, dan gaan de links in alle teksten mee en stuurt het oude adres door (`src/lib/website/addresses.ts`).
 - **Deelafbeelding:** eigen afbeelding, anders de omslag, anders een getekende met de titel (`src/lib/website/share-image.tsx`). Altijd een JPG van 1200 bij 630.
 - **AI-robots:** de namen in `robots.ts` komen van de makers zelf, gecontroleerd op 30 december 2026.
-- **Nieuwsbrief:** aanmelden met bevestiging per mail, met datum en tekst van de toestemming als bewijs. Afmelden met één klik, ook via de knop in het mailprogramma (List-Unsubscribe). Klanten zetten het aan of uit bij Instellingen.
-- **Cookies:** weigeren is even makkelijk als accepteren en niets staat vooraf aan. Er laadt niets van anderen voordat iemand kiest.
-- Nog te controleren bij de ACM en de Autoriteit Persoonsgegevens: de precieze regels voor mail aan bestaande klanten en voor statistieken zonder toestemming. Hun pagina's waren niet automatisch te lezen.
+- **Nieuwsbrief:** niemand krijgt hem zonder zelf ja te zeggen, ook een klant niet. Op de website bevestig je via een link in de mail, een klant met een bevestigd adres zet hem aan bij Instellingen. Elke stap is bewaard met datum, plek en tekst (`src/lib/newsletter.ts`).
+- **Afmelden:** elke nieuwsbrief krijgt in stap 11 een link naar `/nieuwsbrief/afmelden/<token>` en de kopregels `List-Unsubscribe` (naar `/api/nieuwsbrief/afmelden/<token>`) en `List-Unsubscribe-Post`. Beide adressen werken al.
+- **Bewaren:** een aanmelding zonder bevestiging verdwijnt na 7 dagen, bewijs van een afmelding na 5 jaar.
+- **Cookies:** diensten staan in `src/lib/website/cookies.ts`. Zonder ingevulde dienst is er geen melding. Komt er een dienst bij, dan krijgt iedereen de vraag opnieuw. Naar de app gaan is altijd een nieuwe pagina, zodat een dienst nooit meekijkt met klanten en facturen.
+- **Rem op formulieren:** `src/lib/rate-limit.ts` telt per bezoeker en in totaal, in het geheugen.
+- **Bron van de regels:** ACM (toestemming, afmelden, bewijs tot 5 jaar) en Ondernemersplein (cookies), gelezen op 30 december 2026. Niet te lezen waren de Autoriteit Persoonsgegevens en de wettekst zelf. Laat dit nakijken als de juridische teksten worden gecontroleerd.
 
 ## Stappen
 
@@ -51,7 +54,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 3. Prijzen, functies, vergelijkingstabellen en wijzigingen als automatische blokken, met hun pagina's (klaar).
 4. Kennisbank, veelgestelde vragen en blog: rubrieken, zoeken, en aangeven of een antwoord hielp (klaar).
 5. Vindbaarheid en deelafbeeldingen (klaar). De talen volgen als alles in het Nederlands af is.
-6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding.
+6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding (klaar).
 7. Mailteksten opmaken met dezelfde editor. Dit loopt door in stap 11, mailings. Puck heeft geen kant-en-klare oplossing voor mail, dus dat proberen we eerst klein uit.
 
 De app zelf vertalen gebeurt tegelijk met de website, in één keer.

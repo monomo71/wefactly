@@ -19,6 +19,11 @@ export const siteSettings = pgTable(
     /** Codes waarmee Google Search Console en Bing Webmaster Tools zien dat de website van ons is. */
     googleCode: text("google_code").default("").notNull(),
     bingCode: text("bing_code").default("").notNull(),
+    newsletterEnabled: boolean("newsletter_enabled").default(false).notNull(),
+    /** Nummers van diensten die bezoekers meten. Ze laden pas na toestemming. Leeg is uit. */
+    analyticsId: text("analytics_id").default("").notNull(),
+    adsId: text("ads_id").default("").notNull(),
+    metaId: text("meta_id").default("").notNull(),
   },
   (table) => [check("site_settings_one_check", sql`${table.id} = 1`)],
 );

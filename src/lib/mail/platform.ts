@@ -47,6 +47,9 @@ export const sendPasswordMail = async (user: { name: string; email: string }, ur
 export const sendPasswordChangedMail = async (user: { name: string; email: string }) => void (await sendTemplate("passwordChanged", user));
 export const sendVerificationMail = async (user: { name: string; email: string }, url: string) => void (await sendTemplate("verification", user, url));
 
+/** Aan iemand die zich op de website aanmeldt. Die naam is niet bekend. */
+export const sendNewsletterConfirmMail = (email: string, url: string) => sendTemplate("newsletterConfirm", { name: "", email }, url);
+
 const accessTemplates = { paused: "organizationPaused", blocked: "organizationBlocked", open: "organizationReopened" } as const;
 
 /** Aan een eigenaar van een bedrijf dat is gepauzeerd, geblokkeerd of weer geopend. */

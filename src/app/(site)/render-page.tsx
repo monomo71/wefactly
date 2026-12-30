@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { CookieNotice } from "@/components/site/cookie-notice";
 import { SitePageView } from "@/components/site/site-page";
 import { StructuredData } from "@/components/site/structured-data";
 import { appUrl } from "@/lib/mail/account";
 import { findMoved, getSearchSettings } from "@/lib/website/addresses";
+import { COOKIE_NAME, inUse, readChoice } from "@/lib/website/cookies";
 import { sharePath } from "@/lib/website/findability";
 import { articleInfo, searchLibrary } from "@/lib/website/library";
 import { searchDescription, searchTitle } from "@/lib/website/search-result";
@@ -45,6 +48,7 @@ export async function renderPage(slug: string, kind: Kind = "page", query?: stri
   return (
     <>
       <StructuredData page={{ ...page, title: fillIn(page.title, base) }} description={searchDescription(page, base)} image={sharePath(page, base)} data={base} siteUrl={appUrl()} />
+      {inUse(base.trackers).length > 0 && <div className="site"><CookieNotice config={base.trackers} saved={readChoice((await cookies()).get(COOKIE_NAME)?.value)} hasPage={base.publishedSlugs.includes("cookies")} /></div>}
       <SitePageView content={page.content} frame={frame} data={{ ...base, search }} isHome={kind === "page" && slug === ""} article={articleInfo({ ...page, title: fillIn(page.title, base), summary: fillIn(page.summary, base) })} />
     </>
   );

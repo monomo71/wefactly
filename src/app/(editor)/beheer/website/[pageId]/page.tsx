@@ -18,7 +18,8 @@ export default async function EditorPage({ params }: { params: Promise<{ pageId:
   return (
     <Editor
       page={{ id: page.id, kind: page.kind, title: page.title, path: pathOf(page.kind, page.slug), revision: page.revision, isPublished: page.published !== null, content: page.draft }}
-      data={data}
+      // In de editor staat de nieuwsbrief er altijd, anders is het blok niet aan te klikken.
+      data={{ ...data, hasNewsletter: true }}
       article={articleInfo(page)}
       paths={pages.map((item) => `/${item.path}`)}
     />

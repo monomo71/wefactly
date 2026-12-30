@@ -1,6 +1,8 @@
 import type { SitePlan } from "@/components/site/pricing";
 import type { Surcharges } from "@/lib/plan-prices";
 
+import type { Trackers } from "./cookies";
+
 /** Afspraken van de website die de editor, de server en de pagina zelf delen. */
 
 export type SiteLink = { label: string; href: string };
@@ -31,6 +33,9 @@ export type SiteData = {
   articles: ArticleCard[];
   posts: PostCard[];
   questions: SiteQuestionItem[];
+  /** Of bezoekers zich voor de nieuwsbrief kunnen aanmelden. */
+  hasNewsletter: boolean;
+  trackers: Trackers;
   /** Waar de bezoeker in de kennisbank op zoekt. */
   search: SiteSearch | null;
   /** Adressen van pagina's, artikelen en berichten die online staan, zonder schuine streep vooraan. */
@@ -53,7 +58,7 @@ export const pathOf = (kind: PageKind, slug: string) => (kind === "article" ? `$
 
 /** Adressen van de app zelf. Een nieuwe map in src/app hoort hier ook bij; een test controleert dat. */
 export const appSlugs = [
-  "afsluiten", "api", "beheer", "betalen", "bevestigen", "dashboard", "facturen", "geblokkeerd", "hulp", "inloggen", "instellingen", "klanten", "offertes", "producten", "registreren", "uitnodiging", "wachtwoord-herstellen", "wachtwoord-vergeten", "website", "welkom",
+  "afsluiten", "api", "beheer", "betalen", "bevestigen", "dashboard", "facturen", "geblokkeerd", "hulp", "inloggen", "instellingen", "klanten", "nieuwsbrief", "offertes", "producten", "registreren", "uitnodiging", "wachtwoord-herstellen", "wachtwoord-vergeten", "website", "welkom",
 ];
 export const isReservedSlug = (slug: string) => [...appSlugs, ...futureLocales, DEFAULT_LOCALE].includes(slug);
 

@@ -10,9 +10,11 @@ import { siteCategory, siteImage, sitePage, sitePageVersion, siteQuestion, siteS
 import { formatMoment, today } from "@/lib/dates";
 import { appUrl } from "@/lib/mail/account";
 import { addonModules } from "@/lib/modules";
+import { isNewsletterOpen } from "@/lib/newsletter";
 import { getPlanSettings, listPlans } from "@/lib/plans";
 
 import { readReleases } from "./changelog";
+import type { Trackers } from "./cookies";
 import { firstPages, frameTemplate, STARTER_VERSION } from "./defaults";
 import { sharePath } from "./findability";
 import { getLibrary, plainText } from "./library";
@@ -67,6 +69,16 @@ export async function ensureWebsite() {
   });
 }
 
+/** Diensten die bezoekers meten, na toestemming. */
+export async function getTrackers(): Promise<Trackers> {
+  const [settings] = await db.select({ analytics: siteSettings.analyticsId, ads: siteSettings.adsId, meta: siteSettings.metaId }).from(siteSettings);
+  return settings ?? { analytics: "", ads: "", meta: "" };
+}
+export async function saveTrackers({ analytics, ads, meta }: Trackers) {
+  const values = { analyticsId: analytics, adsId: ads, metaId: meta };
+  await db.insert(siteSettings).values({ id: 1, ...values }).onConflictDoUpdate({ target: siteSettings.id, set: values });
+}
+
 const getPlans = cache(listPlans);
 
 /** Waarden voor de vaste woorden, zoals `[prijs]`. */
@@ -84,11 +96,13 @@ export const getSiteInfo = async () => ({ words: await getWords(), host: new URL
 
 /** Alles wat blokken zelf ophalen. */
 export const getSiteData = cache(async (): Promise<SiteData> => {
-  const [plans, words, settings, releases, published] = await Promise.all([
+  const [plans, words, settings, releases, hasNewsletter, trackers, published] = await Promise.all([
     getPlans(),
     getWords(),
     getPlanSettings(),
     readReleases(),
+    isNewsletterOpen(),
+    getTrackers(),
     db.select({ slug: sitePage.slug }).from(sitePage).where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), isNotNull(sitePage.published))),
   ]);
   const library = await getLibrary(published.map((row) => row.slug));
@@ -100,6 +114,8 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     posts: library.posts.map(card),
     questions: library.questions.map((item) => ({ ...item, question: fillIn(item.question, words), answer: fillIn(item.answer, words) })),
     search: null,
+    hasNewsletter,
+    trackers,
     // Een bundel heeft zijn eigen uitleg nodig en krijgt later een eigen blok.
     plans: plans.filter((plan) => plan.isPublic && (plan.kind === "free" || plan.kind === "basic")).map(({ id, name, description, yearPrice, invoiceLimit }) => ({ id, name, description, yearPrice, invoiceLimit })),
     surcharges: { quarterPercent: settings.quarterPercent, quarterCosts: settings.quarterCosts, monthPercent: settings.monthPercent, monthCosts: settings.monthCosts },

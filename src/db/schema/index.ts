@@ -9,6 +9,7 @@ export * from "./inactivity";
 export * from "./invoices";
 export * from "./mail";
 export * from "./modules";
+export * from "./newsletter";
 export * from "./notifications";
 export * from "./payments";
 export * from "./plans";

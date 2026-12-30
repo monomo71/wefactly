@@ -3,10 +3,15 @@ import Link from "next/link";
 
 import type { SiteLink } from "@/lib/website/shared";
 
-export type FooterProps = { statement: React.ReactNode; columns: { title: React.ReactNode; links: SiteLink[] }[]; bottom: React.ReactNode; bottomLinks: SiteLink[] };
+import { CookieButton } from "./cookie-notice";
+import { NewsletterForm } from "./newsletter-form";
+
+const bottomLink = "inline-block py-1 underline-offset-8 outline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2";
+
+export type FooterProps = { statement: React.ReactNode; columns: { title: React.ReactNode; links: SiteLink[] }[]; bottom: React.ReactNode; bottomLinks: SiteLink[]; /** Zonder titel staat de nieuwsbrief er niet. */ newsletterTitle?: React.ReactNode; newsletterText?: React.ReactNode; isNewsletterOpen: boolean; hasCookieChoice: boolean };
 
 /** Onderkant van elke pagina. Links naar een pagina die nog niet online staat, zijn er al uit gehaald. */
-export function SiteFooter({ statement, columns, bottom, bottomLinks }: FooterProps) {
+export function SiteFooter({ statement, columns, bottom, bottomLinks, newsletterTitle, newsletterText, isNewsletterOpen, hasCookieChoice }: FooterProps) {
   return (
     <footer className="site-ink overflow-clip">
       <div aria-hidden className="flex h-4 sm:h-6">
@@ -25,12 +30,24 @@ export function SiteFooter({ statement, columns, bottom, bottomLinks }: FooterPr
           ))}
         </nav>
       </div>
+      {isNewsletterOpen && newsletterTitle && (
+        <div className="site-shell">
+          <div className="grid items-start gap-x-16 gap-y-8 border-t py-14 lg:grid-cols-[1fr_1.5fr]">
+            <div>
+              <h2 className="site-subheading">{newsletterTitle}</h2>
+              <p className="mt-3 max-w-[28rem] text-muted-foreground">{newsletterText}</p>
+            </div>
+            <NewsletterForm />
+          </div>
+        </div>
+      )}
       <div className="site-shell">
         <Image src="/logo/logo-donker.svg" alt="weFactly" width={1039} height={190} unoptimized className="h-auto w-full" />
         <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-t py-8 text-sm text-muted-foreground">
           <p>{bottom}</p>
           <ul className="flex flex-wrap gap-x-7 gap-y-2">
-            {bottomLinks.map((link, i) => <li key={i}><Link href={link.href} className="inline-block py-1 underline-offset-8 outline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2">{link.label}</Link></li>)}
+            {bottomLinks.map((link, i) => <li key={i}><Link href={link.href} className={bottomLink}>{link.label}</Link></li>)}
+            {hasCookieChoice && <li><CookieButton className={bottomLink} /></li>}
           </ul>
         </div>
       </div>

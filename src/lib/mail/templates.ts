@@ -257,6 +257,15 @@ export const mailTemplates = {
     fields: ["uitnodiger", "organisatie"],
     button: "Uitnodiging bekijken",
   },
+  newsletterConfirm: {
+    scope: "platform",
+    title: "Nieuwsbrief bevestigen",
+    description: "Als iemand zich op de website aanmeldt voor de nieuwsbrief",
+    subject: "Bevestig je aanmelding voor de nieuwsbrief",
+    body: letter("Hallo,", "Je wilt de nieuwsbrief van weFactly ontvangen. Klik op de knop om dat te bevestigen. De link werkt 7 dagen.", "Heb je je niet aangemeld? Dan hoef je niets te doen. Je krijgt dan geen nieuwsbrief."),
+    fields: [],
+    button: "Aanmelding bevestigen",
+  },
   organizationPaused: {
     scope: "platform",
     title: "Bedrijf gepauzeerd",

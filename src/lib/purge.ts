@@ -50,6 +50,9 @@ export async function purgeRows(client: Pick<pg.ClientBase, "query">, target: Ta
   // In deze volgorde, omdat facturen naar offertes, klanten en producten verwijzen. De rest gaat mee met het bedrijf.
   for (const table of ["invoice", "quote", "product", "customer"]) await client.query(`delete from ${table} where organization_id = $1`, [target.organizationId]);
   await client.query("delete from organization where id = $1", [target.organizationId]);
+  // De nieuwsbrief hangt aan het e-mailadres. Een oudere back-up heeft die nog niet.
+  const { rows: found } = await client.query<{ exists: boolean }>("select to_regclass('public.newsletter_subscriber') is not null as exists");
+  if (found[0].exists) await client.query('delete from newsletter_subscriber where email in (select lower(email) from "user" where id = any($1))', [target.userIds]);
   await client.query('delete from "user" where id = any($1)', [target.userIds]);
   return files;
 }

@@ -148,6 +148,8 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   QuestionIndex: { title: "Veelgestelde vragen", text: "Typ een woord of blader door de rubrieken." },
   PostIndex: { anchor: "", title: "Lees ook", count: "3" },
   Changelog: {},
+  CookieList: {},
+  Newsletter: { anchor: "", title: "Slimmer factureren, af en toe in je mail", text: "Nieuws over weFactly en tips waar je als ondernemer iets aan hebt." },
   Closing: { anchor: "", title: "Je eerste factuur kan vandaag de deur uit", text: "Maak een account, vul je bedrijfsgegevens in en verstuur.", action: start },
   SiteHeader: {
     links: [
@@ -167,6 +169,8 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
       { title: "Hulp", links: [{ label: "Kennisbank", href: "/kennisbank" }, { label: "Veelgestelde vragen", href: "/veelgestelde-vragen" }, { label: "Contact", href: "/contact" }] },
       { title: "weFactly", links: [{ label: "Blog", href: "/blog" }, { label: "Broncode op GitHub", href: "https://github.com/monomo71/wefactly" }, { label: "Inloggen", href: "/inloggen" }] },
     ],
+    newsletterTitle: "Blijf op de hoogte",
+    newsletterText: "Nieuwe functies en tips over factureren, af en toe in je mail.",
     bottom: "© [jaar] weFactly. Prijzen exclusief btw.",
     bottomLinks: [{ label: "Voorwaarden", href: "/voorwaarden" }, { label: "Privacy", href: "/privacy" }, { label: "Cookies", href: "/cookies" }],
   },
@@ -247,7 +251,7 @@ export const libraryTemplates = {
 };
 
 /** Gaat omhoog als er een startpagina bij komt of een tekst verandert. Een nieuwe pagina krijgt dat nummer als `since`. */
-export const STARTER_VERSION = 3;
+export const STARTER_VERSION = 4;
 
 /** De pagina's waarmee een nieuwe website begint, nog niet gepubliceerd. */
 export const firstPages = [
@@ -258,4 +262,5 @@ export const firstPages = [
   { since: 3, slug: ARTICLES_SLUG, title: "Kennisbank", seoTitle: "Kennisbank: uitleg over weFactly", seoDescription: "Leer stap voor stap werken met weFactly: facturen maken, online laten betalen, herinneringen instellen en mailen vanaf je eigen adres.", content: page("KnowledgeIndex") },
   { since: 3, slug: QUESTIONS_SLUG, title: "Veelgestelde vragen", seoTitle: "Veelgestelde vragen over weFactly", seoDescription: "Antwoord op vragen over beginnen, prijzen, facturen, je gegevens en zelf installeren. Doorzoek alle vragen of kies een rubriek.", content: page("QuestionIndex") },
   { since: 3, slug: POSTS_SLUG, title: "Blog", seoTitle: "Blog over factureren en ondernemen | weFactly", seoDescription: "Praktische uitleg voor ondernemers over facturen, betaald krijgen en werken met weFactly.", content: page(["PageTitle", { title: "Blog", text: "Praktische uitleg over factureren en betaald krijgen." }], ["PostIndex", { title: "", count: "all" }]) },
+  { since: 4, slug: "cookies", title: "Cookies", seoTitle: "Cookies op de website van weFactly", seoDescription: "Bekijk welke cookies weFactly gebruikt, waarvoor ze zijn en hoe lang ze blijven staan. Je past je keuze hier ook aan.", content: page(["PageTitle", { title: "Cookies", text: "Welke cookies we gebruiken, waarvoor en hoe lang." }], "CookieList") },
 ];

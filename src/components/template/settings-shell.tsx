@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { settingsNavigation, type SettingsGroup } from "@/lib/settings-navigation";
+import { settingsNavigation, type SettingsGroup, type SettingsItem } from "@/lib/settings-navigation";
 import { websiteNavigation } from "@/lib/website/navigation";
 import { cn } from "@/lib/utils";
 
-export function SettingsShell({ hasPlans, children }: { hasPlans: boolean; children: React.ReactNode }) {
-  const groups = settingsNavigation.map((group) => ({ ...group, items: group.items.filter((item) => hasPlans || !item.needsPlans) }));
+export function SettingsShell({ available, children }: { available: SettingsItem["needs"][]; children: React.ReactNode }) {
+  const groups = settingsNavigation.map((group) => ({ ...group, items: group.items.filter((item) => !item.needs || available.includes(item.needs)) }));
   return <SubmenuShell label="Instellingen" groups={groups}>{children}</SubmenuShell>;
 }
 

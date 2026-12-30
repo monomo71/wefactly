@@ -90,11 +90,13 @@ export function createConfig(paths: string[], article: ArticleInfo | null, data:
     QuestionIndex: { label: "Alle vragen", fields: { title: text("Titel"), text: text("Tekst") } },
     PostIndex: { label: "Blogberichten", fields: { title: line("Titel, mag leeg blijven"), count: choice("Aantal", { "3": "De nieuwste drie", all: "Alle berichten" }), anchor } },
     Changelog: { label: "Wijzigingen per versie", fields: {} },
+    CookieList: { label: "Lijst met cookies", fields: {} },
+    Newsletter: { label: "Nieuwsbrief", fields: { title: text("Titel"), text: text("Tekst"), anchor } },
     Closing: { label: "Laatste oproep", fields: { title: text("Titel"), text: text("Tekst"), action: link("Knop"), anchor } },
     SiteHeader: { label: "Menu bovenaan", fields: { links: links("Links"), login: link("Link om in te loggen"), action: link("Knop") } },
     SiteFooter: {
       label: "Onderkant",
-      fields: { statement: text("Grote tekst"), columns: list("Kolommen", { title: line("Titel"), links: links("Links") }, "title", { title: "Nieuwe kolom", links: [] }, 6), bottom: line("Kleine regel"), bottomLinks: links("Links helemaal onderaan") },
+      fields: { statement: text("Grote tekst"), columns: list("Kolommen", { title: line("Titel"), links: links("Links") }, "title", { title: "Nieuwe kolom", links: [] }, 6), newsletterTitle: line("Titel bij de nieuwsbrief, leeg is weg"), newsletterText: text("Tekst bij de nieuwsbrief"), bottom: line("Kleine regel"), bottomLinks: links("Links helemaal onderaan") },
     },
   };
 
@@ -119,11 +121,11 @@ export function createConfig(paths: string[], article: ArticleInfo | null, data:
   return {
     components,
     // In een artikel of bericht past alleen inhoud. De titel en samenvatting staan er al boven.
-    categories: article ? { content: { title: "Inhoud", components: ["RichText", "Steps", "Tip", "ImageText", "ImageBlock"] }, end: { title: "Vragen en afsluiten", components: ["Questions", "Closing"] }, other: { visible: false } } : {
+    categories: article ? { content: { title: "Inhoud", components: ["RichText", "Steps", "Tip", "ImageText", "ImageBlock"] }, end: { title: "Vragen en afsluiten", components: ["Questions", "Newsletter", "Closing"] }, other: { visible: false } } : {
       start: { title: "Bovenaan", components: ["Hero", "PageTitle"] },
       content: { title: "Tekst en beeld", components: ["RichText", "ImageText", "ImageBlock", "Steps", "Tip", "Features", "FeatureList", "Audience"] },
-      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "PostIndex", "KnowledgeIndex", "QuestionIndex", "Changelog"] },
-      end: { title: "Vragen en afsluiten", components: ["Questions", "Closing"] },
+      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "PostIndex", "KnowledgeIndex", "QuestionIndex", "Changelog", "CookieList"] },
+      end: { title: "Vragen en afsluiten", components: ["Questions", "Newsletter", "Closing"] },
       frame: { visible: false, components: ["SiteHeader", "SiteFooter"] },
     },
     root: { fields: {}, render: ({ children }: { children?: React.ReactNode }) => <div className="site">{article ? <ArticleView info={article} data={data}>{children}</ArticleView> : children}</div> },

@@ -21,6 +21,12 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Controle van alle pagina's op titel, omschrijving en afbeeldingen
 - Een pagina die een ander adres krijgt, stuurt het oude adres door. Links in je teksten gaan mee
 - Aanmelden bij Google en Bing, een lijst met alle pagina's voor zoekmachines en een keuze voor AI-bedrijven
+- Nieuwsbrief: aanmelden op de website met bevestiging per mail, of bij Instellingen. Afmelden met één klik. Versturen volgt bij de mailings
+- In Beheer zien wie zich heeft aangemeld, met het bewijs van toestemming
+- Google Analytics, Google Ads en de Meta-pixel invullen in Beheer. Er laadt pas iets als een bezoeker het toestaat
+- Cookiemelding waarbij weigeren even makkelijk is als toestaan. Zonder zulke diensten is er geen melding
+- Pagina met alle cookies, die zichzelf invult
+- Een rem op formulieren die iedereen kan versturen, tegen robots
 - Het dashboard van de app staat nu op `/dashboard`
 
 ## 0.12.0

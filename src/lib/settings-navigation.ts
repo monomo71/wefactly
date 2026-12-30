@@ -9,6 +9,7 @@ import {
   LayersIcon,
   MailIcon,
   MailOpenIcon,
+  NewspaperIcon,
   PercentIcon,
   RulerIcon,
   ShieldIcon,
@@ -16,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type SettingsItem = { title: string; description: string; href: string; icon: LucideIcon; /** Alleen in beeld als pakketten aanstaan in Beheer. */ needsPlans?: boolean };
+export type SettingsItem = { title: string; description: string; href: string; icon: LucideIcon; /** Alleen in beeld als dit aanstaat in Beheer. */ needs?: "plans" | "newsletter" };
 export type SettingsGroup = { title: string; items: SettingsItem[] };
 
 /** Het submenu van Instellingen. Een nieuwe instelling voeg je hier toe, met een eigen map in app/(app)/instellingen. */
@@ -49,8 +50,9 @@ export const settingsNavigation: SettingsGroup[] = [
   {
     title: "Organisatie",
     items: [
-      { title: "Pakket", description: "Wat je hebt en wat je kunt kiezen", href: "/instellingen/pakket", icon: PackageIcon, needsPlans: true },
+      { title: "Pakket", description: "Wat je hebt en wat je kunt kiezen", href: "/instellingen/pakket", icon: PackageIcon, needs: "plans" },
       { title: "Gebruikers", description: "Toegang en rechten", href: "/instellingen/gebruikers", icon: ShieldIcon },
+      { title: "Nieuwsbrief", description: "Nieuws en tips van weFactly in je mail", href: "/instellingen/nieuwsbrief", icon: NewspaperIcon, needs: "newsletter" },
       { title: "Logboek", description: "Wat er wanneer naar wie is verstuurd", href: "/instellingen/logboek", icon: HistoryIcon },
       { title: "Back-up", description: "Je hele administratie downloaden", href: "/instellingen/back-up", icon: ArchiveIcon },
     ],
