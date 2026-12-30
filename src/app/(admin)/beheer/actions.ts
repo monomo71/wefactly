@@ -5,9 +5,10 @@ import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { organizationModule } from "@/db/schema";
+import { organization, organizationModule } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { addonModules, type ModuleKey } from "@/lib/modules";
+import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
 import { requirePlatformAdmin } from "@/lib/session";
 
 const inputSchema = z.object({
@@ -35,4 +36,13 @@ export async function setOrganizationModules(organizationId: string, modules: st
 
   revalidatePath("/beheer");
   return { ok: true };
+}
+
+export type DetailsResult = { ok: true; details: OrganizationDetails } | { ok: false; message: string };
+
+export async function loadOrganization(id: string): Promise<DetailsResult> {
+  await requirePlatformAdmin();
+  const [found] = await db.select({ id: organization.id }).from(organization).where(eq(organization.id, String(id)));
+  if (!found) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
+  return { ok: true, details: await getOrganizationDetails(found.id) };
 }

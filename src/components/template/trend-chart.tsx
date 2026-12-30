@@ -14,30 +14,35 @@ const compactFormat = new Intl.NumberFormat("nl-NL", { notation: "compact", maxi
 const MAX_LABELS = 12;
 const MAX_DOTS = 31;
 
-/** Ronde stappen voor de as, bijvoorbeeld 0, 500, 1.000. */
-function getScale(values: number[]) {
+const countFormat = new Intl.NumberFormat("nl-NL");
+type Unit = "euro" | "count";
+const formatters: Record<Unit, (value: number) => string> = { euro: formatEuro, count: (value) => countFormat.format(value) };
+
+/** Ronde stappen voor de as, bijvoorbeeld 0, 500, 1.000. Aantallen krijgen alleen hele stappen. */
+function getScale(values: number[], unit: Unit) {
   const max = Math.max(0, ...values);
   const min = Math.min(0, ...values);
-  const rough = (max - min || 1) / 4;
+  const rough = Math.max((max - min || 1) / 4, unit === "count" ? 1 : 0);
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((candidate) => candidate >= rough) ?? rough;
+  const step = (unit === "count" ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((factor) => factor * magnitude).find((candidate) => candidate >= rough) ?? rough;
   const bottom = Math.floor(min / step) * step;
   const count = Math.max(1, Math.ceil((max - bottom) / step));
   return { bottom, top: bottom + count * step, ticks: Array.from({ length: count + 1 }, (_, index) => bottom + index * step) };
 }
 
-type TrendChartProps = { label: string; kind: "bar" | "line" | "table"; points: ChartPoint[] };
+type TrendChartProps = { label: string; kind: "bar" | "line" | "table"; points: ChartPoint[]; /** Bedragen in euro, of aantallen. */ unit?: Unit };
 
 /**
- * Bedragen in euro over de tijd, als staven, lijn of tabel. Een tweede reeks staat ernaast in een andere kleur.
- * Elk punt toont zijn bedragen bij aanwijzen. Met het toetsenbord loop je met de pijltjes door de grafiek.
+ * Bedragen of aantallen over de tijd, als staven, lijn of tabel. Een tweede reeks staat ernaast in een andere kleur.
+ * Elk punt toont zijn waarde bij aanwijzen. Met het toetsenbord loop je met de pijltjes door de grafiek.
  */
-export function TrendChart({ label, kind, points }: TrendChartProps) {
+export function TrendChart({ label, kind, points, unit = "euro" }: TrendChartProps) {
+  const formatValue = formatters[unit];
   const [current, setCurrent] = useState(0);
   const hasCompare = points.some((point) => point.compare);
-  if (kind === "table") return <TrendTable label={label} points={points} hasCompare={hasCompare} />;
+  if (kind === "table") return <TrendTable label={label} points={points} hasCompare={hasCompare} unit={unit} />;
 
-  const { bottom, top, ticks } = getScale(points.flatMap((point) => [point.value, point.compare?.value ?? 0]));
+  const { bottom, top, ticks } = getScale(points.flatMap((point) => [point.value, point.compare?.value ?? 0]), unit);
   const position = (value: number) => ((value - bottom) / (top - bottom)) * 100;
   const format = top >= 10_000 || bottom <= -10_000 ? compactFormat : axisFormat;
   const labelStep = Math.ceil(points.length / MAX_LABELS);
@@ -92,7 +97,7 @@ export function TrendChart({ label, kind, points }: TrendChartProps) {
                     render={<button type="button" />}
                     tabIndex={index === focusable ? 0 : -1}
                     onFocus={() => setCurrent(index)}
-                    aria-label={[`${point.fullLabel}: ${formatEuro(point.value)}`, point.compare && `${point.compare.label}: ${formatEuro(point.compare.value)}`].filter(Boolean).join(", ")}
+                    aria-label={[`${point.fullLabel}: ${formatValue(point.value)}`, point.compare && `${point.compare.label}: ${formatValue(point.compare.value)}`].filter(Boolean).join(", ")}
                     className="group/point relative h-full min-w-0 flex-1 cursor-default outline-none hover:bg-muted/60 focus-visible:bg-muted"
                   >
                     {kind === "bar" ? (
@@ -124,8 +129,8 @@ export function TrendChart({ label, kind, points }: TrendChartProps) {
                   </TooltipTrigger>
                   <TooltipContent className="max-w-none whitespace-nowrap">
                     <span className="flex flex-col gap-1">
-                      <span className="flex justify-between gap-4"><span>{point.fullLabel}</span><span className="font-semibold tabular-nums">{formatEuro(point.value)}</span></span>
-                      {point.compare && <span className="flex justify-between gap-4"><span>{point.compare.label}</span><span className="font-semibold tabular-nums">{formatEuro(point.compare.value)}</span></span>}
+                      <span className="flex justify-between gap-4"><span>{point.fullLabel}</span><span className="font-semibold tabular-nums">{formatValue(point.value)}</span></span>
+                      {point.compare && <span className="flex justify-between gap-4"><span>{point.compare.label}</span><span className="font-semibold tabular-nums">{formatValue(point.compare.value)}</span></span>}
                     </span>
                   </TooltipContent>
                 </Tooltip>
@@ -145,25 +150,27 @@ export function TrendChart({ label, kind, points }: TrendChartProps) {
   );
 }
 
-function TrendTable({ label, points, hasCompare }: { label: string; points: ChartPoint[]; hasCompare: boolean }) {
+function TrendTable({ label, points, hasCompare, unit }: { label: string; points: ChartPoint[]; hasCompare: boolean; unit: Unit }) {
+  const formatValue = formatters[unit];
+  const valueLabel = unit === "euro" ? "Omzet" : "Aantal";
   return (
     <div role="region" aria-label={label} tabIndex={0} className="max-h-80 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Periode</TableHead>
-            <TableHead className="text-right">Omzet</TableHead>
+            <TableHead className="text-right">{valueLabel}</TableHead>
             {hasCompare && <TableHead>Vergeleken met</TableHead>}
-            {hasCompare && <TableHead className="text-right">Omzet</TableHead>}
+            {hasCompare && <TableHead className="text-right">{valueLabel}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {points.map((point) => (
             <TableRow key={point.id}>
               <TableCell>{point.fullLabel}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatEuro(point.value)}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatValue(point.value)}</TableCell>
               {hasCompare && <TableCell>{point.compare?.label}</TableCell>}
-              {hasCompare && <TableCell className="text-right tabular-nums">{formatEuro(point.compare?.value ?? 0)}</TableCell>}
+              {hasCompare && <TableCell className="text-right tabular-nums">{formatValue(point.compare?.value ?? 0)}</TableCell>}
             </TableRow>
           ))}
         </TableBody>

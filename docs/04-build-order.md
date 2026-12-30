@@ -33,7 +33,7 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Dashboard met grafieken naar keuze en een eigen indeling per gebruiker. Nieuwe modules voegen hier hun eigen tegels toe. Klaar.
 8. **Beheer:**
    - Back-ups (klaar, behalve Google Drive): elke nacht automatisch, instelbaar hoeveel er bewaard blijven, downloaden, importeren, terugzetten en een kopie in opslag die S3 ondersteunt. Google Drive volgt. Elke back-up wordt gecontroleerd door hem echt terug te zetten in een lege proefdatabase. Bij een fout krijgt de beheerder een melding en een mail.
-   - Overzicht van bedrijven: sinds wanneer, laatste activiteit en aantal facturen per maand.
+   - Overzicht van bedrijven (klaar): sinds wanneer, laatste activiteit en aantal facturen per maand.
    - Een bedrijf pauzeren of blokkeren, met een reden die de klant ziet.
    - Hele administratie downloaden: Excel met klanten, producten, offertes en facturen, plus alle verstuurde pdf's. Voor elk bedrijf, niet alleen bij opzeggen.
    - Een bedrijf verwijderen in stappen: aankondiging per mail, daarna alleen nog inloggen om te downloaden, herinneringen, en pas daarna echt verwijderen.

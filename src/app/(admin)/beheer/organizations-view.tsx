@@ -1,45 +1,92 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BlocksIcon, Building2Icon } from "lucide-react";
+import { BlocksIcon, Building2Icon, EyeIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { DataTable, type Column } from "@/components/template/data-table";
+import { type Column, DataTable } from "@/components/template/data-table";
 import { EmptyState } from "@/components/template/empty-state";
 import { FormSection, SwitchField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
+import { GroupFilter } from "@/components/template/group-filter";
 import { Page } from "@/components/template/page";
 import { StatTiles } from "@/components/template/stat-tiles";
+import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { addonModules } from "@/lib/modules";
+import type { OrganizationDetails } from "@/lib/organizations";
 
-import { setOrganizationModules } from "./actions";
+import { loadOrganization, setOrganizationModules } from "./actions";
+import { formatDay, OrganizationCard } from "./organization-card";
 
-type Organization = {
+export type Organization = {
   id: string;
   name: string;
   createdAt: number;
-  createdLabel: string;
-  memberCount: number;
+  lastActiveAt: number | null;
+  users: number;
+  invoicesThisMonth: number;
+  invoicesThisYear: number;
   modules: string[];
 };
 
-const columns: Column<Organization>[] = [
-  { id: "name", header: "Naam", cell: (row) => <span className="font-medium">{row.name}</span>, sortValue: (row) => row.name },
-  { id: "members", header: "Gebruikers", cell: (row) => row.memberCount, sortValue: (row) => row.memberCount },
-  {
-    id: "modules",
-    header: "Modules",
-    cell: (row) => addonModules.filter((item) => row.modules.includes(item.key)).map((item) => item.name).join(", ") || "-",
-    sortValue: (row) => row.modules.length,
-  },
-  { id: "createdAt", header: "Sinds", cell: (row) => row.createdLabel, sortValue: (row) => row.createdAt },
-];
+const MONTH = 30 * 24 * 60 * 60 * 1000;
+const activities = {
+  new: { label: "Nieuw", tone: "blue" },
+  active: { label: "Actief", tone: "green" },
+  quiet: { label: "Stil", tone: "amber" },
+} satisfies Record<string, { label: string; tone: Tone }>;
 
-export function OrganizationsView({ organizations, userCount, lastBackup }: { organizations: Organization[]; userCount: number; lastBackup: string }) {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<Organization | null>(null);
+/** Nieuw is de eerste 30 dagen. Daarna telt of er de laatste 30 dagen iemand bezig is geweest. */
+function getActivity(row: Organization, now: number): keyof typeof activities {
+  if (now - row.createdAt < MONTH) return "new";
+  return row.lastActiveAt !== null && now - row.lastActiveAt < MONTH ? "active" : "quiet";
+}
+
+export function OrganizationsView({ organizations, now, lastBackup }: { organizations: Organization[]; now: number; lastBackup: string }) {
+  const [filter, setFilter] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isViewing, setIsViewing] = useState(false);
+  const [details, setDetails] = useState<{ id: string; data: OrganizationDetails } | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const selected = organizations.find((item) => item.id === selectedId) ?? null;
+  const rows = filter ? organizations.filter((item) => getActivity(item, now) === filter) : organizations;
+
+  const columns: Column<Organization>[] = [
+    { id: "name", header: "Naam", cell: (row) => <span className="font-medium">{row.name}</span>, sortValue: (row) => row.name },
+    {
+      id: "activity",
+      header: "Status",
+      cell: (row) => {
+        const { label, tone } = activities[getActivity(row, now)];
+        return <StatusPill tone={tone}>{label}</StatusPill>;
+      },
+      sortValue: (row) => activities[getActivity(row, now)].label,
+    },
+    { id: "month", header: "Facturen deze maand", cell: (row) => row.invoicesThisMonth, sortValue: (row) => row.invoicesThisMonth, align: "right" },
+    { id: "year", header: "Laatste 12 maanden", cell: (row) => row.invoicesThisYear, sortValue: (row) => row.invoicesThisYear, align: "right" },
+    { id: "users", header: "Gebruikers", cell: (row) => row.users, sortValue: (row) => row.users, align: "right" },
+    { id: "lastActive", header: "Laatst actief", cell: (row) => formatDay(row.lastActiveAt), sortValue: (row) => row.lastActiveAt ?? 0 },
+    { id: "createdAt", header: "Sinds", cell: (row) => formatDay(row.createdAt), sortValue: (row) => row.createdAt },
+  ];
+
+  function view(row: Organization) {
+    setSelectedId(row.id);
+    setIsViewing(true);
+    startTransition(async () => {
+      const result = await loadOrganization(row.id);
+      if (result.ok) setDetails({ id: row.id, data: result.details });
+      else toast.error(result.message);
+    });
+  }
+
+  function edit(row: Organization) {
+    setSelectedId(row.id);
+    setError(undefined);
+    setIsViewing(false);
+    setIsEditing(true);
+  }
 
   function save(data: FormData) {
     if (!selected) return;
@@ -48,58 +95,39 @@ export function OrganizationsView({ organizations, userCount, lastBackup }: { or
       const result = await setOrganizationModules(selected.id, modules);
       if (!result.ok) return setError(result.message);
       toast.success("Modules opgeslagen");
-      setOpen(false);
+      setIsEditing(false);
     });
   }
 
   return (
-    <Page title="Organisaties" description="Alle klanten van weFactly">
+    <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken">
       <StatTiles
         stats={[
-          { label: "Organisaties", value: organizations.length },
-          { label: "Gebruikers", value: userCount },
-          { label: "Actieve modules", value: organizations.reduce((total, item) => total + item.modules.length, 0) },
+          { label: "Bedrijven", value: organizations.length, hint: `${organizations.filter((item) => getActivity(item, now) === "new").length} nieuw in de laatste 30 dagen` },
+          { label: "In gebruik", value: organizations.filter((item) => item.lastActiveAt !== null && now - item.lastActiveAt < MONTH).length, hint: "Actief in de laatste 30 dagen" },
+          { label: "Facturen deze maand", value: organizations.reduce((total, item) => total + item.invoicesThisMonth, 0), hint: "Van alle bedrijven samen" },
           { label: "Laatste goede back-up", value: lastBackup },
         ]}
       />
       <DataTable
-        rows={organizations}
+        rows={rows}
         columns={columns}
         getRowId={(row) => row.id}
         getRowLabel={(row) => row.name}
         getSearchText={(row) => row.name}
-        searchPlaceholder="Zoek organisaties"
+        searchPlaceholder="Zoek bedrijven"
+        filters={<GroupFilter label="Status" allLabel="Alle bedrijven" groups={Object.entries(activities).map(([id, { label }]) => ({ id, name: label }))} value={filter} onValueChange={setFilter} />}
         rowActions={[
-          {
-            label: "Modules beheren",
-            icon: BlocksIcon,
-            onClick: (row) => {
-              setSelected(row);
-              setError(undefined);
-              setOpen(true);
-            },
-          },
+          { label: "Bekijken", icon: EyeIcon, onClick: view },
+          { label: "Modules beheren", icon: BlocksIcon, onClick: edit },
         ]}
-        emptyState={<EmptyState icon={Building2Icon} title="Nog geen organisaties" description="Ze verschijnen hier zodra iemand zich registreert." />}
+        emptyState={<EmptyState icon={Building2Icon} title="Geen bedrijven" description="Ze verschijnen hier zodra iemand zich registreert." />}
       />
-      <FormPanel
-        open={open}
-        onOpenChange={setOpen}
-        title={selected?.name ?? "Organisatie"}
-        description="Modules aan of uit"
-        pending={pending}
-        error={error}
-        onSubmit={save}
-      >
+      <OrganizationCard open={isViewing} onOpenChange={setIsViewing} organization={selected} details={details && details.id === selectedId ? details.data : null} onEdit={edit} />
+      <FormPanel open={isEditing} onOpenChange={setIsEditing} title={selected?.name ?? "Bedrijf"} description="Modules aan of uit" pending={pending} error={error} onSubmit={save}>
         <FormSection title="Modules">
           {addonModules.map((item) => (
-            <SwitchField
-              key={item.key}
-              name={item.key}
-              label={item.name}
-              description={`${item.description}. Nog niet gebouwd.`}
-              defaultChecked={selected?.modules.includes(item.key)}
-            />
+            <SwitchField key={item.key} name={item.key} label={item.name} description={`${item.description}. Nog niet gebouwd.`} defaultChecked={selected?.modules.includes(item.key)} />
           ))}
         </FormSection>
       </FormPanel>
