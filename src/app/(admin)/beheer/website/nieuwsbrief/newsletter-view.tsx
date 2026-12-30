@@ -49,8 +49,8 @@ export function NewsletterView({ isEnabled, subscribers }: { isEnabled: boolean;
 
   return (
     <Page
-      title="Nieuwsbrief"
-      description="Wie zich heeft aangemeld"
+      title="Aanmeldingen"
+      description="Wie de nieuwsbrief wil"
       actions={<Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => toggleNewsletter(!isEnabled), isEnabled ? "Aanmelden staat uit" : "Aanmelden staat aan")}>{isEnabled ? "Aanmelden uitzetten" : "Aanmelden aanzetten"}</Button>}
     >
       <Notice tone="neutral" title={isEnabled ? `${active} ${active === 1 ? "persoon krijgt" : "personen krijgen"} de nieuwsbrief` : "Aanmelden staat uit"}>

@@ -218,6 +218,13 @@
       "when": 1798657704624,
       "tag": "0030_newsletter",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798659014140,
+      "tag": "0031_newsletter_design",
+      "breakpoints": true
     }
   ]
 }

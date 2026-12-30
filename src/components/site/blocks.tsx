@@ -1,6 +1,6 @@
 import { Fragment, isValidElement } from "react";
-import { FilterXSS } from "xss";
 
+import { cleaner } from "@/lib/website/clean-html";
 import { inUse } from "@/lib/website/cookies";
 import { appSlugs, fillIn, safeHref, type SiteBlock, type SiteData } from "@/lib/website/shared";
 
@@ -81,13 +81,6 @@ export const blocks: { [Type in BlockType]: (props: BlockProps[Type], data: Site
   SiteFooter: (props, data) => <SiteFooter {...props} isNewsletterOpen={data.hasNewsletter} hasCookieChoice={inUse(data.trackers).length > 0} />,
 };
 export const isBlockType = (type: string): type is BlockType => Object.hasOwn(blocks, type);
-
-const cleaner = new FilterXSS({
-  whiteList: { p: [], h2: [], h3: [], h4: [], strong: [], b: [], em: [], i: [], u: [], s: [], br: [], ul: [], ol: ["start"], li: [], blockquote: [], a: ["href"] },
-  stripIgnoreTag: true,
-  stripIgnoreTagBody: ["script", "style"],
-  safeAttrValue: (_, name, value) => (name === "href" ? safeHref(value).replace(/"/g, "&quot;") : value.replace(/[^0-9]/g, "")),
-});
 
 type PrepareOptions = { data: SiteData; isHome: boolean; hideMissing: boolean };
 

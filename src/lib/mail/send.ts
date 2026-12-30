@@ -14,6 +14,8 @@ export type OutgoingMail = MailContent & {
   to: string[];
   subject: string;
   attachments?: { filename: string; content: Buffer }[];
+  /** Een mail die zelf al is opgemaakt, zoals een nieuwsbrief. Dan vervalt de standaardbrief. */
+  design?: { html: string; images: { cid: string; filename: string; content: Buffer }[] };
 };
 
 /** Wat er bekend is over de verzending, voor het logboek. */
@@ -32,8 +34,8 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
     bcc: account.copyToSelf ? account.fromEmail : undefined,
     subject: mail.subject,
     text,
-    html: renderMailHtml(content, layout),
-    attachments: [...(mail.attachments ?? []), ...(logo ? [{ filename: "logo.png", content: logo, cid: "logo", contentDisposition: "inline" as const }] : []), ...(qr ? [{ filename: "betaalcode.png", content: qr, cid: "betaalcode", contentDisposition: "inline" as const }] : [])],
+    html: mail.design?.html ?? renderMailHtml(content, layout),
+    attachments: [...(mail.attachments ?? []), ...(mail.design?.images ?? []).map((image) => ({ ...image, contentDisposition: "inline" as const })), ...(logo && !mail.design ? [{ filename: "logo.png", content: logo, cid: "logo", contentDisposition: "inline" as const }] : []), ...(qr ? [{ filename: "betaalcode.png", content: qr, cid: "betaalcode", contentDisposition: "inline" as const }] : [])],
   };
   if (account.provider === "microsoft") {
     const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });

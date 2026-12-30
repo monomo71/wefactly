@@ -22,6 +22,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Een pagina die een ander adres krijgt, stuurt het oude adres door. Links in je teksten gaan mee
 - Aanmelden bij Google en Bing, een lijst met alle pagina's voor zoekmachines en een keuze voor AI-bedrijven
 - Nieuwsbrief: aanmelden op de website met bevestiging per mail, of bij Instellingen. Afmelden met één klik. Versturen volgt bij de mailings
+- Nieuwsbrieven maken door blokken te slepen, bekijken en als proef naar jezelf sturen
 - In Beheer zien wie zich heeft aangemeld, met het bewijs van toestemming
 - Google Analytics, Google Ads en de Meta-pixel invullen in Beheer. Er laadt pas iets als een bezoeker het toestaat
 - Cookiemelding waarbij weigeren even makkelijk is als toestaan. Zonder zulke diensten is er geen melding

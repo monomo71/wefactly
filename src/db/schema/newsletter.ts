@@ -1,4 +1,6 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+import type { SiteContent } from "@/lib/website/shared";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
@@ -33,6 +35,17 @@ export const newsletterEvent = pgTable(
   },
   (table) => [index("newsletter_event_subscriber_idx").on(table.subscriberId, table.createdAt)],
 );
+
+/** Een nieuwsbrief uit de editor. Onderwerp en voorproefje staan in `content.root.props`. */
+export const newsletter = pgTable("newsletter", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  locale: text("locale").default("nl").notNull(),
+  content: jsonb("content").$type<SiteContent>().notNull(),
+  /** Gaat bij elke keer opslaan omhoog. Zo overschrijft een tweede venster geen nieuwer werk. */
+  revision: integer("revision").default(1).notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: createdAt(),
+});
 
 /** Bewijs van een cookiekeuze. Het id staat ook in de cookie van de bezoeker; verder weten we niet wie het is. */
 export const cookieChoice = pgTable("cookie_choice", {

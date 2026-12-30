@@ -5,7 +5,7 @@ import { requirePlatformAdmin } from "@/lib/session";
 
 import { NewsletterView } from "./newsletter-view";
 
-export const metadata: Metadata = { title: "Nieuwsbrief" };
+export const metadata: Metadata = { title: "Aanmeldingen" };
 
 export default async function WebsiteNewsletterPage() {
   await requirePlatformAdmin();

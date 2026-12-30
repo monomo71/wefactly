@@ -41,6 +41,7 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 - **Deelafbeelding:** eigen afbeelding, anders de omslag, anders een getekende met de titel (`src/lib/website/share-image.tsx`). Altijd een JPG van 1200 bij 630.
 - **AI-robots:** de namen in `robots.ts` komen van de makers zelf, gecontroleerd op 30 december 2026.
 - **Nieuwsbrief:** niemand krijgt hem zonder zelf ja te zeggen, ook een klant niet. Op de website bevestig je via een link in de mail, een klant met een bevestigd adres zet hem aan bij Instellingen. Elke stap is bewaard met datum, plek en tekst (`src/lib/newsletter.ts`).
+- **Opmaak van de nieuwsbrief:** eigen blokken in `src/components/newsletter`, met tabellen en vaste kleuren omdat Outlook en Gmail weinig anders begrijpen. De editor en de mail gebruiken dezelfde code. Playfair en Geist werken niet in mail; Georgia en Arial nemen het over. Afbeeldingen gaan als JPG, want Outlook kent geen WebP.
 - **Afmelden:** elke nieuwsbrief krijgt in stap 11 een link naar `/nieuwsbrief/afmelden/<token>` en de kopregels `List-Unsubscribe` (naar `/api/nieuwsbrief/afmelden/<token>`) en `List-Unsubscribe-Post`. Beide adressen werken al.
 - **Bewaren:** een aanmelding zonder bevestiging verdwijnt na 7 dagen, bewijs van een afmelding na 5 jaar.
 - **Cookies:** diensten staan in `src/lib/website/cookies.ts`. Zonder ingevulde dienst is er geen melding. Komt er een dienst bij, dan krijgt iedereen de vraag opnieuw. Naar de app gaan is altijd een nieuwe pagina, zodat een dienst nooit meekijkt met klanten en facturen.
@@ -55,6 +56,6 @@ Alleen beloven wat de app echt kan. Modules die er nog niet zijn, staan er als g
 4. Kennisbank, veelgestelde vragen en blog: rubrieken, zoeken, en aangeven of een antwoord hielp (klaar).
 5. Vindbaarheid en deelafbeeldingen (klaar). De talen volgen als alles in het Nederlands af is.
 6. Nieuwsbrief met aan- en afmelden, instelling voor klanten, en de cookiemelding (klaar).
-7. Mailteksten opmaken met dezelfde editor. Dit loopt door in stap 11, mailings. Puck heeft geen kant-en-klare oplossing voor mail, dus dat proberen we eerst klein uit.
+7. Nieuwsbrieven opmaken met dezelfde editor (proef). De bestaande mailteksten blijven zoals ze zijn. Versturen aan iedereen komt in stap 11, mailings.
 
 De app zelf vertalen gebeurt tegelijk met de website, in één keer.

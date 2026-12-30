@@ -7,7 +7,7 @@ import { type BlockProps, blocks, type BlockType, prepare } from "@/components/s
 import { blockDefaults } from "@/lib/website/defaults";
 import type { SiteData } from "@/lib/website/shared";
 
-import { imageField, linkField } from "./fields";
+import { imageField, linkField } from "../_editor/fields";
 
 /** De velden van elk blok in de editor. Teksten met `contentEditable` typ je ook meteen in de pagina zelf. */
 
