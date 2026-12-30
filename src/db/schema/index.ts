@@ -4,6 +4,7 @@ export * from "./invoices";
 export * from "./mail";
 export * from "./modules";
 export * from "./notifications";
+export * from "./payments";
 export * from "./products";
 export * from "./quotes";
 export * from "./settings";

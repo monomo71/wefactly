@@ -27,8 +27,8 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
      - Ter incasso gaat altijd met de hand.
      - Het dashboard krijgt een tegel met facturen die aandacht nodig hebben, met advies: bellen, aanmanen of ter incasso.
      - Per klant staat vast of die zakelijk of particulier is. Particulieren betalen nooit herinnerings-, aanmanings- of administratiekosten.
-   - Facturen online betalen, met Mollie en daarna Stripe. Hoort bij de basis; het bedrijf betaalt zelf de kosten van de betaaldienst.
-     - In de mail komt een knop "Nu betalen", op de pdf een QR-code met dezelfde link.
+   - Facturen online betalen, met Mollie en daarna Stripe. Hoort bij de basis; het bedrijf betaalt zelf de kosten van de betaaldienst. Mollie is klaar; Stripe volgt.
+     - In de mail komt een knop "Nu betalen" met een QR-code. Niet op de factuur, want bij twee pagina's komt de code op de laatste te staan.
      - De link gaat naar een betaalpagina van weFactly die toont wat er op dat moment openstaat, zodat hij ook na een aanbetaling of deelbetaling klopt en mee kan in herinneringen.
 8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.

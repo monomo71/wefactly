@@ -52,6 +52,8 @@ export const invoice = pgTable(
     parties: jsonb("parties").$type<InvoiceParties>(),
     /** Som van de regels in invoicePayment. Alleen lib/payments.ts werkt dit bij, samen met settledOn en settledBy. */
     paidTotal: numeric("paid_total", { precision: 14, scale: 2 }).default("0").notNull(),
+    /** Geheim deel van de betaallink. Wordt gemaakt zodra de link voor het eerst nodig is. */
+    payToken: text("pay_token").unique("invoice_pay_token_key"),
     settledOn: date("settled_on"),
     /** Betaald, of weggestreept tegen een creditfactuur. */
     settledBy: text("settled_by", { enum: ["payment", "credit"] }),
@@ -132,7 +134,7 @@ export const invoicePayment = pgTable(
     costs: numeric("costs", { precision: 14, scale: 2 }).default("0").notNull(),
     paidOn: date("paid_on").notNull(),
     /** "credit" is een verrekening tussen een factuur en een creditfactuur. Die regels maakt lib/payments.ts zelf. */
-    method: text("method", { enum: ["bank", "card", "cash", "other", "credit"] }).notNull(),
+    method: text("method", { enum: ["bank", "card", "cash", "other", "online", "credit"] }).notNull(),
     createdByName: text("created_by_name").default("").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },

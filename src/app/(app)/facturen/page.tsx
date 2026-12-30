@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { customer, invoice, invoiceLine, invoicePayment } from "@/db/schema";
+import { customer, invoice, invoiceLine, invoicePayment, onlinePayment } from "@/db/schema";
 import { getDocumentOptions, toLineValues } from "@/lib/document-data";
 import { today } from "@/lib/dates";
 import { roundEuros } from "@/lib/invoice";
@@ -13,7 +13,7 @@ import { getReminders, getReminderSettings } from "@/lib/reminder-store";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
-import type { PaymentMethod } from "./invoice";
+import type { Payment } from "./invoice";
 import { InvoicesView } from "./invoices-view";
 
 export const metadata: Metadata = { title: "Facturen" };
@@ -38,13 +38,18 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     getSettings(organization),
     getMailedOn(organization.id, "invoice"),
     getMailAccount(organization.id),
-    db.select().from(invoicePayment).where(and(eq(invoicePayment.organizationId, organization.id), isRealPayment)).orderBy(desc(invoicePayment.createdAt)),
+    db
+      .select({ payment: invoicePayment, isLocked: sql<boolean>`${onlinePayment.id} is not null and not ${onlinePayment.isTest}` })
+      .from(invoicePayment)
+      .leftJoin(onlinePayment, and(eq(onlinePayment.paymentId, invoicePayment.id), eq(onlinePayment.organizationId, invoicePayment.organizationId)))
+      .where(and(eq(invoicePayment.organizationId, organization.id), isRealPayment, or(ne(invoicePayment.amount, "0"), ne(invoicePayment.costs, "0"))))
+      .orderBy(desc(invoicePayment.createdAt)),
     getReminders(db, organization.id),
     getReminderSettings(organization.id),
   ]);
   const linesByInvoice = Map.groupBy(draftLines, ({ line }) => line.invoiceId);
 
-  const paymentsByInvoice = Map.groupBy(payments, (payment) => payment.invoiceId);
+  const paymentsByInvoice = Map.groupBy(payments.map(({ payment, isLocked }) => ({ ...payment, isLocked: Boolean(isLocked) })), (payment) => payment.invoiceId);
   const remindersByInvoice = Map.groupBy(reminders, (reminder) => reminder.invoiceId);
   const costsOf = (items: { costs: string | number }[]) => items.reduce((total, item) => total + Number(item.costs), 0);
 
@@ -72,12 +77,13 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         totalExcl: Number(item.totalExcl),
         totalIncl: Number(item.totalIncl),
         paidTotal: Number(item.paidTotal),
-        payments: (paymentsByInvoice.get(item.id) ?? []).map(({ id, amount, costs, paidOn, method, createdByName }) => ({
+        payments: (paymentsByInvoice.get(item.id) ?? []).map(({ id, amount, costs, paidOn, method, createdByName, isLocked }) => ({
           id,
           amount: Number(amount),
           costs: Number(costs),
           paidOn,
-          method: method as PaymentMethod,
+          method: method as Payment["method"],
+          isLocked,
           createdByName,
         })),
         reminders: remindersByInvoice.get(item.id) ?? [],

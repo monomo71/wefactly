@@ -33,6 +33,8 @@ export type InvoiceCopy = Pick<InvoiceValues, "customerId" | "notes" | "lines"> 
 
 export const paymentMethods = { bank: "Bank", card: "Pin", cash: "Contant", other: "Anders" } as const;
 export type PaymentMethod = keyof typeof paymentMethods;
+/** Ook wat je niet zelf kiest: online betalingen boekt weFactly. */
+export const paymentLabels = { ...paymentMethods, online: "Online" } as const;
 export const paymentSchema = z.object({
   amount: z.string().transform((value, context) => {
     const amount = parsePrice(value, 2);
@@ -44,7 +46,7 @@ export const paymentSchema = z.object({
   method: z.enum(Object.keys(paymentMethods) as [PaymentMethod, ...PaymentMethod[]], "Kies een betaalwijze."),
 });
 
-export type Payment = { id: string; amount: number; costs: number; paidOn: string; method: PaymentMethod; createdByName: string };
+export type Payment = { id: string; amount: number; costs: number; paidOn: string; method: keyof typeof paymentLabels; createdByName: string; /** Echt online betaald. Terugdraaien gaat dan via de betaaldienst. */ isLocked: boolean };
 export type Reminder = SentReminder & { id: string; costs: number; isAutomatic: boolean; createdByName: string };
 
 export type Invoice = {

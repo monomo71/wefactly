@@ -13,7 +13,7 @@ import { openAmount, openDeposit, roundEuros } from "@/lib/invoice";
 import { formatEuro, parsePrice } from "@/lib/price";
 
 import { addPayment } from "./actions";
-import { type Invoice, paymentMethods } from "./invoice";
+import { type Invoice, paymentLabels, paymentMethods } from "./invoice";
 
 type PaymentPanelProps = { open: boolean; onOpenChange: (open: boolean) => void; invoice: Invoice | null; today: string; /** Opent de mail aan de klant. */ onMail: (id: string) => void };
 
@@ -109,7 +109,7 @@ export function PaymentPanel({ open, onOpenChange, invoice, today, onMail }: Pay
           <ul className="flex flex-col gap-2 text-sm sm:col-span-2">
             {invoice.payments.map((payment) => (
               <li key={payment.id} className="flex justify-between gap-4">
-                <span>{[formatDate(payment.paidOn), paymentMethods[payment.method], payment.createdByName].filter(Boolean).join(", ")}</span>
+                <span>{[formatDate(payment.paidOn), paymentLabels[payment.method], payment.createdByName].filter(Boolean).join(", ")}</span>
                 <span className="tabular-nums">{formatEuro(Math.abs(payment.amount) + payment.costs)}</span>
               </li>
             ))}

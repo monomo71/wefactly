@@ -5,7 +5,7 @@ import { and, asc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invoice, invoiceLine, invoicePayment, invoiceReminder } from "@/db/schema";
+import { invoice, invoiceLine, invoicePayment, invoiceReminder, onlinePayment } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
@@ -220,6 +220,8 @@ export async function removePayment(invoiceId: string, paymentId: string): Promi
   const isRemoved = await db.transaction(async (tx) => {
     const [found] = await tx.select({ id: invoice.id }).from(invoice).where(ofInvoice(invoiceId, organization.id)).for("update");
     if (!found) return false;
+    const live = await tx.$count(onlinePayment, and(eq(onlinePayment.paymentId, paymentId), eq(onlinePayment.organizationId, organization.id), eq(onlinePayment.isTest, false)));
+    if (live > 0) return false;
     const removed = await tx
       .delete(invoicePayment)
       .where(and(eq(invoicePayment.id, paymentId), eq(invoicePayment.invoiceId, invoiceId), eq(invoicePayment.organizationId, organization.id), isRealPayment))
@@ -228,7 +230,7 @@ export async function removePayment(invoiceId: string, paymentId: string): Promi
     return removed.length > 0;
   });
   revalidatePath("/facturen");
-  return isRemoved ? { ok: true } : { ok: false, message: "Deze betaling is intussen al verwijderd." };
+  return isRemoved ? { ok: true } : { ok: false, message: "Deze betaling kan niet ongedaan worden gemaakt. Een online betaling betaal je terug bij Mollie." };
 }
 
 const recordSchema = z.object({ step: z.enum(reminderSteps), costs: z.number().min(0).max(100_000) });

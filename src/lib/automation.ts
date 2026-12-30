@@ -9,6 +9,7 @@ import { getDue, toDueFields } from "@/lib/invoice";
 import { getMailAccount } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
 import { type DocumentKind, getMailedOn } from "@/lib/mail/log";
+import { getPayLink, syncOpenPayments } from "@/lib/online-payments";
 import { getReminders, getReminderSettings } from "@/lib/reminder-store";
 import { getNextStep, reminderLabels, type ReminderSettings, suggestCosts } from "@/lib/reminders";
 
@@ -45,7 +46,8 @@ async function send(owner: Organization, kind: DocumentKind, id: string, label: 
   let problem = "";
   if (to) {
     const { subject, text } = await composeDocument(owner.id, document);
-    const result = await deliverDocument({ organization: owner, kind, id, document, purpose, to: [to], subject, message: text, sender: SENDER, automatic: settings });
+    const payLink = kind === "invoice" ? await getPayLink(owner.id, id) : null;
+    const result = await deliverDocument({ payLink, organization: owner, kind, id, document, purpose, to: [to], subject, message: text, sender: SENDER, automatic: settings });
     if (result.ok) return true;
     problem = result.message;
   } else {
@@ -134,6 +136,12 @@ async function remindQuotes(owner: Organization, settings: ReminderSettings) {
 }
 
 export async function runAutomation() {
+  // Eerst de betalingen, zodat er geen herinnering gaat over een factuur die net is betaald.
+  try {
+    await syncOpenPayments();
+  } catch (error) {
+    console.error("Online betalingen controleren mislukt", error);
+  }
   const owners = await db
     .select({ id: organization.id, name: organization.name })
     .from(reminderSettings)

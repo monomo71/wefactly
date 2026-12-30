@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import { customer, customerContact, invoicePayment } from "@/db/schema";
@@ -88,7 +88,7 @@ export async function loadDocument(organization: Organization, kind: DocumentKin
   const [lastPayment] = await db
     .select({ amount: invoicePayment.amount, paidOn: invoicePayment.paidOn })
     .from(invoicePayment)
-    .where(and(eq(invoicePayment.organizationId, organization.id), eq(invoicePayment.invoiceId, id), isRealPayment))
+    .where(and(eq(invoicePayment.organizationId, organization.id), eq(invoicePayment.invoiceId, id), isRealPayment, ne(invoicePayment.amount, "0")))
     .orderBy(desc(invoicePayment.createdAt))
     .limit(1);
 
@@ -172,13 +172,15 @@ type Delivery = {
   subject: string;
   message: string;
   sender: { id: string | null; name: string };
+  /** Adres voor de knop Nu betalen en de QR-code. */
+  payLink?: string | null;
   /** Gevuld als de automaat verstuurt. */
   automatic?: ReminderSettings;
 };
 export type DeliveryResult = { ok: true; rejected: string[] } | { ok: false; message: string };
 
 /** Verstuurt de mail met de pdf en legt het vast in het logboek, ook als het mislukt. */
-export async function deliverDocument({ organization, kind, id, document, purpose, to, subject, message, sender, automatic }: Delivery): Promise<DeliveryResult> {
+export async function deliverDocument({ organization, kind, id, document, purpose, to, subject, message, sender, payLink, automatic }: Delivery): Promise<DeliveryResult> {
   let claimId: string | null = null;
   if (purpose?.type === "reminder") {
     const claim = await claimReminder({ organizationId: organization.id, invoiceId: id, step: purpose.step, costs: purpose.costs, channel: "mail", createdByName: sender.name, automatic });
@@ -192,14 +194,14 @@ export async function deliverDocument({ organization, kind, id, document, purpos
     [kind === "quote" ? "quoteId" : "invoiceId"]: id,
     documentNumber: document.number,
     subject,
-    body: message,
+    body: payLink ? `${message}\n\nDirect online betalen: ${payLink}` : message,
     sentBy: sender.id,
     sentByName: sender.name,
   };
   let isSent = false;
   try {
     const attachment = { filename: pdfFilename(document.number), content: await document.render() };
-    const { from, rejected, messageId, response } = await sendMail(organization.id, { to, subject, text: message, attachments: [attachment] });
+    const { from, rejected, messageId, response } = await sendMail(organization.id, { to, subject, text: message, payment: payLink ? { url: payLink } : undefined, attachments: [attachment] });
     isSent = true;
     if (claimId) await finishReminder(claimId, true);
     const recipients = to.filter((address) => !rejected.includes(address)).join(", ");

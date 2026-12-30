@@ -97,7 +97,7 @@ export async function getNotifications(organizationId: string, userId: string): 
     syncQuotes(organizationId, date),
     db
       .delete(notification)
-      .where(and(eq(notification.organizationId, organizationId), inArray(notification.kind, ["member_joined", "reminder_failed"]), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
+      .where(and(eq(notification.organizationId, organizationId), inArray(notification.kind, ["member_joined", "reminder_failed", "payment_received", "payment_returned"]), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
   ]);
   const rows = await db
     .select({ item: notification, readAt: notificationRead.readAt })

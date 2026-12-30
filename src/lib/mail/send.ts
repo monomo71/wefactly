@@ -1,6 +1,7 @@
 import "server-only";
 
 import nodemailer from "nodemailer";
+import QRCode from "qrcode";
 
 import { getMailAccount, type MailAccount, type MailOwner } from "@/lib/mail/account";
 import { type MailContent, renderMailHtml } from "@/lib/mail/layout";
@@ -21,14 +22,18 @@ export type Delivery = { from: string; rejected: string[]; messageId: string; re
 async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Delivery> {
   const from = account.fromEmail;
   const { layout, logo } = await getMailLayout(account.organizationId);
+  // De code zit in de mail zelf, want veel mailprogramma's laden geen plaatjes van internet.
+  const qr = mail.payment ? await QRCode.toBuffer(mail.payment.url, { errorCorrectionLevel: "M", margin: 2, scale: 8 }) : null;
+  const content = mail.payment ? { ...mail, payment: { url: mail.payment.url, qr: "cid:betaalcode" } } : mail;
+  const text = [mail.text.trim(), mail.link && `${mail.link.label}: ${mail.link.url}`, mail.payment && `Direct online betalen: ${mail.payment.url}`].filter(Boolean).join("\n\n");
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
     to: mail.to,
     bcc: account.copyToSelf ? account.fromEmail : undefined,
     subject: mail.subject,
-    text: mail.link ? `${mail.text.trim()}\n\n${mail.link.label}: ${mail.link.url}\n` : mail.text,
-    html: renderMailHtml(mail, layout),
-    attachments: [...(mail.attachments ?? []), ...(logo ? [{ filename: "logo.png", content: logo, cid: "logo", contentDisposition: "inline" as const }] : [])],
+    text,
+    html: renderMailHtml(content, layout),
+    attachments: [...(mail.attachments ?? []), ...(logo ? [{ filename: "logo.png", content: logo, cid: "logo", contentDisposition: "inline" as const }] : []), ...(qr ? [{ filename: "betaalcode.png", content: qr, cid: "betaalcode", contentDisposition: "inline" as const }] : [])],
   };
   if (account.provider === "microsoft") {
     const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });

@@ -11,6 +11,7 @@ import { type FieldErrors, fieldErrors } from "@/lib/form-result";
 import { getMailAccount } from "@/lib/mail/account";
 import { composeDocument, deliverDocument, getRecipient, loadDocument, type MailPurpose } from "@/lib/mail/documents";
 import { type DocumentKind, getDocumentMails } from "@/lib/mail/log";
+import { getPayLink } from "@/lib/online-payments";
 import { reminderLabels, reminderSteps } from "@/lib/reminders";
 import { requireOrganization } from "@/lib/session";
 
@@ -23,6 +24,8 @@ export type MailDraft = {
   subject: string;
   message: string;
   attachment: string;
+  /** Er kan een betaalknop met QR-code mee. */
+  canPayOnline: boolean;
   earlier: { id: string; recipients: string; sentOn: string }[];
 };
 export type MailDraftResult = { ok: true; draft: MailDraft } | { ok: false; message: string };
@@ -48,10 +51,11 @@ export async function getMailDraft(kind: DocumentKind, id: string, purpose?: Mai
   const document = await loadDocument(organization, kind, id, purpose);
   if (!document.ok) return document;
 
-  const [to, earlier, mail] = await Promise.all([
+  const [to, earlier, mail, payLink] = await Promise.all([
     getRecipient(organization.id, kind, document.customerId),
     getDocumentMails(organization.id, kind, id),
     composeDocument(organization.id, document),
+    kind === "invoice" ? getPayLink(organization.id, id) : null,
   ]);
   const label = purpose?.type === "reminder" ? reminderLabels[purpose.step] : purpose?.type === "quoteReminder" ? "Herinnering" : null;
   return {
@@ -63,6 +67,7 @@ export async function getMailDraft(kind: DocumentKind, id: string, purpose?: Mai
       subject: mail.subject,
       message: mail.text,
       attachment: pdfFilename(document.number),
+      canPayOnline: payLink !== null,
       earlier,
     },
   };
@@ -102,7 +107,8 @@ export async function sendDocument(kind: DocumentKind, id: string, values: Recor
   try {
     if (wasDraft) document = await loadDocument(organization, kind, id);
     if (!document.ok) return document;
-    const result = await deliverDocument({ organization, kind, id, document, purpose, to, subject, message, sender: user });
+    const payLink = kind === "invoice" && "payOnline" in values ? await getPayLink(organization.id, id) : null;
+    const result = await deliverDocument({ payLink, organization, kind, id, document, purpose, to, subject, message, sender: user });
     isSent = result.ok;
     if (isSent && purpose?.type === "quoteReminder") {
       // De automaat hoeft deze offerte dan niet nog eens te doen.

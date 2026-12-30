@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { PaperclipIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { FormSection, TextareaField, TextField } from "@/components/template/form";
+import { FormSection, SwitchField, TextareaField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { formatDate } from "@/lib/dates";
 import type { MailPurpose } from "@/lib/mail/documents";
@@ -96,6 +96,7 @@ function SendPanel({ kind, id, purpose, draft, open, onOpenChange }: SendPanelPr
         <TextField name="to" label="Aan" required wide inputMode="email" defaultValue={draft.to} description="Meer adressen? Zet er een komma tussen." error={errors.to} />
         <TextField name="subject" label="Onderwerp" required wide defaultValue={draft.subject} error={errors.subject} />
         <TextareaField name="message" label="Bericht" required rows={14} defaultValue={draft.message} error={errors.message} />
+        {draft.canPayOnline && <SwitchField name="payOnline" label="Betaalknop en QR-code" description="Komt onder je bericht te staan, met een link naar de betaalpagina." defaultChecked />}
         <p className="flex items-center gap-2 text-sm sm:col-span-2">
           <PaperclipIcon aria-hidden className="size-4 shrink-0" />
           Bijlage: {draft.attachment}

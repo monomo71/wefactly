@@ -85,6 +85,13 @@
       "when": 1798620140890,
       "tag": "0011_betalingen_en_herinneringen",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798621228190,
+      "tag": "0012_online_betalen",
+      "breakpoints": true
     }
   ]
 }

@@ -79,4 +79,5 @@ export const isRealPayment = or(
   eq(invoicePayment.method, "card"),
   eq(invoicePayment.method, "cash"),
   eq(invoicePayment.method, "other"),
+  eq(invoicePayment.method, "online"),
 );

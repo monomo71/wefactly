@@ -262,7 +262,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, remi
             isVisible: (invoice) => !isDraft(invoice) && !invoice.settledOn,
             onClick: (invoice) => setPayment((state) => ({ open: true, key: state.key + 1, invoice })),
           },
-          { label: "Betaling ongedaan maken", icon: Undo2Icon, isVisible: (invoice) => invoice.payments.length > 0, onClick: ask("undoPayment") },
+          { label: "Betaling ongedaan maken", icon: Undo2Icon, isVisible: (invoice) => invoice.payments.length > 0 && !invoice.payments[0].isLocked, onClick: ask("undoPayment") },
           {
             label: "Herinnering of aanmaning",
             icon: BellRingIcon,

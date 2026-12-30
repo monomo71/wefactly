@@ -7,6 +7,7 @@ Open-source programma voor facturen en administratie, in het Nederlands. Je draa
 - **Offertes** met pdf, die je met één klik omzet naar een factuur
 - **Facturen** met doorlopende nummering, pdf met je logo, betalingen en creditfacturen
 - **E-mail** vanaf je eigen adres: eigen mailserver, Gmail of Microsoft 365
+- **Online betalen** via je eigen Mollie-account, met een betaalknop en QR-code in de mail
 - **Dashboard** met omzet, openstaande en verlopen facturen
 - Meerdere bedrijven en gebruikers, met rollen
 
@@ -60,6 +61,14 @@ Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_
 ### Automatische herinneringen
 
 weFactly kijkt zelf elke 10 minuten of er herinneringen moeten gaan, voor bedrijven die dat bij Instellingen > Herinneringen hebben aangezet. Daarvoor moet de server aanstaan; een losse taakplanner is niet nodig. Met `AUTOMATION_INTERVAL_SECONDS` verander je hoe vaak er wordt gekeken.
+
+### Online betalen
+
+Elk bedrijf vult bij Instellingen > Online betalen zijn eigen Mollie-sleutel in. Het geld gaat rechtstreeks naar dat Mollie-account. De sleutel staat versleuteld in de database, net als de mailwachtwoorden.
+
+Klanten openen de betaalpagina via `BETTER_AUTH_URL`. Dat moet dus een adres zijn dat zij kunnen bereiken. Begint het met `https://` en is het openbaar, dan meldt Mollie een betaling meteen. Anders vraagt weFactly de stand zelf op: als de klant terugkomt op de betaalpagina, en bij de controle die ook de herinneringen verstuurt.
+
+Met een sleutel die begint met `test_` kun je alles proberen zonder echt geld.
 
 ### Bijwerken
 

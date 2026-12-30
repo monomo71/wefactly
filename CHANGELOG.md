@@ -28,6 +28,8 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Herinnering voor een offerte die bijna verloopt
 - Klanten zijn zakelijk of particulier; een particulier krijgt nooit herinnerings- of aanmaningskosten
 - Dashboard laat zien welke facturen aandacht nodig hebben, met advies
+- Facturen online laten betalen via je eigen Mollie-account, met een betaalknop en QR-code in de mail
+- Profielfoto's zijn rond
 
 Bij het bijwerken komen alle bestaande klanten op particulier te staan. Zet zakelijke klanten zelf om. Automatisch versturen staat uit tot je het aanzet.
 

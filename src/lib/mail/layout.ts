@@ -14,6 +14,8 @@ export type MailContent = {
   text: string;
   /** Knop onder de tekst. */
   link?: { label: string; url: string };
+  /** Betaalblok onder de brief, met een knop en eventueel een QR-code. */
+  payment?: { url: string; qr?: string };
 };
 
 const escapeHtml = (value: string) =>
@@ -31,7 +33,7 @@ function luminance(color: string) {
 export const readableOn = (color: string) => ((luminance(color) + 0.05) ** 2 > 1.05 * 0.056 ? "#111111" : "#ffffff");
 
 // Tabellen en stijlen per element, omdat Outlook en Gmail weinig anders begrijpen.
-export function renderMailHtml({ text, link }: MailContent, { accentColor, backgroundColor, name, logo, footer }: MailLayout) {
+export function renderMailHtml({ text, link, payment }: MailContent, { accentColor, backgroundColor, name, logo, footer }: MailLayout) {
   const table = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
   const font = "font-family:Arial,Helvetica,sans-serif";
   const size = logo?.width && logo.height ? ` width="${logo.width}" height="${logo.height}"` : "";
@@ -48,6 +50,15 @@ export function renderMailHtml({ text, link }: MailContent, { accentColor, backg
     ? `<table ${table} style="margin:8px 0 24px"><tr><td bgcolor="${accentColor}" style="background:${accentColor}"><a href="${url}" style="display:inline-block;padding:13px 22px;${font};font-size:15px;font-weight:bold;color:${readableOn(accentColor)};text-decoration:none">${escapeHtml(link.label)}</a></td></tr></table>` +
       `<p style="margin:0 0 16px;font-size:13px;color:#555555">Werkt de knop niet? Open dan deze link:<br><a href="${url}" style="color:#555555;word-break:break-all">${url}</a></p>`
     : "";
+  const payHref = payment && escapeHtml(payment.url);
+  // Knop en code staan onder elkaar op een telefoon en naast elkaar op een breed scherm.
+  const payBlock = payment
+    ? `<table ${table} width="100%" style="margin:8px 0 24px;border:1px solid #dddddd"><tr><td style="padding:20px;${font}">` +
+      `<div style="display:inline-block;vertical-align:middle;box-sizing:border-box;width:100%;max-width:272px;padding:0 12px 12px 0"><p style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#111111"><strong>Direct online betalen</strong><br>${payment.qr ? "Klik op de knop, of scan de code met de camera van uw telefoon." : "Klik op de knop."}</p>` +
+      `<table ${table}><tr><td bgcolor="${accentColor}" style="background:${accentColor}"><a href="${payHref}" style="display:inline-block;padding:13px 22px;${font};font-size:15px;font-weight:bold;color:${readableOn(accentColor)};text-decoration:none">Nu betalen</a></td></tr></table></div>` +
+      (payment.qr ? `<div style="display:inline-block;vertical-align:middle"><img src="${escapeHtml(payment.qr)}" alt="QR-code om de factuur te betalen" width="160" height="160" style="display:block;border:0;width:160px;height:160px"></div>` : "") +
+      `<p style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#555555">Werkt de knop niet? Open dan deze link:<br><a href="${payHref}" style="color:#555555;word-break:break-all">${payHref}</a></p></td></tr></table>`
+    : "";
   const footerColor = readableOn(backgroundColor);
   const footerRow = footer.length
     ? `<tr><td style="padding:20px 32px;${font};font-size:12px;line-height:1.6;color:${footerColor}">${footer.map(escapeHtml).join("<br>")}</td></tr>`
@@ -57,6 +68,6 @@ export function renderMailHtml({ text, link }: MailContent, { accentColor, backg
     `<body style="margin:0;padding:0;background:${backgroundColor}"><table ${table} width="100%" bgcolor="${backgroundColor}" style="background:${backgroundColor}"><tr><td align="center" style="padding:24px 12px">` +
     `<table ${table} width="100%" style="max-width:600px;text-align:left"><tr><td bgcolor="${accentColor}" height="6" style="background:${accentColor};height:6px;font-size:0;line-height:0">&nbsp;</td></tr>` +
     `<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px 32px 0;${font};color:#111111">${header}</td></tr>` +
-    `<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px 32px 16px;${font};font-size:15px;line-height:1.55;color:#111111;overflow-wrap:anywhere">${paragraphs}${button}</td></tr>${footerRow}</table></td></tr></table></body></html>`
+    `<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px 32px 16px;${font};font-size:15px;line-height:1.55;color:#111111;overflow-wrap:anywhere">${paragraphs}${button}${payBlock}</td></tr>${footerRow}</table></td></tr></table></body></html>`
   );
 }
