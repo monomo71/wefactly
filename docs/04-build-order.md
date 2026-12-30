@@ -25,10 +25,19 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 12. **Online zetten:** het basis-facturatiesysteem, versie 1.0.0.
 13. **Marketplace en losse modules:** zie `docs/05-marketplace-plugin-strategy.md`. Abonnementen (facturen die zich herhalen) worden een module in de marketplace en horen niet bij de basis.
 
-Nog te bespreken:
+Besloten:
 
-- Stap 9: gaat betalen alleen over de pakketten, of kan een klant ook een factuur online betalen?
-- Stap 11: zijn mailings alleen voor de eigenaar van weFactly, of krijgt elk bedrijf ze voor de eigen klanten?
+- **Openbaar:** het hele systeem blijft open source, ook het CMS, de mailings en de modules.
+- **Mollie op twee plekken, los van elkaar:** de eigenaar van weFactly ontvangt er geld mee voor pakketten en modules. Een bedrijf kan een eigen Mollie-sleutel invullen, zodat klanten een factuur online kunnen betalen.
+- **Pakketten:** gratis tot ongeveer 6 facturen per maand, met alleen factureren. Voor € 1 per maand onbeperkt factureren, zonder modules. Modules hebben elk een eigen prijs en zijn aan en uit te zetten.
+- **Mailings op twee plekken:** in Beheer voor de eigenaar van weFactly (stap 11) en later als module voor bedrijven (stap 13). Grote aantallen gaan via een externe verzendpartij, waarschijnlijk met tegoed (credits).
+
+Nog te bespreken bij stap 9:
+
+- Is € 1 inclusief of exclusief btw, en betaal je per maand of per jaar?
+- Wat valt er precies onder gratis, en wat gebeurt er bij de zevende factuur?
+- Hoort online betalen van facturen bij de basis of is het een module?
+- Krijgt wie weFactly zelf installeert alle modules zonder limiet en zonder licentiecode? Zo ja, dan vervalt het licentiemodel in `docs/05-marketplace-plugin-strategy.md`.
 
 ## Vragen bij elke nieuwe functie
 1. Hoort dit bij Core of bij de marketplace?
