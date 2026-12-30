@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
 import { FormSection, SelectField, SwitchField, TextField } from "@/components/template/form";
 import { HelpSteps } from "@/components/template/help-steps";
+import { Notice } from "@/components/template/notice";
 import { SettingsForm } from "@/components/template/settings-form";
 import { Button } from "@/components/ui/button";
 import type { FormResult } from "@/lib/form-result";
@@ -39,6 +40,8 @@ type MailSettingsProps = {
   /** Voor nieuwsbrieven: andere uitleg, een antwoordadres en geen kopie naar jezelf. */
   isNewsletter?: boolean;
   account: MailAccountView | null;
+  /** Domein van de afzender, als dat niet bestaat. */
+  missingDomain?: string | null;
   canEdit: boolean;
   /** Afzendernaam zolang er nog niets is ingesteld. */
   defaultName: string;
@@ -57,7 +60,7 @@ type MailSettingsProps = {
 };
 
 /** Instellingen voor e-mail, voor een organisatie en voor weFactly zelf. */
-export function MailSettings({ title = "E-mail", description, isNewsletter = false, account, canEdit, defaultName, testAddress, microsoftReady, microsoftResult, actions, children }: MailSettingsProps) {
+export function MailSettings({ title = "E-mail", description, isNewsletter = false, account, missingDomain, canEdit, defaultName, testAddress, microsoftReady, microsoftResult, actions, children }: MailSettingsProps) {
   const [provider, setProvider] = useState<Provider>(account?.provider ?? "other");
   const [removeOpen, setRemoveOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -105,6 +108,12 @@ export function MailSettings({ title = "E-mail", description, isNewsletter = fal
             <p className="mb-8 text-sm">
               {account ? <>Er wordt verstuurd vanaf <strong>{account.fromEmail}</strong>.</> : isNewsletter ? "Er is nog geen eigen verzendadres. Nieuwsbrieven gaan nu via het gewone postvak van weFactly." : "Er is nog geen e-mail ingesteld."}
             </p>
+
+            {missingDomain && (
+              <div className="mb-8">
+                <Notice title={`Het domein ${missingDomain} bestaat niet`}>Gmail en andere mailprogramma&apos;s weigeren mail van een domein dat niet bestaat, vaak zonder dat je dat hier ziet. Kies een afzender met een domein dat van jou is, of registreer dit domein eerst.</Notice>
+              </div>
+            )}
 
             <FormSection title="Verzenden">
               <SelectField name="provider" label="Soort mail" required wide options={providers} value={provider} onValueChange={(value) => setProvider(value as Provider)} />

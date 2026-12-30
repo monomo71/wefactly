@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { MailSettings } from "@/components/template/mail-settings";
 import { getMailAccount, toMailAccountView } from "@/lib/mail/account";
+import { findMissingDomain } from "@/lib/mail/domain";
 import { getMicrosoftApp } from "@/lib/mail/microsoft";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
@@ -19,11 +20,13 @@ export default async function MailSettingsPage({ searchParams }: { searchParams:
     getMicrosoftApp(),
     searchParams,
   ]);
+  const missingDomain = await findMissingDomain(account?.fromEmail);
   return (
     <MailSettings
       key={account?.updatedAt.getTime()}
       description="Waarmee je offertes en facturen verstuurt"
       account={toMailAccountView(account)}
+      missingDomain={missingDomain}
       canEdit={canManageOrganization(organization.role)}
       defaultName={settings.companyName}
       testAddress={user.email}
