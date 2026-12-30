@@ -64,6 +64,13 @@
       "when": 1798616700431,
       "tag": "0008_profielfoto",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798617794564,
+      "tag": "0009_mailteksten",
+      "breakpoints": true
     }
   ]
 }

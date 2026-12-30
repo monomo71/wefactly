@@ -120,7 +120,9 @@ Gebruik tussen twee servers altijd een versleutelde verbinding (`?sslmode=verify
 | Instellingenpagina met Opslaan | `src/components/template/settings-form.tsx` |
 | Uitleg in stappen | `src/components/template/help-steps.tsx` |
 | Instellingen voor e-mail | `src/components/template/mail-settings.tsx` |
-| Teksten van de mails van weFactly zelf | `src/lib/mail/platform.ts` |
+| Standaardteksten en invulwoorden van alle mails | `src/lib/mail/templates.ts` |
+| Opmaak van alle mails | `src/lib/mail/layout.ts` |
+| Scherm voor mailteksten | `src/components/template/mail-templates.tsx` |
 | Submenu van Instellingen | `src/lib/settings-navigation.ts` |
 | Kolommen van Instellingen | `src/components/template/settings-shell.tsx` |
 

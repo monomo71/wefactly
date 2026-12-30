@@ -16,6 +16,8 @@ import { getMailAccount } from "@/lib/mail/account";
 import { type DocumentKind, getDocumentMails, logDocumentMail } from "@/lib/mail/log";
 import { MailError } from "@/lib/mail/mail-error";
 import { sendMail } from "@/lib/mail/send";
+import { composeMail } from "@/lib/mail/template-store";
+import type { PlaceholderValues, TemplateKind } from "@/lib/mail/templates";
 import { formatEuro } from "@/lib/price";
 import { getQuoteDocument } from "@/lib/quote-data";
 import { renderQuotePdf } from "@/lib/quote-pdf";
@@ -38,10 +40,17 @@ export type SendResult = { ok: true; rejected: string[] } | { ok: false; message
 
 const target = z.object({ kind: z.enum(["quote", "invoice"]), id: z.uuid() });
 const paths = { quote: "/offertes", invoice: "/facturen" };
-const compose = (parties: InvoiceParties, ...parts: string[]) =>
-  [`Beste ${parties.customer.contactName || parties.customer.name},`, ...parts, `Met vriendelijke groet,\n\n${parties.company.name}`].join("\n\n");
-
 type Organization = { id: string; name: string };
+
+const commonValues = ({ company, customer: buyer }: InvoiceParties, number: string, date: string, total: string, reference: string): PlaceholderValues => ({
+  naam: buyer.contactName || buyer.name,
+  klant: buyer.name,
+  bedrijf: company.name,
+  nummer: number,
+  bedrag: formatEuro(Number(total)),
+  datum: formatDate(date, "long"),
+  referentie: reference,
+});
 
 /** De onderdelen van de mail, of een melding als dit document niet verstuurd kan worden. */
 async function loadDocument(organization: Organization, kind: DocumentKind, id: string) {
@@ -56,12 +65,8 @@ async function loadDocument(organization: Organization, kind: DocumentKind, id: 
       name: `Offerte ${quote.number}`,
       customerId: quote.customerId,
       isDraft: quote.status === "draft",
-      companyName: parties.company.name,
-      message: compose(
-        parties,
-        `In de bijlage vindt u offerte ${quote.number} van ${formatEuro(Number(quote.totalIncl))} inclusief btw. De offerte is geldig tot en met ${formatDate(quote.validUntil, "long")}.`,
-        "Wilt u akkoord geven of heeft u vragen? Beantwoord dan deze e-mail.",
-      ),
+      template: "quote" as TemplateKind,
+      values: { ...commonValues(parties, quote.number, quote.quoteDate, quote.totalIncl, quote.reference), "geldig tot": formatDate(quote.validUntil, "long") },
       render: () => renderQuotePdf(data),
     };
   }
@@ -71,16 +76,30 @@ async function loadDocument(organization: Organization, kind: DocumentKind, id: 
   const { invoice, parties } = data;
   if (!invoice.number) return { ok: false as const, message: "Maak de factuur eerst definitief." };
   const { number } = invoice;
-  const { company } = parties;
   const isCredit = invoice.creditsInvoiceId !== null;
-  const total = Number(invoice.totalIncl);
-  const name = `${isCredit ? "Creditfactuur" : "Factuur"} ${number}`;
-  const parts = [`In de bijlage vindt u ${name.toLowerCase().replace(number.toLowerCase(), number)} van ${formatEuro(total)} inclusief btw.`];
-  if (!isCredit && total > 0 && !invoice.settledOn) {
-    parts.push(`Wilt u het bedrag uiterlijk ${formatDate(invoice.dueDate, "long")} overmaken naar ${spacedIban(company.iban)} ten name van ${company.accountHolder || company.name}, onder vermelding van ${number}?`);
-  }
-  parts.push("Heeft u vragen? Beantwoord dan deze e-mail.");
-  return { ok: true as const, number, name, customerId: invoice.customerId, isDraft: false, companyName: company.name, message: compose(parties, ...parts), render: () => renderInvoicePdf(data) };
+  const dueDate = formatDate(invoice.dueDate, "long");
+  const iban = spacedIban(parties.company.iban);
+  const accountHolder = parties.company.accountHolder || parties.company.name;
+  const mustPay = !isCredit && Number(invoice.totalIncl) > 0 && !invoice.settledOn;
+  const values: PlaceholderValues = {
+    ...commonValues(parties, number, invoice.invoiceDate, invoice.totalIncl, invoice.reference),
+    vervaldatum: dueDate,
+    iban,
+    rekeninghouder: accountHolder,
+    betaalverzoek: mustPay ? `Wilt u het bedrag uiterlijk ${dueDate} overmaken naar ${iban} ten name van ${accountHolder}, onder vermelding van ${number}?` : "",
+    betaaldatum: invoice.settledOn ? formatDate(invoice.settledOn, "long") : "",
+  };
+  const template: TemplateKind = isCredit ? "credit" : invoice.settledBy === "payment" ? "paid" : "invoice";
+  return {
+    ok: true as const,
+    number,
+    name: `${isCredit ? "Creditfactuur" : "Factuur"} ${number}`,
+    customerId: invoice.customerId,
+    isDraft: false,
+    template,
+    values,
+    render: () => renderInvoicePdf(data),
+  };
 }
 
 /** Voorstel voor de mail. De gebruiker kan alles nog aanpassen. */
@@ -92,13 +111,14 @@ export async function getMailDraft(kind: DocumentKind, id: string): Promise<Mail
   const document = await loadDocument(organization, kind, id);
   if (!document.ok) return document;
 
-  const [[buyer], [contact], earlier] = await Promise.all([
+  const [[buyer], [contact], earlier, mail] = await Promise.all([
     db.select({ email: customer.email }).from(customer).where(and(eq(customer.id, document.customerId), eq(customer.organizationId, organization.id))),
     db
       .select({ email: customerContact.email })
       .from(customerContact)
       .where(and(eq(customerContact.customerId, document.customerId), eq(customerContact.organizationId, organization.id), eq(customerContact.isPrimary, true))),
     getDocumentMails(organization.id, kind, id),
+    composeMail(organization.id, document.template, document.values),
   ]);
   return {
     ok: true,
@@ -106,8 +126,8 @@ export async function getMailDraft(kind: DocumentKind, id: string): Promise<Mail
       title: document.name,
       from: `${account.fromName} <${account.fromEmail}>`,
       to: buyer?.email || contact?.email || "",
-      subject: `${document.name} van ${document.companyName}`,
-      message: document.message,
+      subject: mail.subject,
+      message: mail.text,
       attachment: pdfFilename(document.number),
       earlier,
     },

@@ -3,6 +3,7 @@ import {
   HashIcon,
   LayersIcon,
   MailIcon,
+  MailOpenIcon,
   PercentIcon,
   RulerIcon,
   ShieldIcon,
@@ -22,6 +23,7 @@ export const settingsNavigation: SettingsGroup[] = [
       { title: "Nummering", description: "Nummerreeksen per onderdeel", href: "/instellingen/nummering", icon: HashIcon },
       { title: "Btw en betaling", description: "Standaardwaarden voor offertes en facturen", href: "/instellingen/btw", icon: PercentIcon },
       { title: "E-mail", description: "Waarmee je offertes en facturen verstuurt", href: "/instellingen/e-mail", icon: MailIcon },
+      { title: "Mailteksten", description: "Teksten en kleuren van je e-mails", href: "/instellingen/mailteksten", icon: MailOpenIcon },
     ],
   },
   {

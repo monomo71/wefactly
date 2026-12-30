@@ -119,3 +119,22 @@ export function SwitchField({ name, label, description, defaultChecked, onChecke
     </div>
   );
 }
+
+type ColorFieldProps = FieldShellProps & { value: string; onValueChange: (value: string) => void };
+
+/** Kleur kiezen met het vakje, of de code van de huisstijl intypen. */
+export function ColorField({ name, label, required, description, error, wide, value, onValueChange }: ColorFieldProps) {
+  const { control, wrap } = useFieldShell({ label, required, description, error, wide });
+  return wrap(
+    <div className="flex items-center gap-3">
+      <input
+        type="color"
+        aria-label={`${label} kiezen`}
+        value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
+        onChange={(event) => onValueChange(event.target.value)}
+        className="size-9 shrink-0 cursor-pointer border bg-transparent p-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+      />
+      <Input name={name} {...control} value={value} maxLength={7} spellCheck={false} autoComplete="off" onChange={(event) => onValueChange(event.target.value)} />
+    </div>,
+  );
+}

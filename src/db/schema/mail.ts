@@ -32,6 +32,35 @@ export const mailAccount = pgTable(
   (table) => [unique("mail_account_org_key").on(table.organizationId).nullsNotDistinct()],
 );
 
+/** Eigen tekst van een mail. Zonder rij geldt de standaardtekst uit lib/mail/templates.ts. */
+export const mailTemplate = pgTable(
+  "mail_template",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Leeg bij de mails van weFactly zelf. */
+    organizationId: text("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique("mail_template_org_kind_key").on(table.organizationId, table.kind).nullsNotDistinct()],
+);
+
+/** Kleuren van de mails. */
+export const mailStyle = pgTable(
+  "mail_style",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: text("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+    accentColor: text("accent_color").notNull(),
+    backgroundColor: text("background_color").notNull(),
+    showLogo: boolean("show_logo").default(true).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique("mail_style_org_key").on(table.organizationId).nullsNotDistinct()],
+);
+
 /** Instellingen van heel weFactly. Er is altijd hoogstens één rij. */
 export const platformSettings = pgTable(
   "platform_settings",

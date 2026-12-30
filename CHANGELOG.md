@@ -12,6 +12,9 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Offertes en facturen dupliceren
 - Klanten en producten bekijken op één kaart
 - Eigen account wijzigen: naam, profielfoto en wachtwoord
+- Eigen teksten en kleuren voor alle mails, met invulwoorden zoals [naam]
+- Mails met logo en bedrijfsgegevens
+- Klant bedanken na een betaling
 - Een collega een mail sturen om een nieuw wachtwoord in te stellen
 
 ## 0.9.0

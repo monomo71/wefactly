@@ -254,6 +254,7 @@ export function InvoicesView({ invoices, options, defaults, today, canMail }: In
         open={payment.open}
         onOpenChange={(open) => setPayment((state) => ({ ...state, open }))}
         invoice={payment.invoice}
+        onMail={mail.open}
         today={today}
       />
       {mail.panel}

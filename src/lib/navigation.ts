@@ -3,6 +3,7 @@ import {
   FileTextIcon,
   LayoutDashboardIcon,
   MailIcon,
+  MailOpenIcon,
   PackageIcon,
   PlugIcon,
   ReceiptIcon,
@@ -30,6 +31,7 @@ export const footerNavigation: NavItem[] = [
 export const adminNavigation: NavItem[] = [
   { title: "Organisaties", href: "/beheer", icon: Building2Icon },
   { title: "E-mail", href: "/beheer/e-mail", icon: MailIcon },
+  { title: "Mailteksten", href: "/beheer/mailteksten", icon: MailOpenIcon },
   { title: "Microsoft", href: "/beheer/microsoft", icon: PlugIcon },
 ];
 

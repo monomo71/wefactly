@@ -19,9 +19,13 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
 
 7. **Verbeterpunten:**
    - Bekijken in een schuifpaneel, dupliceren, klant- en productkaart, eigen account met foto en wachtwoord. Klaar.
-   - Mailteksten en kleuren aanpassen, met invulwoorden zoals [naam] en [bedrijf].
+   - Mailteksten en kleuren aanpassen, met invulwoorden zoals [naam] en [bedrijf]. Klaar.
    - Herinneringen en aanmaningen, automatisch of met de hand.
-   - Facturen online betalen, met Mollie of Stripe.
+     - Elk bedrijf stelt zelf het aantal dagen in: voor het verlopen van een offerte en na de vervaldatum van een factuur. Voorstel: 3, 10, 17 en 31 dagen na de vervaldatum.
+     - Ter incasso gaat altijd met de hand.
+     - Het dashboard krijgt een tegel met facturen die aandacht nodig hebben, met advies: bellen, aanmanen of ter incasso.
+     - Per klant staat vast of die zakelijk of particulier is. Particulieren betalen nooit herinnerings-, aanmanings- of administratiekosten.
+   - Facturen online betalen, met Mollie en daarna Stripe. Hoort bij de basis; het bedrijf betaalt zelf de kosten van de betaaldienst.
 8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.
@@ -41,7 +45,6 @@ Nog te bespreken bij stap 9:
 
 - Is € 1 inclusief of exclusief btw, en betaal je per maand of per jaar?
 - Wat valt er precies onder gratis, en wat gebeurt er bij de zevende factuur?
-- Hoort online betalen van facturen bij de basis of is het een module?
 
 ## Vragen bij elke nieuwe functie
 1. Hoort dit bij Core of bij de marketplace?

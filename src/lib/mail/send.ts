@@ -3,44 +3,28 @@ import "server-only";
 import nodemailer from "nodemailer";
 
 import { getMailAccount, type MailAccount, type MailOwner } from "@/lib/mail/account";
+import { type MailContent, renderMailHtml } from "@/lib/mail/layout";
 import { MailError } from "@/lib/mail/mail-error";
 import { sendWithMicrosoft } from "@/lib/mail/microsoft";
 import { createSmtpTransport, readPassword, toMailError } from "@/lib/mail/smtp";
+import { getMailLayout } from "@/lib/mail/template-store";
 
-export type OutgoingMail = {
+export type OutgoingMail = MailContent & {
   to: string[];
   subject: string;
-  /** Gewone tekst. Een lege regel begint een nieuwe alinea. */
-  text: string;
-  /** Knop onder de tekst. */
-  link?: { label: string; url: string };
   attachments?: { filename: string; content: Buffer }[];
 };
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
-
-function toHtml({ text, link }: OutgoingMail) {
-  const paragraphs = text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px">${escapeHtml(part).replace(/\n/g, "<br>")}</p>`);
-  if (link) {
-    const url = escapeHtml(link.url);
-    paragraphs.push(
-      `<p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none">${escapeHtml(link.label)}</a></p>`,
-      `<p style="margin:0;font-size:13px;color:#555">Werkt de knop niet? Open dan deze link:<br><a href="${url}" style="color:#555">${url}</a></p>`,
-    );
-  }
-  return `<!doctype html><html lang="nl"><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111">${paragraphs.join("")}</body></html>`;
-}
-
 async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<string[]> {
+  const { layout, logo } = await getMailLayout(account.organizationId);
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
     to: mail.to,
     bcc: account.copyToSelf ? account.fromEmail : undefined,
     subject: mail.subject,
     text: mail.link ? `${mail.text.trim()}\n\n${mail.link.label}: ${mail.link.url}\n` : mail.text,
-    html: toHtml(mail),
-    attachments: mail.attachments,
+    html: renderMailHtml(mail, layout),
+    attachments: [...(mail.attachments ?? []), ...(logo ? [{ filename: "logo.png", content: logo, cid: "logo", contentDisposition: "inline" as const }] : [])],
   };
   if (account.provider === "microsoft") {
     const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
