@@ -27,6 +27,7 @@ import { AnnounceDeletionPanel, DeleteForGoodPanel } from "./deletion-panels";
 import { GiftPanel, type PlanOption } from "./gift-panel";
 import { formatDay, OrganizationCard } from "./organization-card";
 import { InactivityPanel } from "./inactivity-panel";
+import { RegistrationPanel } from "./registration-panel";
 import { ResetLoginPanel } from "./reset-login-panel";
 import { VisitPanel } from "./visit-panel";
 
@@ -81,9 +82,10 @@ type OrganizationsViewProps = {
   plans: PlanOption[];
   freePlanId: string;
   inactivity: { months: number; days: number };
+  isRegistrationOpen: boolean;
 };
 
-export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup, plans, freePlanId, inactivity }: OrganizationsViewProps) {
+export function OrganizationsView({ organizations, deleted, now, today, defaultDeleteOn, lastBackup, plans, freePlanId, inactivity, isRegistrationOpen }: OrganizationsViewProps) {
   const [filter, setFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isViewing, setIsViewing] = useState(false);
@@ -91,6 +93,7 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
   const [isEditing, setIsEditing] = useState(false);
   const [accessPanel, setAccessPanel] = useState({ open: false, key: 0 });
   const [giftPanel, setGiftPanel] = useState({ open: false, key: 0 });
+  const [registrationPanel, setRegistrationPanel] = useState({ open: false, key: 0 });
   const [inactivityPanel, setInactivityPanel] = useState({ open: false, key: 0 });
   const [visitPanel, setVisitPanel] = useState({ open: false, key: 0 });
   const [resetPanel, setResetPanel] = useState({ open: false, key: 0 });
@@ -200,7 +203,13 @@ export function OrganizationsView({ organizations, deleted, now, today, defaultD
   }
 
   return (
-    <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken" actions={<Button size="sm" variant="outline" onClick={() => setInactivityPanel(({ key }) => ({ open: true, key: key + 1 }))}>Lang niet gebruikt</Button>}>
+    <Page title="Bedrijven" description="Alle bedrijven die weFactly gebruiken" actions={
+      <>
+        <Button size="sm" variant="outline" onClick={() => setRegistrationPanel(({ key }) => ({ open: true, key: key + 1 }))}>{isRegistrationOpen ? "Registreren is open" : "Registreren is dicht"}</Button>
+        <Button size="sm" variant="outline" onClick={() => setInactivityPanel(({ key }) => ({ open: true, key: key + 1 }))}>Lang niet gebruikt</Button>
+      </>
+    }>
+      <RegistrationPanel key={`registreren-${registrationPanel.key}`} open={registrationPanel.open} onOpenChange={(open) => setRegistrationPanel((current) => ({ ...current, open }))} isRegistrationOpen={isRegistrationOpen} />
       <InactivityPanel key={`inactief-${inactivityPanel.key}`} open={inactivityPanel.open} onOpenChange={(open) => setInactivityPanel((current) => ({ ...current, open }))} months={inactivity.months} days={inactivity.days} />
       <StatTiles
         stats={[

@@ -28,6 +28,7 @@ export default async function OrganizationsPage() {
       plans={plans.map(({ id, name, description }) => ({ id, name, description }))}
       freePlanId={FREE_PLAN}
       inactivity={{ months: settings.inactiveMonths, days: settings.inactiveResponseDays }}
+      isRegistrationOpen={settings.registrationOpen}
       now={new Date().getTime()}
       today={today()}
       defaultDeleteOn={addDays(today(), 30)}

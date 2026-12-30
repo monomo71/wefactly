@@ -33,7 +33,7 @@ export const getNewsletterAccount = async () => (await getMailAccount(NEWSLETTER
 
 export const getPlatformSettings = cache(async () => {
   const [row] = await db.select().from(platformSettings);
-  return row ?? { requireVerification: true, microsoftClientId: "", microsoftSecret: "", microsoftTenant: "common", automationPausedAt: null, inactiveMonths: 12, inactiveResponseDays: 30, updatedAt: null };
+  return row ?? { requireVerification: true, registrationOpen: true, microsoftClientId: "", microsoftSecret: "", microsoftTenant: "common", automationPausedAt: null, inactiveMonths: 12, inactiveResponseDays: 30, updatedAt: null };
 });
 
 export async function savePlatformSettings(values: Partial<typeof platformSettings.$inferInsert>) {

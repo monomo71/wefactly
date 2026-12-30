@@ -71,6 +71,8 @@ export const platformSettings = pgTable(
     id: integer("id").primaryKey().default(1),
     /** Nieuwe gebruikers bevestigen eerst hun e-mailadres. Geldt alleen als er mail is ingesteld. */
     requireVerification: boolean("require_verification").default(true).notNull(),
+    /** Of iedereen een account mag maken. Dicht: alleen met een uitnodiging. */
+    registrationOpen: boolean("registration_open").default(true).notNull(),
     microsoftClientId: text("microsoft_client_id").default("").notNull(),
     microsoftSecret: text("microsoft_secret").default("").notNull(),
     microsoftTenant: text("microsoft_tenant").default("common").notNull(),

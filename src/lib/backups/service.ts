@@ -14,6 +14,7 @@ import { dropDatabase, recoverDatabases, dumpDatabase, restoreToTrial, swapDatab
 import { deleteRemote, downloadRemote, listRemote, type Remote, toRemote, uploadRemote } from "@/lib/backups/remote";
 import { selectKept } from "@/lib/backups/retention";
 import { currentHour, formatMoment, today } from "@/lib/dates";
+import { getPlatformSettings } from "@/lib/mail/account";
 import { sendBackupFailedMail } from "@/lib/mail/platform";
 import { purgeRows } from "@/lib/purge";
 
@@ -481,7 +482,7 @@ export async function startRestore(id: string, by: string) {
 
 /** De lijst met back-ups en de instellingen daarvan horen bij deze server en blijven dus zoals ze nu zijn. */
 async function keepServerData(trial: string) {
-  const [rows, settings, deleted] = await Promise.all([db.select().from(backup), getBackupSettings(), db.select().from(organizationDeletion).where(isNotNull(organizationDeletion.deletedAt))]);
+  const [rows, settings, platform, deleted] = await Promise.all([db.select().from(backup), getBackupSettings(), getPlatformSettings(), db.select().from(organizationDeletion).where(isNotNull(organizationDeletion.deletedAt))]);
   // Een verwijderd bedrijf mag niet terugkomen via een oude back-up die nog niet is opgeschoond, bijvoorbeeld een geïmporteerde.
   const skipped = await purgeTrial(trial, deleted.filter((item) => item.cleanBackups));
   await withClient(trial, async (client) => {
@@ -491,7 +492,8 @@ async function keepServerData(trial: string) {
       for (const row of rows) await tx.insert(backup).values(row);
       await tx.delete(backupSettings);
       await tx.insert(backupSettings).values(settings);
-      const paused = { automationPausedAt: new Date() };
+      // Een oude back-up mag registreren niet ongemerkt weer openzetten.
+      const paused = { automationPausedAt: new Date(), ...(platform.registrationOpen ? {} : { registrationOpen: false }) };
       for (const row of deleted) await tx.insert(organizationDeletion).values(row).onConflictDoUpdate({ target: organizationDeletion.id, set: row });
       await tx.insert(platformSettings).values({ id: 1, ...paused }).onConflictDoUpdate({ target: platformSettings.id, set: paused });
       // Na de back-up kunnen er al nieuwsbrieven zijn verstuurd. De beheerder kijkt dus eerst.

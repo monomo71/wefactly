@@ -1,0 +1,1 @@
+ALTER TABLE "platform_settings" ADD COLUMN "registration_open" boolean DEFAULT true NOT NULL;

@@ -13,6 +13,7 @@ import { checkAuthLimits, noteSignIn } from "@/lib/auth-limits";
 import { notifyMemberJoined } from "@/lib/notifications";
 import { sendPasswordMail, sendTwoFactorMail, sendVerificationMail } from "@/lib/mail/platform";
 import { personName } from "@/lib/person-name";
+import { checkRegistration } from "@/lib/registration";
 import { VISITOR_HEADER } from "@/lib/visitor";
 
 /** Zonder letters en cijfers die op elkaar lijken, want deze codes schrijft iemand misschien over van papier. */
@@ -52,7 +53,10 @@ export const auth = betterAuth({
   advanced: { ipAddress: { ipAddressHeaders: [VISITOR_HEADER] }, backgroundTasks: { handler: (task) => after(() => task) } },
   databaseHooks: { user: { create: { before: checkUser }, update: { before: checkUser } } },
   hooks: {
-    before: createAuthMiddleware(async (context) => checkAuthLimits(context)),
+    before: createAuthMiddleware(async (context) => {
+      checkAuthLimits(context);
+      await checkRegistration(context);
+    }),
     after: createAuthMiddleware(async (context) => {
       const { returned } = context.context;
       if (returned instanceof APIError) return noteSignIn(context, returned.statusCode === 401);

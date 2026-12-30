@@ -23,7 +23,8 @@ Daarna:
 
 1. Open `https://jouwdomein.nl/registreren` en maak een account.
 2. Maak dat account beheerder: `./wefactly.sh beheerder jouw@email.nl`
-3. Stel bij Beheer de mail in, en bij Back-ups een kopie op een andere plek.
+3. Is de server nog niet voor iedereen bedoeld, of alleen voor jezelf? Zet registreren dan meteen dicht bij Beheer, Bedrijven. Uitgenodigde mensen kunnen daarna nog wel een account maken.
+4. Stel bij Beheer de mail in, en bij Back-ups een kopie op een andere plek.
 
 ## Beheren
 

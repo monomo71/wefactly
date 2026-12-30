@@ -84,6 +84,14 @@ export async function saveInactivitySettings(values: Record<string, FormDataEntr
   return { ok: true };
 }
 
+/** Zet registreren open of dicht voor iedereen zonder uitnodiging. */
+export async function saveRegistration(isOpen: boolean): Promise<ActionResult> {
+  await requirePlatformAdmin();
+  await savePlatformSettings({ registrationOpen: isOpen === true });
+  revalidatePath("/beheer");
+  return { ok: true };
+}
+
 /** Houdt een ongebruikt bedrijf. De telling begint opnieuw. */
 export async function keepOrganization(organizationId: string): Promise<ActionResult> {
   await requirePlatformAdmin();

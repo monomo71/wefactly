@@ -18,7 +18,7 @@ const schema = z.object({
 
 type Errors = Partial<Record<keyof z.infer<typeof schema> | "form", string>>;
 
-export function RegisterForm({ redirectTo }: { redirectTo: string }) {
+export function RegisterForm({ redirectTo, email }: { redirectTo: string; /** Van de uitnodiging. */ email?: string }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
@@ -39,7 +39,9 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
       setErrors(
         error.code?.startsWith("USER_ALREADY_EXISTS")
           ? { email: "Er bestaat al een account met dit e-mailadres." }
-          : { form: error.status === 429 ? "Dat ging te snel. Wacht even en probeer het opnieuw." : "Registreren lukt nu niet. Probeer het later opnieuw." },
+          : error.code === "REGISTRATION_CLOSED"
+            ? { form: "Registreren kan nu alleen met een uitnodiging. Gebruik het e-mailadres waarop je die kreeg." }
+            : { form: error.status === 429 ? "Dat ging te snel. Wacht even en probeer het opnieuw." : "Registreren lukt nu niet. Probeer het later opnieuw." },
       );
       return;
     }
@@ -50,7 +52,7 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
   return (
     <form method="post" noValidate onSubmit={submit} className="flex flex-col gap-6">
       <TextField name="name" label="Je naam" autoComplete="name" required error={errors.name} />
-      <TextField name="email" label="E-mailadres" type="email" autoComplete="email" required error={errors.email} />
+      <TextField name="email" label="E-mailadres" type="email" autoComplete="email" required defaultValue={email} error={errors.email} />
       <TextField name="password" label="Wachtwoord" type="password" autoComplete="new-password" required description="Minimaal 10 tekens." error={errors.password} />
       {errors.form && <FieldError>{errors.form}</FieldError>}
       <Button type="submit" disabled={pending}>{pending ? "Bezig..." : "Account maken"}</Button>
