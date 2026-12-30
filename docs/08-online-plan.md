@@ -9,21 +9,29 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 1. **Alles samenvoegen.** De website, nieuwsbrieven en mailings gaan naar de hoofdversie en komen uit als 0.13.0.
 2. **Domein en mail.** Een eigen domein registreren, met een postvak en de regels SPF, DKIM en DMARC. Zonder die regels weigert Gmail de mail.
 3. **Klaar voor internet.** Beveiliging die op een eigen computer niet nodig is:
-   - inloggen in twee stappen, verplicht voor beheerders van weFactly;
+   - inloggen in twee stappen, verplicht voor iedereen, zonder uitzondering;
    - grenzen aan registreren, inloggen en mails aanvragen die niet te omzeilen zijn door een vals adres mee te sturen;
    - instellingen die de browser vertellen wat wel en niet mag op de pagina's;
    - een beveiligingscontrole van de hele app, met aandacht voor het scheiden van bedrijven.
-4. **Installatiepakket.** Eén pakket met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
-5. **Proefserver.** weFactly op een server in de Europese Unie, op een proefadres met een wachtwoord ervoor. Nog zonder echte klanten.
-6. **Back-ups en bewaking.** Elke nacht een kopie op een andere plek en een keer echt terugzetten op een lege server. Een bericht als de site niet bereikbaar is, de schijf volloopt of een back-up mislukt.
-7. **Juridisch en boekhouding.**
+4. **Installatiepakket.** Docker met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
+5. **Server.** Een eigen server met Debian in de Europese Unie. Er komt geen aparte proefserver. Registreren blijft dicht tot versie 1.0.0, zodat de website al wel te bekijken is.
+6. **Back-ups en bewaking.**
+   - Elke nacht een kopie op een andere plek, bij een andere aanbieder dan de server, en een keer echt terugzetten.
+   - Een bericht als de site niet bereikbaar is, de schijf volloopt of een back-up mislukt.
+7. **Verplichte pagina's.** Nodig voor klanten en voor de goedkeuring door Mollie:
    - algemene voorwaarden, met verlengen en opzeggen;
    - privacyverklaring, ook over meekijken door de beheerder;
    - verwerkersovereenkomst, want bedrijven bewaren gegevens van hun klanten in weFactly;
-   - cookies en de nieuwsbrief;
+   - disclaimer;
+   - contactpagina met naam, adres, telefoonnummer, KVK-nummer, btw-nummer en IBAN. Die gegevens vult de beheerder in; ze staan niet in de code;
    - een voorbeeldfactuur, laten controleren door een boekhouder.
-8. **Proefdraaien.** Een paar bekende bedrijven gebruiken weFactly een tijdje echt. Mail en een nieuwsbrief aan meerdere adressen testen in Outlook, Gmail en Microsoft 365. Een echte betaling via Mollie doen en terugbetalen.
-9. **Versie 1.0.0.** Website aan, registreren open en de eerste nieuwsbrief.
+8. **Mollie en laatste controle.** Mollie beoordeelt de website. Daarna een echte betaling doen en terugbetalen, en mail en een nieuwsbrief aan meerdere adressen testen in Outlook, Gmail en Microsoft 365.
+9. **Versie 1.0.0.** Registreren open, sociale media open en de eerste nieuwsbrief.
+
+## Later, als er veel klanten zijn
+
+- Een tweede server die klaarstaat als de eerste uitvalt.
+- Meer servers naast elkaar, met een verdeler ervoor (load balancer). Daarvoor moeten bestanden op een gedeelde plek staan en mag automatisch werk maar op één server draaien. Bij de bouw van het installatiepakket houden we daar rekening mee.
 
 ## Wat er al is
 
@@ -34,8 +42,8 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 
 ## Nog te kiezen
 
-- **Domein:** welk adres, en of andere uitgangen erbij komen. Eerst controleren of de naam vrij is als merk.
-- **Server:** een eigen virtuele server (VPS) in de Europese Unie. Gewone webhosting is niet geschikt, omdat weFactly een eigen database en een programma nodig heeft dat altijd draait. Beginnen met 4 GB geheugen en meten of dat genoeg is.
+- **Server:** welke aanbieder. Gewone webhosting is niet geschikt, omdat weFactly een eigen database en een programma nodig heeft dat altijd draait.
+- **Inloggen in twee stappen:** welke manieren we aanbieden.
 - **Wie de juridische teksten controleert.**
 
 ## Klaar als

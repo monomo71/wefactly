@@ -8,6 +8,12 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
+Nog niets.
+
+## 0.13.0
+
+Vijfde testversie, met een openbare website die je zelf beheert en nieuwsbrieven.
+
 - Openbare website van weFactly, die je zelf beheert in Beheer. Standaard staat hij uit en komen bezoekers op de inlogpagina
 - Pagina's maken en bewerken door blokken te slepen, met eigen teksten en afbeeldingen, een voorbeeld voor computer, tablet en telefoon, en automatisch bewaren als concept
 - Kennisbank met rubrieken en een zoekfunctie, met 15 artikelen om mee te beginnen
