@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CopyIcon, EyeIcon, FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { BellRingIcon, CopyIcon, EyeIcon, FileTextIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -136,6 +136,12 @@ export function QuotesView({ quotes, options, defaults, today, canMail, openId }
             icon: MailIcon,
             isVisible: (quote) => !quote.hasInvoice && quote.status !== "declined",
             onClick: (quote) => mail.open(quote.id),
+          },
+          {
+            label: "Herinnering sturen",
+            icon: BellRingIcon,
+            isVisible: (quote) => !quote.hasInvoice && statusOf(quote) === "sent",
+            onClick: (quote) => mail.open(quote.id, { type: "quoteReminder" }),
           },
           { label: "Bewerken", icon: PencilIcon, isVisible: isDraft, onClick: (quote) => openPanel(quote) },
           { label: "Dupliceren", icon: CopyIcon, onClick: duplicate },

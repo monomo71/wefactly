@@ -51,3 +51,25 @@ export const numberSequence = pgTable(
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.kind] })],
 );
+
+/** Wanneer herinneringen en aanmaningen gaan. Lees ze via getReminderSettings, die vult ontbrekende waarden aan. */
+export const reminderSettings = pgTable("reminder_settings", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  automatic: boolean("automatic").default(false).notNull(),
+  /** Uur van de dag, Nederlandse tijd. */
+  sendHour: integer("send_hour").default(9).notNull(),
+  /** Dagen na de vervaldatum. Leeg betekent: deze stap overslaan. */
+  reminder1Days: integer("reminder1_days"),
+  reminder2Days: integer("reminder2_days"),
+  notice1Days: integer("notice1_days"),
+  notice2Days: integer("notice2_days"),
+  /** Kosten in euro's, alleen voor zakelijke klanten. */
+  reminder2Costs: numeric("reminder2_costs", { precision: 12, scale: 2, mode: "number" }).default(0).notNull(),
+  notice1Costs: numeric("notice1_costs", { precision: 12, scale: 2, mode: "number" }).default(0).notNull(),
+  notice2Costs: numeric("notice2_costs", { precision: 12, scale: 2, mode: "number" }).default(0).notNull(),
+  quotesAutomatic: boolean("quotes_automatic").default(false).notNull(),
+  quoteDaysBefore: integer("quote_days_before").default(3).notNull(),
+  updatedAt: updatedAt(),
+});

@@ -2,24 +2,28 @@ import type { Metadata } from "next";
 import { and, asc, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { customer, invoice, invoiceLine } from "@/db/schema";
+import { customer, invoice, invoiceLine, invoicePayment } from "@/db/schema";
 import { getDocumentOptions, toLineValues } from "@/lib/document-data";
 import { today } from "@/lib/dates";
+import { roundEuros } from "@/lib/invoice";
 import { getMailAccount } from "@/lib/mail/account";
 import { getMailedOn } from "@/lib/mail/log";
+import { isRealPayment } from "@/lib/payments";
+import { getReminders, getReminderSettings } from "@/lib/reminder-store";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
+import type { PaymentMethod } from "./invoice";
 import { InvoicesView } from "./invoices-view";
 
 export const metadata: Metadata = { title: "Facturen" };
 
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[] }> }) {
-  const { bekijk } = await searchParams;
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ bekijk?: string | string[]; herinner?: string | string[] }> }) {
+  const { bekijk, herinner } = await searchParams;
   const { organization } = await requireOrganization();
-  const [invoices, draftLines, options, settings, mailedOn, mailAccount] = await Promise.all([
+  const [invoices, draftLines, options, settings, mailedOn, mailAccount, payments, reminders, reminderSettings] = await Promise.all([
     db
-      .select({ invoice, customerName: customer.name })
+      .select({ invoice, customerName: customer.name, customerKind: customer.kind })
       .from(invoice)
       .innerJoin(customer, and(eq(customer.id, invoice.customerId), eq(customer.organizationId, invoice.organizationId)))
       .where(eq(invoice.organizationId, organization.id))
@@ -34,13 +38,20 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     getSettings(organization),
     getMailedOn(organization.id, "invoice"),
     getMailAccount(organization.id),
+    db.select().from(invoicePayment).where(and(eq(invoicePayment.organizationId, organization.id), isRealPayment)).orderBy(desc(invoicePayment.createdAt)),
+    getReminders(db, organization.id),
+    getReminderSettings(organization.id),
   ]);
   const linesByInvoice = Map.groupBy(draftLines, ({ line }) => line.invoiceId);
+
+  const paymentsByInvoice = Map.groupBy(payments, (payment) => payment.invoiceId);
+  const remindersByInvoice = Map.groupBy(reminders, (reminder) => reminder.invoiceId);
+  const costsOf = (items: { costs: string | number }[]) => items.reduce((total, item) => total + Number(item.costs), 0);
 
   return (
     <InvoicesView
       today={today()}
-      invoices={invoices.map(({ invoice: item, customerName }) => ({
+      invoices={invoices.map(({ invoice: item, customerName, customerKind }) => ({
         id: item.id,
         status: item.status,
         number: item.number,
@@ -52,10 +63,27 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         deliveryDate: item.deliveryDate,
         paymentTermDays: item.paymentTermDays,
         dueDate: item.dueDate,
+        depositPercent: item.depositPercent,
+        depositTermDays: item.depositTermDays,
+        depositDueDate: item.depositDueDate,
+        depositAmount: item.depositAmount === null ? null : Number(item.depositAmount),
         reference: item.reference,
         notes: item.notes,
         totalExcl: Number(item.totalExcl),
         totalIncl: Number(item.totalIncl),
+        paidTotal: Number(item.paidTotal),
+        payments: (paymentsByInvoice.get(item.id) ?? []).map(({ id, amount, costs, paidOn, method, createdByName }) => ({
+          id,
+          amount: Number(amount),
+          costs: Number(costs),
+          paidOn,
+          method: method as PaymentMethod,
+          createdByName,
+        })),
+        reminders: remindersByInvoice.get(item.id) ?? [],
+        openCosts: Math.max(0, roundEuros(costsOf(remindersByInvoice.get(item.id) ?? []) - costsOf(paymentsByInvoice.get(item.id) ?? []))),
+        inCollection: (remindersByInvoice.get(item.id) ?? []).some((reminder) => reminder.step === "collection"),
+        customerKind,
         settledOn: item.settledOn,
         settledBy: item.settledBy,
         mailedOn: mailedOn.get(item.id) ?? null,
@@ -63,6 +91,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       }))}
       options={options}
       canMail={mailAccount !== null}
+      reminderSettings={reminderSettings}
+      remindId={typeof herinner === "string" ? herinner : undefined}
       openId={typeof bekijk === "string" ? bekijk : undefined}
       defaults={{ vatRate: settings.defaultVatRate, paymentTermDays: settings.paymentTermDays }}
     />

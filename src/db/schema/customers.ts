@@ -33,6 +33,8 @@ export const customer = pgTable(
     /** Zichtbaar klantnummer. Verwijs in andere tabellen altijd naar `id`. */
     number: text("number").notNull(),
     name: text("name").notNull(),
+    /** Een particulier krijgt nooit herinnerings- of aanmaningskosten. Bij twijfel dus particulier. */
+    kind: text("kind", { enum: ["business", "consumer"] }).default("consumer").notNull(),
     groupId: uuid("group_id"),
     email: text("email").default("").notNull(),
     /** Facturen gaan hierheen als dit is ingevuld, bijvoorbeeld de boekhouding. */
@@ -49,6 +51,8 @@ export const customer = pgTable(
     iban: text("iban").default("").notNull(),
     /** Leeg betekent: de standaard betaaltermijn van de organisatie. */
     paymentTermDays: integer("payment_term_days"),
+    /** Uit: deze klant krijgt alleen herinneringen die je zelf verstuurt. */
+    autoReminders: boolean("auto_reminders").default(true).notNull(),
     notes: text("notes").default("").notNull(),
     ...timestamps,
   },

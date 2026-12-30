@@ -78,6 +78,13 @@
       "when": 1798618670233,
       "tag": "0010_logboek_en_meldingen",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798620140890,
+      "tag": "0011_betalingen_en_herinneringen",
+      "breakpoints": true
     }
   ]
 }

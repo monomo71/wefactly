@@ -16,6 +16,10 @@ export function renderInvoicePdf({ invoice, lines, parties, creditedNumber, quot
     ["Factuurdatum", formatDate(invoice.invoiceDate, "long")],
   ];
   if (invoice.deliveryDate) details.push(["Leverdatum", formatDate(invoice.deliveryDate, "long")]);
+  const deposit = !isCredit && incl > 0 && invoice.depositAmount !== null && invoice.depositDueDate !== null
+    ? { amount: Math.round(Number(invoice.depositAmount) * 100), dueDate: formatDate(invoice.depositDueDate, "long") }
+    : null;
+  if (deposit) details.push(["Aanbetaling vóór of op", deposit.dueDate]);
   if (!isCredit) details.push(["Vervaldatum", formatDate(invoice.dueDate, "long")]);
   if (creditedNumber) details.push(["Credit op factuur", creditedNumber]);
   if (quoteNumber) details.push(["Offerte", quoteNumber]);
@@ -25,7 +29,11 @@ export function renderInvoicePdf({ invoice, lines, parties, creditedNumber, quot
   let closing = "";
   if (isCredit) closing = "Dit bedrag verrekenen we met de openstaande factuur of betalen we aan u terug.";
   else if (incl > 0) {
-    closing = `Graag ${euro(incl)} uiterlijk ${formatDate(invoice.dueDate, "long")} overmaken naar ${spacedIban(company.iban) || "(IBAN ontbreekt)"} ten name van ${company.accountHolder || company.name}, onder vermelding van ${number}.`;
+    const dueDate = formatDate(invoice.dueDate, "long");
+    const account = `naar ${spacedIban(company.iban) || "(IBAN ontbreekt)"} ten name van ${company.accountHolder || company.name}, onder vermelding van ${number}.`;
+    closing = deposit
+      ? `Graag ${euro(deposit.amount)} (${invoice.depositPercent}%) vooraf overmaken, uiterlijk ${deposit.dueDate}, en de resterende ${euro(incl - deposit.amount)} uiterlijk ${dueDate}. U kunt beide bedragen overmaken ${account}`
+      : `Graag ${euro(incl)} uiterlijk ${dueDate} overmaken ${account}`;
   }
 
   return renderDocumentPdf({

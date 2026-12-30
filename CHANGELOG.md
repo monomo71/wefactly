@@ -21,6 +21,15 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Meldingen achter een bel bovenin, met het aantal ongelezen
 - Creditnota maken met een eigen knop bij Facturen
 - Schuifpanelen openen en sluiten rustiger
+- Deelbetalingen vastleggen, met bedrag, datum en betaalwijze
+- Aanbetaling op een factuur, met een eigen betaaldatum op de pdf en in de mail
+- Creditfacturen worden meteen verrekend met wat er nog openstaat
+- Herinneringen en aanmaningen, automatisch of met de hand, met instelbare dagen en teksten
+- Herinnering voor een offerte die bijna verloopt
+- Klanten zijn zakelijk of particulier; een particulier krijgt nooit herinnerings- of aanmaningskosten
+- Dashboard laat zien welke facturen aandacht nodig hebben, met advies
+
+Bij het bijwerken komen alle bestaande klanten op particulier te staan. Zet zakelijke klanten zelf om. Automatisch versturen staat uit tot je het aanzet.
 
 ## 0.9.0
 

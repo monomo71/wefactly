@@ -1,25 +1,39 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invoice, invoiceLine } from "@/db/schema";
+import { invoice, invoiceLine, invoicePayment, invoiceReminder } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import { copyLine, getCurrentParties, prepareLines, toLineValues, totalColumns } from "@/lib/document-data";
 import { parseDocument } from "@/lib/document-lines";
-import type { FormResult, SaveResult } from "@/lib/form-result";
+import { fieldErrors, type FormResult, type SaveResult } from "@/lib/form-result";
 import { calculateTotals, type InvoiceParties, toAmountLine } from "@/lib/invoice";
+import { isRealPayment, toCents, toEuros, updateSettlement } from "@/lib/payments";
+import { formatEuro } from "@/lib/price";
+import { claimReminder, getOpenCosts } from "@/lib/reminder-store";
+import { type ReminderStep, reminderSteps } from "@/lib/reminders";
 import { requireOrganization } from "@/lib/session";
 import { takeNextNumber } from "@/lib/settings";
 
-import { type InvoiceCopy, invoiceSchema, type InvoiceValues } from "./invoice";
+import { type InvoiceCopy, invoiceSchema, type InvoiceValues, paymentSchema } from "./invoice";
 
 const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
 const gone: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze factuur bestaat niet meer." };
 const locked: Extract<FormResult, { ok: false }> = { ok: false, message: "Deze factuur is al definitief en kan niet meer wijzigen." };
 const ofInvoice = (id: string, organizationId: string) => and(eq(invoice.id, id), eq(invoice.organizationId, organizationId));
+
+const noDeposit = { depositPercent: null, depositTermDays: null, depositDueDate: null, depositAmount: null };
+
+/** De aanbetaling in hele centen. Zonder percentage of zonder te betalen bedrag is er geen. */
+function depositColumns(fields: { invoiceDate: string; depositPercent: number | null; depositTermDays: number | null }, totalIncl: number) {
+  const { invoiceDate, depositPercent, depositTermDays } = fields;
+  const amount = Math.round((totalIncl * (depositPercent ?? 0)) / 100);
+  if (depositPercent === null || depositTermDays === null || amount <= 0) return noDeposit;
+  return { depositPercent, depositTermDays, depositDueDate: addDays(invoiceDate, depositTermDays), depositAmount: toEuros(amount) };
+}
 
 export async function saveInvoice(id: string | null, values: InvoiceValues): Promise<SaveResult> {
   const { organization } = await requireOrganization();
@@ -32,7 +46,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
   const prepared = await prepareLines(organizationId, fields.customerId, lines, parsed.amounts);
   if (!prepared.ok) return prepared;
 
-  const row = { ...fields, ...totalColumns(parsed.totals), dueDate: addDays(fields.invoiceDate, fields.paymentTermDays) };
+  const row = { ...fields, ...totalColumns(parsed.totals), dueDate: addDays(fields.invoiceDate, fields.paymentTermDays), ...depositColumns(fields, parsed.totals.incl) };
   const result = await db.transaction(async (tx): Promise<SaveResult> => {
     let invoiceId = id;
     if (invoiceId) {
@@ -41,7 +55,7 @@ export async function saveInvoice(id: string | null, values: InvoiceValues): Pro
       if (!existing) return gone;
       if (existing.status !== "draft") return locked;
       // Een creditfactuur blijft bij de klant van de oorspronkelijke factuur.
-      await tx.update(invoice).set({ ...row, ...(existing.creditsInvoiceId ? { customerId: existing.customerId } : {}) }).where(where);
+      await tx.update(invoice).set({ ...row, ...(existing.creditsInvoiceId ? { customerId: existing.customerId, ...noDeposit } : {}) }).where(where);
       await tx.delete(invoiceLine).where(and(eq(invoiceLine.invoiceId, invoiceId), eq(invoiceLine.organizationId, organizationId)));
     } else {
       const [created] = await tx.insert(invoice).values({ ...row, organizationId }).returning({ id: invoice.id });
@@ -73,6 +87,8 @@ export async function getInvoiceCopy(id: string): Promise<{ ok: true; copy: Invo
       label: source.number ?? "een concept",
       customerId: source.customerId,
       paymentTermDays: source.paymentTermDays,
+      depositPercent: source.depositPercent,
+      depositTermDays: source.depositTermDays,
       notes: source.notes,
       lines: lines.map(toLineValues),
     },
@@ -132,7 +148,6 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
       .where(and(eq(invoiceLine.invoiceId, id), eq(invoiceLine.organizationId, organizationId)));
     const totals = calculateTotals(lines.map(toAmountLine));
 
-    let settlement: { settledOn: string; settledBy: "credit" } | null = null;
     if (draft.creditsInvoiceId) {
       const originalId = draft.creditsInvoiceId;
       const [original] = await tx.select().from(invoice).where(ofInvoice(originalId, organizationId)).for("update");
@@ -143,20 +158,6 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
       if (totals.incl >= 0) return { ok: false, message: "Een creditfactuur moet een negatief totaal hebben. Zet een min voor het aantal." };
       const remaining = credits.reduce((sum, item) => sum + Math.round(Number(item.totalIncl) * 100), Math.round(Number(original.totalIncl) * 100) + totals.incl);
       if (remaining < 0) return { ok: false, message: `Je crediteert meer dan er nog open is van factuur ${original.number}.` };
-      if (remaining === 0 && !original.settledOn) {
-        settlement = { settledOn: today(), settledBy: "credit" };
-        await tx
-          .update(invoice)
-          .set(settlement)
-          .where(
-            and(
-              eq(invoice.organizationId, organizationId),
-              eq(invoice.status, "final"),
-              isNull(invoice.settledOn),
-              or(eq(invoice.id, originalId), eq(invoice.creditsInvoiceId, originalId)),
-            ),
-          );
-      }
     }
 
     const number = await takeNextNumber(tx, organizationId, "invoice", async (candidate) => {
@@ -166,27 +167,99 @@ export async function finalizeInvoice(id: string): Promise<FormResult> {
         .where(and(eq(invoice.organizationId, organizationId), eq(invoice.number, candidate)));
       return Boolean(taken);
     });
-    await tx.update(invoice).set({ status: "final", number, parties, ...totalColumns(totals), ...settlement }).where(ofInvoice(id, organizationId));
+    await tx.update(invoice).set({ status: "final", number, parties, ...totalColumns(totals), ...depositColumns(draft, totals.incl) }).where(ofInvoice(id, organizationId));
+    await updateSettlement(tx, organizationId, id);
     return { ok: true };
   });
   revalidatePath("/facturen");
   return result;
 }
 
-/** Legt een betaling vast, of maakt die ongedaan als de datum null is. */
-export async function setInvoicePaid(id: string, paidOn: string | null): Promise<FormResult> {
-  const { organization } = await requireOrganization();
+/** Legt een hele of gedeeltelijke betaling vast. Bij een creditfactuur is dat een terugbetaling. */
+export async function addPayment(id: string, values: Record<string, FormDataEntryValue>): Promise<{ ok: true; isSettled: boolean } | Extract<FormResult, { ok: false }>> {
+  const { organization, user } = await requireOrganization();
+  const organizationId = organization.id;
   if (!isId(id)) return gone;
-  if (paidOn !== null && !z.iso.date().safeParse(paidOn).success) return { ok: false, errors: { paidOn: "Vul een datum in." } };
-  if (paidOn !== null && paidOn > today()) return { ok: false, errors: { paidOn: "Deze datum ligt in de toekomst." } };
+  const parsed = paymentSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
+  const { amount, paidOn, method } = parsed.data;
+  if (paidOn > today()) return { ok: false, errors: { paidOn: "Deze datum ligt in de toekomst." } };
 
-  const updated = await db
-    .update(invoice)
-    .set(paidOn ? { settledOn: paidOn, settledBy: "payment" } : { settledOn: null, settledBy: null })
-    .where(and(ofInvoice(id, organization.id), eq(invoice.status, "final"), paidOn ? isNull(invoice.settledOn) : eq(invoice.settledBy, "payment")))
-    .returning({ id: invoice.id });
+  const result = await db.transaction(async (tx): Promise<Awaited<ReturnType<typeof addPayment>>> => {
+    const [found] = await tx.select().from(invoice).where(ofInvoice(id, organizationId)).for("update");
+    if (!found) return gone;
+    if (found.status !== "final" || found.settledOn) return { ok: false, message: "Deze factuur staat niet meer open." };
+    const open = toCents(found.totalIncl) - toCents(found.paidTotal);
+    const openCosts = open > 0 ? toCents(await getOpenCosts(tx, organizationId, id)) : 0;
+    // Eerst de factuur zelf, wat daarboven komt is voor de aanmaningskosten.
+    const onInvoice = Math.min(amount, Math.abs(open));
+    const onCosts = amount - onInvoice;
+    if (onCosts > openCosts) {
+      const most = formatEuro((Math.abs(open) + openCosts) / 100);
+      return { ok: false, errors: { amount: `Er staat nog ${most} open. Is er te veel betaald? Vul dan ${most} in en betaal de rest terug.` } };
+    }
+    await tx.insert(invoicePayment).values({
+      organizationId,
+      invoiceId: id,
+      amount: toEuros(open < 0 ? -onInvoice : onInvoice),
+      costs: toEuros(onCosts),
+      paidOn,
+      method,
+      createdByName: user.name,
+    });
+    await updateSettlement(tx, organizationId, id);
+    return { ok: true, isSettled: onInvoice === Math.abs(open) };
+  });
   revalidatePath("/facturen");
-  return updated.length > 0 ? { ok: true } : { ok: false, message: "De betaling van deze factuur is intussen al gewijzigd." };
+  return result;
+}
+
+export async function removePayment(invoiceId: string, paymentId: string): Promise<FormResult> {
+  const { organization } = await requireOrganization();
+  if (!isId(invoiceId) || !isId(paymentId)) return gone;
+  const isRemoved = await db.transaction(async (tx) => {
+    const [found] = await tx.select({ id: invoice.id }).from(invoice).where(ofInvoice(invoiceId, organization.id)).for("update");
+    if (!found) return false;
+    const removed = await tx
+      .delete(invoicePayment)
+      .where(and(eq(invoicePayment.id, paymentId), eq(invoicePayment.invoiceId, invoiceId), eq(invoicePayment.organizationId, organization.id), isRealPayment))
+      .returning({ id: invoicePayment.id });
+    await updateSettlement(tx, organization.id, invoiceId);
+    return removed.length > 0;
+  });
+  revalidatePath("/facturen");
+  return isRemoved ? { ok: true } : { ok: false, message: "Deze betaling is intussen al verwijderd." };
+}
+
+const recordSchema = z.object({ step: z.enum(reminderSteps), costs: z.number().min(0).max(100_000) });
+
+/** Legt een herinnering vast die buiten weFactly om is gegaan, zoals een brief per post. */
+export async function recordReminder(id: string, step: ReminderStep, costs: number): Promise<FormResult> {
+  const { organization, user } = await requireOrganization();
+  if (!isId(id) || !recordSchema.safeParse({ step, costs }).success) return gone;
+  const claim = await claimReminder({ organizationId: organization.id, invoiceId: id, step, costs, channel: "other", createdByName: user.name });
+  revalidatePath("/facturen");
+  return claim.ok ? { ok: true } : claim;
+}
+
+/** Wat gemaild is blijft staan. Een handmatige regel of een overdracht aan incasso kun je terugdraaien. */
+export async function removeReminder(invoiceId: string, reminderId: string): Promise<FormResult> {
+  const { organization } = await requireOrganization();
+  if (!isId(invoiceId) || !isId(reminderId)) return gone;
+  const removed = await db
+    .delete(invoiceReminder)
+    .where(
+      and(
+        eq(invoiceReminder.id, reminderId),
+        eq(invoiceReminder.invoiceId, invoiceId),
+        eq(invoiceReminder.organizationId, organization.id),
+        eq(invoiceReminder.state, "done"),
+        or(eq(invoiceReminder.channel, "other"), eq(invoiceReminder.step, "collection")),
+      ),
+    )
+    .returning({ id: invoiceReminder.id });
+  revalidatePath("/facturen");
+  return removed.length > 0 ? { ok: true } : { ok: false, message: "Deze regel kan niet worden verwijderd." };
 }
 
 /** Maakt een concept-creditfactuur met dezelfde regels, maar met negatieve aantallen. */

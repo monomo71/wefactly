@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, between, desc, eq, gt, gte, inArray, isNull, lt, ne, notExists, notInArray, or, type SQL } from "drizzle-orm";
+import { and, between, desc, eq, gte, inArray, isNull, lt, ne, notExists, notInArray, or, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invoice, notification, notificationRead, quote } from "@/db/schema";
 import { addDays, formatDate, today } from "@/lib/dates";
+import { getDue, toDueFields } from "@/lib/invoice";
 import { formatEuro } from "@/lib/price";
 
 export type NotificationItem = { id: string; title: string; body: string; href: string; createdOn: string; isRead: boolean };
@@ -27,27 +28,23 @@ async function replaceAutomatic(organizationId: string, kind: AutomaticKind, ite
 
 async function syncInvoices(organizationId: string, date: string) {
   const rows = await db
-    .select({ id: invoice.id, number: invoice.number, dueDate: invoice.dueDate, totalIncl: invoice.totalIncl, parties: invoice.parties })
+    .select()
     .from(invoice)
-    .where(
-      and(
-        eq(invoice.organizationId, organizationId),
-        eq(invoice.status, "final"),
-        isNull(invoice.settledOn),
-        isNull(invoice.creditsInvoiceId),
-        lt(invoice.dueDate, date),
-        gt(invoice.totalIncl, "0"),
-      ),
-    );
+    .where(and(eq(invoice.organizationId, organizationId), eq(invoice.status, "final"), isNull(invoice.settledOn), isNull(invoice.creditsInvoiceId)));
   await replaceAutomatic(
     organizationId,
     "invoice_overdue",
-    rows.map((row) => ({
-      subjectKey: row.id,
-      title: `Factuur ${row.number} is verlopen`,
-      body: `${row.parties?.customer.name} moest ${formatEuro(Number(row.totalIncl))} uiterlijk ${formatDate(row.dueDate, "long")} betalen.`,
-      href: `/facturen?bekijk=${row.id}`,
-    })),
+    rows.flatMap((row) => {
+      const due = getDue(toDueFields(row), date);
+      if (!due) return [];
+      const isDeposit = due.term === "deposit";
+      return {
+        subjectKey: isDeposit ? `${row.id}:deposit` : row.id,
+        title: isDeposit ? `Aanbetaling van factuur ${row.number} is te laat` : `Factuur ${row.number} is verlopen`,
+        body: `${row.parties?.customer.name} moest ${formatEuro(due.amount)} uiterlijk ${formatDate(due.dueDate, "long")} betalen.`,
+        href: `/facturen?bekijk=${row.id}`,
+      };
+    }),
   );
 }
 
@@ -100,7 +97,7 @@ export async function getNotifications(organizationId: string, userId: string): 
     syncQuotes(organizationId, date),
     db
       .delete(notification)
-      .where(and(eq(notification.organizationId, organizationId), eq(notification.kind, "member_joined"), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
+      .where(and(eq(notification.organizationId, organizationId), inArray(notification.kind, ["member_joined", "reminder_failed"]), lt(notification.createdAt, new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)))),
   ]);
   const rows = await db
     .select({ item: notification, readAt: notificationRead.readAt })

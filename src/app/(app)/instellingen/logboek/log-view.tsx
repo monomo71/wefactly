@@ -11,10 +11,13 @@ import { StatusPill } from "@/components/template/status-pill";
 import { DetailList, DetailSection, ViewPanel } from "@/components/template/view-panel";
 import { Button } from "@/components/ui/button";
 import type { MailLogEntry, MailLogRow } from "@/lib/mail/log";
+import { getDefinition, mailTemplates, type TemplateKind } from "@/lib/mail/templates";
 
 import { loadLogEntry } from "./actions";
 
 const kinds = { quote: "Offerte", invoice: "Factuur", invitation: "Uitnodiging" };
+const isTemplate = (value: string): value is TemplateKind => value in mailTemplates;
+const titleOf = (row: MailLogRow) => (isTemplate(row.template) ? getDefinition(row.template).title : kinds[row.kind]);
 const timeZone = "Europe/Amsterdam";
 const short = new Intl.DateTimeFormat("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone });
 const exact = new Intl.DateTimeFormat("nl-NL", { dateStyle: "full", timeStyle: "long", timeZone });
@@ -26,11 +29,11 @@ const columns: Column<MailLogRow>[] = [
     header: "Wat",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-medium">{kinds[row.kind]}</span>
+        <span className="font-medium">{titleOf(row)}</span>
         {row.documentNumber && <span className="text-xs text-muted-foreground">{row.documentNumber}</span>}
       </span>
     ),
-    sortValue: (row) => `${kinds[row.kind]} ${row.documentNumber}`,
+    sortValue: (row) => `${titleOf(row)} ${row.documentNumber}`,
   },
   { id: "recipients", header: "Aan", cell: (row) => <span className="block max-w-60 truncate">{row.recipients}</span>, sortValue: (row) => row.recipients },
   {
@@ -61,8 +64,8 @@ export function LogView({ rows }: { rows: MailLogRow[] }) {
         rows={rows}
         columns={columns}
         getRowId={(row) => row.id}
-        getRowLabel={(row) => `${kinds[row.kind]} ${row.documentNumber} aan ${row.recipients}`}
-        getSearchText={(row) => [kinds[row.kind], row.documentNumber, row.recipients, row.subject].join(" ")}
+        getRowLabel={(row) => `${titleOf(row)} ${row.documentNumber} aan ${row.recipients}`}
+        getSearchText={(row) => [titleOf(row), row.documentNumber, row.recipients, row.subject].join(" ")}
         searchPlaceholder="Zoek in het logboek"
         rowActions={[{ label: "Bekijken", icon: EyeIcon, onClick: show }]}
         emptyState={<EmptyState icon={HistoryIcon} title="Nog niets verstuurd" description="Elke mail die je verstuurt komt hier te staan." />}

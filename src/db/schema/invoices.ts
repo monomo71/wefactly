@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type { InvoiceParties } from "../../lib/invoice";
 import { organization } from "./auth";
@@ -38,6 +38,11 @@ export const invoice = pgTable(
     deliveryDate: date("delivery_date"),
     paymentTermDays: integer("payment_term_days").notNull(),
     dueDate: date("due_date").notNull(),
+    /** Deel dat vooraf betaald moet worden. Alle vier gevuld, of alle vier leeg. */
+    depositPercent: integer("deposit_percent"),
+    depositTermDays: integer("deposit_term_days"),
+    depositDueDate: date("deposit_due_date"),
+    depositAmount: numeric("deposit_amount", { precision: 14, scale: 2 }),
     reference: text("reference").default("").notNull(),
     notes: text("notes").default("").notNull(),
     totalExcl: numeric("total_excl", { precision: 14, scale: 2 }).notNull(),
@@ -45,6 +50,8 @@ export const invoice = pgTable(
     totalIncl: numeric("total_incl", { precision: 14, scale: 2 }).notNull(),
     /** Gegevens van bedrijf en klant op het moment van definitief maken. */
     parties: jsonb("parties").$type<InvoiceParties>(),
+    /** Som van de regels in invoicePayment. Alleen lib/payments.ts werkt dit bij, samen met settledOn en settledBy. */
+    paidTotal: numeric("paid_total", { precision: 14, scale: 2 }).default("0").notNull(),
     settledOn: date("settled_on"),
     /** Betaald, of weggestreept tegen een creditfactuur. */
     settledBy: text("settled_by", { enum: ["payment", "credit"] }),
@@ -75,6 +82,7 @@ export const invoice = pgTable(
       "invoice_final_check",
       sql`(${table.status} = 'draft' and ${table.number} is null and ${table.settledOn} is null) or (${table.status} = 'final' and ${table.number} is not null and ${table.parties} is not null)`,
     ),
+    check("invoice_deposit_check", sql`num_nonnulls(${table.depositPercent}, ${table.depositTermDays}, ${table.depositDueDate}, ${table.depositAmount}) in (0, 4)`),
     check("invoice_settled_check", sql`(${table.settledOn} is null) = (${table.settledBy} is null)`),
   ],
 );
@@ -109,5 +117,63 @@ export const invoiceLine = pgTable(
       columns: [table.organizationId, table.productId],
       foreignColumns: [product.organizationId, product.id],
     }),
+  ],
+);
+
+/** Elke ontvangen betaling. Bij een creditfactuur is het bedrag negatief: dan is er geld teruggegeven. */
+export const invoicePayment = pgTable(
+  "invoice_payment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: organizationId(),
+    invoiceId: uuid("invoice_id").notNull(),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    /** Deel dat bovenop de factuur is betaald voor aanmaningskosten. */
+    costs: numeric("costs", { precision: 14, scale: 2 }).default("0").notNull(),
+    paidOn: date("paid_on").notNull(),
+    /** "credit" is een verrekening tussen een factuur en een creditfactuur. Die regels maakt lib/payments.ts zelf. */
+    method: text("method", { enum: ["bank", "card", "cash", "other", "credit"] }).notNull(),
+    createdByName: text("created_by_name").default("").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("invoice_payment_invoice_idx").on(table.invoiceId),
+    foreignKey({
+      name: "invoice_payment_invoice_fk",
+      columns: [table.organizationId, table.invoiceId],
+      foreignColumns: [invoice.organizationId, invoice.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** Elke herinnering, aanmaning en overdracht aan incasso. */
+export const invoiceReminder = pgTable(
+  "invoice_reminder",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: organizationId(),
+    invoiceId: uuid("invoice_id").notNull(),
+    /** Waarvoor: de aanbetaling of de hele factuur. */
+    term: text("term", { enum: ["deposit", "full"] }).notNull(),
+    step: text("step", { enum: ["reminder1", "reminder2", "notice1", "notice2", "collection"] }).notNull(),
+    /** "sending" houdt een tweede verzending tegen zolang de mail onderweg is. */
+    state: text("state", { enum: ["sending", "done"] }).default("sending").notNull(),
+    /** "other" is bijvoorbeeld een brief per post. */
+    channel: text("channel", { enum: ["mail", "other"] }).notNull(),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    costs: numeric("costs", { precision: 14, scale: 2 }).default("0").notNull(),
+    isAutomatic: boolean("is_automatic").default(false).notNull(),
+    sentOn: date("sent_on").notNull(),
+    createdByName: text("created_by_name").default("").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("invoice_reminder_invoice_idx").on(table.invoiceId),
+    uniqueIndex("invoice_reminder_sending_key").on(table.invoiceId).where(sql`${table.state} = 'sending'`),
+    foreignKey({
+      name: "invoice_reminder_invoice_fk",
+      columns: [table.organizationId, table.invoiceId],
+      foreignColumns: [invoice.organizationId, invoice.id],
+    }).onDelete("cascade"),
   ],
 );

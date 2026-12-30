@@ -1,4 +1,6 @@
-export type SummaryItem = { id: string; title: string; detail: string; value: string; tone?: "default" | "destructive" };
+import Link from "next/link";
+
+export type SummaryItem = { id: string; title: string; detail: string; value: string; tone?: "default" | "destructive"; /** Maakt de titel een link. */ href?: string; /** Bijvoorbeeld een label naast het bedrag. */ badge?: React.ReactNode };
 
 /** Korte lijst op een overzichtspagina: links wie of wat, rechts het bedrag. */
 export function SummaryList({ items, empty }: { items: SummaryItem[]; empty: string }) {
@@ -8,10 +10,13 @@ export function SummaryList({ items, empty }: { items: SummaryItem[]; empty: str
       {items.map((item) => (
         <li key={item.id} className="flex items-center justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">{item.title}</span>
+            {item.href ? <Link href={item.href} className="truncate font-medium underline-offset-4 hover:underline">{item.title}</Link> : <span className="truncate font-medium">{item.title}</span>}
             <span className={item.tone === "destructive" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{item.detail}</span>
           </span>
-          <span className="shrink-0 tabular-nums">{item.value}</span>
+          <span className="flex shrink-0 items-center gap-4">
+            {item.badge}
+            <span className="tabular-nums">{item.value}</span>
+          </span>
         </li>
       ))}
     </ul>

@@ -19,6 +19,18 @@ export const placeholders = {
     sample: "Wilt u het bedrag uiterlijk 15 maart 2026 overmaken naar NL91 ABNA 0417 1643 00 ten name van Je bedrijf, onder vermelding van 2026-0042?",
   },
   betaaldatum: { description: "Dag waarop de betaling binnenkwam", sample: "10 maart 2026" },
+  ontvangen: { description: "Bedrag van de laatste betaling", sample: "€ 121,00" },
+  openstaand: { description: "Bedrag dat nu nog betaald moet worden", sample: "€ 121,00" },
+  "te betalen": { description: "Openstaand bedrag met eventuele kosten", sample: "€ 161,00" },
+  "dagen te laat": { description: "Aantal dagen na de uiterste betaaldatum", sample: "10" },
+  kostenregel: {
+    description: "Hele zin over bijkomende kosten. Valt weg als er geen kosten zijn, dus altijd bij particulieren",
+    sample: "Voor deze aanmaning brengen we € 40,00 in rekening. Het totaal komt daarmee op € 161,00.",
+  },
+  gevolgen: {
+    description: "Wat er gebeurt als de klant niet betaalt, met de wettelijke incassokosten. Laat dit staan: zonder deze zin mag je een particulier later geen incassokosten rekenen",
+    sample: "Betaalt u niet binnen 14 dagen, gerekend vanaf de dag na ontvangst van deze e-mail, dan brengen we € 40,00 aan wettelijke incassokosten in rekening.",
+  },
   gebruiker: { description: "Voornaam van de gebruiker", sample: "Anna" },
   uitnodiger: { description: "Wie de uitnodiging stuurt", sample: "Bram Jansen" },
   organisatie: { description: "Bedrijf waarvoor de uitnodiging is", sample: "Bakkerij De Vries" },
@@ -39,6 +51,8 @@ type TemplateDefinition = {
 };
 
 const customerFields = ["naam", "klant", "bedrijf", "nummer", "bedrag", "datum", "referentie"] as const;
+const reminderFields = [...customerFields, "vervaldatum", "openstaand", "te betalen", "dagen te laat", "iban", "rekeninghouder", "betaalverzoek", "kostenregel"] as const;
+const paidAlready = "Heeft u intussen betaald? Dan kunt u deze e-mail als niet verzonden beschouwen. Klopt er iets niet aan de factuur? Beantwoord dan deze e-mail.";
 const greeting = "Beste [naam],";
 const closing = "Met vriendelijke groet,\n\n[bedrijf]";
 const letter = (...parts: string[]) => parts.join("\n\n");
@@ -80,11 +94,108 @@ export const mailTemplates = {
     subject: "Betaling ontvangen voor factuur [nummer]",
     body: letter(
       greeting,
-      "Hartelijk dank voor uw betaling. We hebben [bedrag] ontvangen op [betaaldatum]. Factuur [nummer] is daarmee voldaan.",
+      "Hartelijk dank voor uw betaling. Factuur [nummer] van [bedrag] is daarmee op [betaaldatum] volledig voldaan.",
       "In de bijlage vindt u de factuur voor uw administratie.",
       closing,
     ),
     fields: [...customerFields, "betaaldatum"],
+  },
+  partlyPaid: {
+    scope: "organization",
+    title: "Deelbetaling ontvangen",
+    description: "Als je een klant bedankt voor een aanbetaling of deelbetaling",
+    subject: "Betaling ontvangen voor factuur [nummer]",
+    body: letter(greeting, "Hartelijk dank voor uw betaling van [ontvangen] op [betaaldatum] voor factuur [nummer].", "Van deze factuur staat nog [openstaand] open.", "[betaalverzoek]", closing),
+    fields: [...customerFields, "ontvangen", "betaaldatum", "openstaand", "vervaldatum", "iban", "rekeninghouder", "betaalverzoek"],
+  },
+  reminder1: {
+    scope: "organization",
+    title: "1e herinnering",
+    description: "Kort na de uiterste betaaldatum",
+    subject: "Herinnering: factuur [nummer]",
+    body: letter(
+      greeting,
+      "Misschien is het u ontgaan: van factuur [nummer] van [datum] staat nog [openstaand] open. De uiterste betaaldatum was [vervaldatum].",
+      "[kostenregel]",
+      "[betaalverzoek]",
+      paidAlready,
+      closing,
+    ),
+    fields: reminderFields,
+  },
+  reminder2: {
+    scope: "organization",
+    title: "2e herinnering",
+    description: "Als de eerste herinnering niet hielp",
+    subject: "Tweede herinnering: factuur [nummer]",
+    body: letter(
+      greeting,
+      "We hebben nog geen betaling ontvangen voor factuur [nummer] van [datum]. Er staat [openstaand] open. De uiterste betaaldatum was [vervaldatum].",
+      "[kostenregel]",
+      "[betaalverzoek]",
+      paidAlready,
+      closing,
+    ),
+    fields: reminderFields,
+  },
+  notice1: {
+    scope: "organization",
+    title: "1e aanmaning",
+    description: "Als twee herinneringen niet hielpen",
+    subject: "Aanmaning: factuur [nummer]",
+    body: letter(
+      greeting,
+      "Ondanks onze herinneringen staat van factuur [nummer] van [datum] nog [openstaand] open. De betaling is nu [dagen te laat] dagen te laat.",
+      "[kostenregel]",
+      "[betaalverzoek]",
+      "Lukt betalen op dit moment niet? Neem dan contact met ons op, dan zoeken we samen een oplossing.",
+      paidAlready,
+      closing,
+    ),
+    fields: reminderFields,
+  },
+  notice2: {
+    scope: "organization",
+    title: "Laatste aanmaning",
+    description: "De laatste stap voor incasso, met 14 dagen om te betalen",
+    subject: "Laatste aanmaning: factuur [nummer]",
+    body: letter(
+      greeting,
+      "Van factuur [nummer] van [datum] staat nog steeds [openstaand] open. De betaling is nu [dagen te laat] dagen te laat. Dit is onze laatste aanmaning.",
+      "[kostenregel]",
+      "[betaalverzoek]",
+      "[gevolgen]",
+      paidAlready,
+      closing,
+    ),
+    fields: [...reminderFields, "gevolgen"],
+  },
+  collection: {
+    scope: "organization",
+    title: "Ter incasso",
+    description: "Als je de factuur uit handen geeft. Gaat nooit automatisch",
+    subject: "Factuur [nummer] gaat naar incasso",
+    body: letter(
+      greeting,
+      "Ondanks onze aanmaningen hebben we voor factuur [nummer] van [datum] geen volledige betaling ontvangen. Er staat [openstaand] open. We geven de factuur daarom uit handen aan een incassobureau.",
+      "[kostenregel]",
+      "Dit is nog te voorkomen. [betaalverzoek]",
+      closing,
+    ),
+    fields: reminderFields,
+  },
+  quoteReminder: {
+    scope: "organization",
+    title: "Offerte verloopt bijna",
+    description: "Herinnering voor een offerte waarop nog geen antwoord is",
+    subject: "Offerte [nummer] is geldig tot en met [geldig tot]",
+    body: letter(
+      greeting,
+      "Op [datum] stuurden we u offerte [nummer] van [bedrag] inclusief btw. De offerte is geldig tot en met [geldig tot].",
+      "Wilt u akkoord geven of heeft u nog vragen? Beantwoord dan deze e-mail. In de bijlage vindt u de offerte nog een keer.",
+      closing,
+    ),
+    fields: [...customerFields, "geldig tot"],
   },
   verification: {
     scope: "platform",

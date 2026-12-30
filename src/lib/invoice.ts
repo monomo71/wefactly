@@ -74,19 +74,56 @@ export const invoiceStatuses = {
   draft: "Concept",
   open: "Open",
   sent: "Verzonden",
+  partial: "Deels betaald",
   overdue: "Verlopen",
+  collection: "Ter incasso",
   paid: "Betaald",
   credited: "Gecrediteerd",
   offset: "Verrekend",
 } as const;
 export type InvoiceStatus = keyof typeof invoiceStatuses;
 
-type StatusFields = { status: "draft" | "final"; settledBy: "payment" | "credit" | null; dueDate: string; creditsInvoiceId: string | null; mailedOn: string | null };
+/** Wat nodig is om te bepalen hoeveel er nu betaald had moeten zijn. Bedragen in euro's. */
+export type DueFields = {
+  status: "draft" | "final";
+  creditsInvoiceId: string | null;
+  settledOn: string | null;
+  dueDate: string;
+  totalIncl: number;
+  paidTotal: number;
+  depositAmount: number | null;
+  depositDueDate: string | null;
+};
+export type DueTerm = "deposit" | "full";
+export type Due = { term: DueTerm; amount: number; dueDate: string };
+
+export const roundEuros = (value: number) => Math.round(value * 100) / 100;
+/** Wat er nog open staat. Negatief bij een creditfactuur die nog verrekend of terugbetaald moet worden. */
+export const openAmount = (invoice: Pick<DueFields, "totalIncl" | "paidTotal">) => roundEuros(invoice.totalIncl - invoice.paidTotal);
+/** Wat er van de aanbetaling nog ontbreekt. */
+export const openDeposit = (invoice: Pick<DueFields, "paidTotal" | "depositAmount">) => Math.max(0, roundEuros((invoice.depositAmount ?? 0) - invoice.paidTotal));
+
+/** Wat er te laat is, of null als er niets te laat is. Zolang alleen de aanbetaling verlopen is, gaat het alleen daarover. */
+export function getDue(invoice: DueFields, today: string): Due | null {
+  if (invoice.status === "draft" || invoice.settledOn || invoice.creditsInvoiceId || openAmount(invoice) <= 0) return null;
+  if (invoice.dueDate < today) return { term: "full", amount: openAmount(invoice), dueDate: invoice.dueDate };
+  if (invoice.depositDueDate && invoice.depositDueDate < today && openDeposit(invoice) > 0) return { term: "deposit", amount: openDeposit(invoice), dueDate: invoice.depositDueDate };
+  return null;
+}
+
+/** Leest de geldvelden van een databaserij als getallen. */
+export function toDueFields<Row extends Omit<DueFields, "totalIncl" | "paidTotal" | "depositAmount"> & { totalIncl: string; paidTotal: string; depositAmount: string | null }>(row: Row) {
+  return { ...row, totalIncl: Number(row.totalIncl), paidTotal: Number(row.paidTotal), depositAmount: row.depositAmount === null ? null : Number(row.depositAmount) };
+}
+
+type StatusFields = DueFields & { settledBy: "payment" | "credit" | null; mailedOn: string | null; inCollection: boolean };
 
 export function getInvoiceStatus(invoice: StatusFields, today: string): InvoiceStatus {
   if (invoice.status === "draft") return "draft";
   if (invoice.settledBy === "payment") return "paid";
   if (invoice.settledBy === "credit") return invoice.creditsInvoiceId ? "offset" : "credited";
-  if (!invoice.creditsInvoiceId && invoice.dueDate < today) return "overdue";
+  if (invoice.inCollection) return "collection";
+  if (getDue(invoice, today)) return "overdue";
+  if (invoice.paidTotal !== 0) return "partial";
   return invoice.mailedOn ? "sent" : "open";
 }

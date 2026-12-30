@@ -6,7 +6,7 @@ import { DetailList, DetailSection, ViewPanel } from "@/components/template/view
 import { Button } from "@/components/ui/button";
 import { countries } from "@/lib/countries";
 
-import type { Customer, CustomerGroup } from "./customer";
+import { type Customer, type CustomerGroup, customerKinds } from "./customer";
 
 type CustomerCardProps = {
   open: boolean;
@@ -45,6 +45,7 @@ export function CustomerCard({ open, onOpenChange, customer, groups, defaultPaym
                 { label: "Website", value: customer.website },
                 { label: "Telefoonnummer", value: customer.phone, href: callTo(customer.phone) },
                 { label: "Mobiel nummer", value: customer.mobile, href: callTo(customer.mobile) },
+                { label: "Soort klant", value: customerKinds.find((kind) => kind.value === customer.kind)?.label ?? "" },
                 { label: "Klantgroep", value: groups.find((group) => group.id === customer.groupId)?.name ?? "" },
                 {
                   label: "Adres",
@@ -90,6 +91,7 @@ export function CustomerCard({ open, onOpenChange, customer, groups, defaultPaym
                   label: "Betaaltermijn",
                   value: customer.paymentTermDays === null ? `${defaultPaymentTermDays} dagen (standaard)` : `${customer.paymentTermDays} dagen`,
                 },
+                { label: "Automatische herinneringen", value: customer.autoReminders ? "Aan" : "Uit" },
               ]}
             />
           </DetailSection>

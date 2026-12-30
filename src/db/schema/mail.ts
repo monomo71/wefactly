@@ -84,6 +84,8 @@ export const mailMessage = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: ["quote", "invoice", "invitation"] }).notNull(),
+    /** Welke tekst is gebruikt, bijvoorbeeld "reminder1". Leeg bij oudere mails en uitnodigingen. */
+    template: text("template").default("").notNull(),
     /** Zonder verwijzing in de database: een verwijderde offerte mag het logboek niet meenemen. */
     quoteId: uuid("quote_id"),
     invoiceId: uuid("invoice_id"),

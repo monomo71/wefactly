@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { FormSection, SelectField, TextareaField, TextField } from "@/components/template/form";
+import { FormSection, SelectField, SwitchField, TextareaField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { FormTabs } from "@/components/template/form-tabs";
 import { countries } from "@/lib/countries";
@@ -11,7 +11,7 @@ import type { FormResult } from "@/lib/form-result";
 
 import { saveCustomer } from "./actions";
 import { ContactsField, type EditableContact } from "./contacts-field";
-import type { Customer, CustomerGroup } from "./customer";
+import { type Customer, type CustomerGroup, customerKinds } from "./customer";
 
 /** Tab waarop een veld staat. Velden die hier ontbreken staan op Algemeen. */
 const tabByField: Record<string, string> = {
@@ -21,6 +21,7 @@ const tabByField: Record<string, string> = {
   iban: "financieel",
   invoiceEmail: "financieel",
   paymentTermDays: "financieel",
+  autoReminders: "financieel",
   notes: "notities",
 };
 const tabOf = (field: string) => tabByField[field.split(".")[0]] ?? "algemeen";
@@ -83,6 +84,14 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
                 <FormSection title="Klant">
                   <TextField name="name" label="Bedrijfsnaam" required description="Particulier? Vul dan de naam van de persoon in." defaultValue={customer?.name} error={errors.name} />
                   <SelectField
+                    name="kind"
+                    label="Soort klant"
+                    description="Een particulier krijgt nooit herinnerings- of aanmaningskosten."
+                    options={customerKinds}
+                    defaultValue={customer?.kind ?? "consumer"}
+                    error={errors.kind}
+                  />
+                  <SelectField
                     name="groupId"
                     label="Klantgroep"
                     options={[{ value: "", label: "Geen groep" }, ...groups.map((group) => ({ value: group.id, label: group.name }))]}
@@ -138,6 +147,12 @@ export function CustomerPanel({ open, onOpenChange, customer, groups, defaultPay
                     description={`Leeg is de standaard: ${defaultPaymentTermDays} dagen.`}
                     defaultValue={customer?.paymentTermDays ?? ""}
                     error={errors.paymentTermDays}
+                  />
+                  <SwitchField
+                    name="autoReminders"
+                    label="Automatische herinneringen"
+                    description="Werkt alleen als ze ook bij Instellingen > Herinneringen aanstaan. Zelf versturen kan altijd."
+                    defaultChecked={customer?.autoReminders ?? true}
                   />
                 </FormSection>
               </>

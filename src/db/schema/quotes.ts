@@ -22,6 +22,8 @@ export const quote = pgTable(
     customerId: uuid("customer_id").notNull(),
     quoteDate: date("quote_date").notNull(),
     validUntil: date("valid_until").notNull(),
+    /** De einddatum waarvoor al een herinnering is verstuurd. Een verlengde offerte krijgt er dus opnieuw een. */
+    remindedFor: date("reminded_for"),
     reference: text("reference").default("").notNull(),
     notes: text("notes").default("").notNull(),
     totalExcl: numeric("total_excl", { precision: 14, scale: 2 }).notNull(),

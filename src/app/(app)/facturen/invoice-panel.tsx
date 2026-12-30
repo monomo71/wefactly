@@ -30,6 +30,7 @@ export function InvoicePanel({ open, onOpenChange, onSend, invoice, copy, option
   const source = invoice ?? copy;
   const [customerId, setCustomerId] = useState(source?.customerId ?? "");
   const [paymentTermDays, setPaymentTermDays] = useState(String(source?.paymentTermDays ?? defaults.paymentTermDays));
+  const [depositPercent, setDepositPercent] = useState(String(source?.depositPercent ?? ""));
   const [lines, setLines] = useState<EditableLine[]>(() => toEditableLines(source?.lines ?? []));
   const [result, setResult] = useState<FormResult>({ ok: true });
   const [pending, startTransition] = useTransition();
@@ -57,6 +58,8 @@ export function InvoicePanel({ open, onOpenChange, onSend, invoice, copy, option
         invoiceDate: text("invoiceDate"),
         deliveryDate: text("deliveryDate"),
         paymentTermDays,
+        depositPercent,
+        depositTermDays: text("depositTermDays"),
         reference: text("reference"),
         notes: text("notes"),
         lines: toLineValues(lines),
@@ -101,6 +104,33 @@ export function InvoicePanel({ open, onOpenChange, onSend, invoice, copy, option
         <TextField name="deliveryDate" label="Leverdatum" type="date" description="Invullen als die anders is dan de factuurdatum." defaultValue={invoice?.deliveryDate ?? ""} error={errors.deliveryDate} />
         <TextField name="reference" label="Referentie van de klant" description="Bijvoorbeeld een inkoopnummer." defaultValue={invoice?.reference} error={errors.reference} />
       </FormSection>
+      {!isCredit && (
+        <FormSection title="Aanbetaling">
+          <TextField
+            name="depositPercent"
+            label="Vooraf te betalen in procenten"
+            type="number"
+            min={1}
+            max={99}
+            description="Bijvoorbeeld 50. Leeg betekent: geen aanbetaling."
+            value={depositPercent}
+            onChange={(event) => setDepositPercent(event.target.value)}
+            error={errors.depositPercent}
+          />
+          {depositPercent && (
+            <TextField
+              name="depositTermDays"
+              label="Aanbetaling binnen dagen"
+              type="number"
+              min={0}
+              required
+              description="De rest volgt binnen de gewone betaaltermijn."
+              defaultValue={source?.depositTermDays ?? Math.min(7, Number(paymentTermDays) || 0)}
+              error={errors.depositTermDays}
+            />
+          )}
+        </FormSection>
+      )}
       <FormSection title="Regels">
         <LinesField lines={lines} onChange={changeLines} products={options.products} units={options.units} defaultVatRate={defaults.vatRate} errors={errors} />
       </FormSection>

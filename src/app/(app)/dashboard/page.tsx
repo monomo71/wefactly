@@ -8,17 +8,24 @@ import { EmptyState } from "@/components/template/empty-state";
 import { Page } from "@/components/template/page";
 import { Panel } from "@/components/template/panel";
 import { StatTiles } from "@/components/template/stat-tiles";
+import { StatusPill, type Tone } from "@/components/template/status-pill";
 import { SummaryList } from "@/components/template/summary-list";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
-import { invoice, quote } from "@/db/schema";
+import { customer, invoice, quote } from "@/db/schema";
 import { formatDate, today } from "@/lib/dates";
+import { getDue, openAmount, roundEuros, toDueFields } from "@/lib/invoice";
 import { formatEuro } from "@/lib/price";
+import { getReminders, getReminderSettings } from "@/lib/reminder-store";
+import { type Advice, adviceLabels, getAdvice } from "@/lib/reminders";
 import { requireOrganization } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 const LIST_SIZE = 5;
+const ATTENTION_SIZE = 8;
+const adviceTones: Record<Advice, Tone> = { remind: "blue", notice: "amber", collect: "red", call: "purple", wait: "neutral", collection: "neutral" };
+const isPassive = (advice: Advice) => advice === "wait" || advice === "collection";
 const shortMonth = new Intl.DateTimeFormat("nl-NL", { month: "short", timeZone: "UTC" });
 const longMonth = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -40,12 +47,10 @@ export default async function DashboardPage() {
   // Alleen definitieve facturen tellen mee. Creditfacturen zijn negatief en gaan er vanzelf af.
   const isFinal = and(eq(invoice.organizationId, organization.id), eq(invoice.status, "final"));
   const isUnsettled = and(isFinal, isNull(invoice.settledOn));
-  const isOverdue = and(isUnsettled, isNull(invoice.creditsInvoiceId), lt(invoice.dueDate, date));
   const isWaiting = and(eq(quote.organizationId, organization.id), eq(quote.status, "sent"), gte(quote.validUntil, date));
   const month = sql<string>`to_char(${invoice.invoiceDate}, 'YYYY-MM')`;
-  const amount = { total: sum(invoice.totalIncl), count: sql<number>`count(*)::int` };
 
-  const [monthly, [year], [unsettled], [overdue], [waiting], overdueList, waitingList] = await Promise.all([
+  const [monthly, [year], unsettled, reminders, reminderSettings, [waiting], waitingList] = await Promise.all([
     db
       .select({ month, total: sum(invoice.totalExcl) })
       .from(invoice)
@@ -55,12 +60,27 @@ export default async function DashboardPage() {
       .select({ total: sum(invoice.totalExcl) })
       .from(invoice)
       .where(and(isFinal, gte(invoice.invoiceDate, yearStart), lt(invoice.invoiceDate, nextYearStart))),
-    db.select(amount).from(invoice).where(isUnsettled),
-    db.select(amount).from(invoice).where(isOverdue),
+    db
+      .select({ invoice, phone: customer.phone, mobile: customer.mobile })
+      .from(invoice)
+      .innerJoin(customer, and(eq(customer.id, invoice.customerId), eq(customer.organizationId, invoice.organizationId)))
+      .where(isUnsettled),
+    getReminders(db, organization.id),
+    getReminderSettings(organization.id),
     db.select({ total: sum(quote.totalIncl), count: sql<number>`count(*)::int` }).from(quote).where(isWaiting),
-    db.select().from(invoice).where(isOverdue).orderBy(asc(invoice.dueDate)).limit(LIST_SIZE),
     db.select().from(quote).where(isWaiting).orderBy(asc(quote.validUntil)).limit(LIST_SIZE),
   ]);
+
+  const historyOf = Map.groupBy(reminders, (item) => item.invoiceId);
+  const openTotal = roundEuros(unsettled.reduce((total, item) => total + openAmount(toDueFields(item.invoice)), 0));
+  const overdue = unsettled
+    .flatMap(({ invoice: item, phone, mobile }) => {
+      const due = getDue(toDueFields(item), date);
+      return due ? [{ item, due, phone: phone || mobile, advice: getAdvice(due, historyOf.get(item.id) ?? [], reminderSettings, date) }] : [];
+    })
+    // Waar iets te doen is eerst, daarna wat het langst te laat is.
+    .sort((a, b) => Number(isPassive(a.advice)) - Number(isPassive(b.advice)) || a.due.dueDate.localeCompare(b.due.dueDate));
+  const overdueTotal = roundEuros(overdue.reduce((total, { due }) => total + due.amount, 0));
 
   const totals = new Map(monthly.map((item) => [item.month, Number(item.total)]));
   const bars = months.map((id) => {
@@ -86,28 +106,26 @@ export default async function DashboardPage() {
       <StatTiles
         stats={[
           { label: `Omzet ${date.slice(0, 4)}`, value: euro(year.total), hint: "Exclusief btw" },
-          { label: "Openstaand", value: euro(unsettled.total), hint: "Inclusief btw, na aftrek van credits" },
-          { label: "Verlopen", value: euro(overdue.total), hint: plural(overdue.count, "factuur", "facturen") },
+          { label: "Openstaand", value: formatEuro(openTotal), hint: "Inclusief btw, na aftrek van betalingen en credits" },
+          { label: "Verlopen", value: formatEuro(overdueTotal), hint: plural(overdue.length, "factuur", "facturen") },
           { label: "Lopende offertes", value: euro(waiting.total), hint: plural(waiting.count, "offerte", "offertes") },
         ]}
       />
-      <Panel title="Omzet per maand" hint="Definitieve facturen op factuurdatum, exclusief btw">
-        {bars.some((bar) => bar.value !== 0) ? (
-          <BarChart label="Omzet per maand, laatste twaalf maanden" bars={bars} />
-        ) : (
-          <EmptyState icon={ChartColumnIcon} title="Nog geen omzet" description="Zodra je een factuur definitief maakt, zie je hem hier." />
-        )}
-      </Panel>
       <div className="grid gap-10 lg:grid-cols-2">
-        <Panel title="Verlopen facturen" hint="Langst verlopen eerst" action={allLink("/facturen", "Alle facturen")}>
+        <Panel title="Aandacht nodig" hint="Facturen die te laat zijn, met advies" action={allLink("/facturen", "Alle facturen")}>
           <SummaryList
             empty="Geen verlopen facturen."
-            items={overdueList.map((item) => ({
+            items={overdue.slice(0, ATTENTION_SIZE).map(({ item, due, advice, phone }) => ({
               id: item.id,
               title: item.parties?.customer.name ?? "",
-              detail: `${item.number}, vervallen op ${formatDate(item.dueDate)}`,
-              value: euro(item.totalIncl),
+              detail: [
+                `${item.number}, ${due.term === "deposit" ? "aanbetaling " : ""}vervallen op ${formatDate(due.dueDate)}`,
+                advice === "call" && (phone || "geen telefoonnummer bekend"),
+              ].filter(Boolean).join(", "),
+              value: formatEuro(due.amount),
               tone: "destructive",
+              href: `/facturen?herinner=${item.id}`,
+              badge: <StatusPill tone={adviceTones[advice]}>{adviceLabels[advice]}</StatusPill>,
             }))}
           />
         </Panel>
@@ -123,6 +141,13 @@ export default async function DashboardPage() {
           />
         </Panel>
       </div>
+      <Panel title="Omzet per maand" hint="Definitieve facturen op factuurdatum, exclusief btw">
+        {bars.some((bar) => bar.value !== 0) ? (
+          <BarChart label="Omzet per maand, laatste twaalf maanden" bars={bars} />
+        ) : (
+          <EmptyState icon={ChartColumnIcon} title="Nog geen omzet" description="Zodra je een factuur definitief maakt, zie je hem hier." />
+        )}
+      </Panel>
     </Page>
   );
 }

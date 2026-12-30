@@ -21,12 +21,15 @@ Versie 0.9.0 is de testversie met stap 1 tot en met 6. Daarna, elke stap eerst b
    - Bekijken in een schuifpaneel, dupliceren, klant- en productkaart, eigen account met foto en wachtwoord. Klaar.
    - Mailteksten en kleuren aanpassen, met invulwoorden zoals [naam] en [bedrijf]. Klaar.
    - Logboek van verstuurde mails, apart factuuradres, meldingen achter een bel en een knop voor de creditnota. Klaar.
-   - Herinneringen en aanmaningen, automatisch of met de hand.
+   - Deelbetalingen en aanbetalingen. Klaar.
+   - Herinneringen en aanmaningen, automatisch of met de hand. Klaar.
      - Elk bedrijf stelt zelf het aantal dagen in: voor het verlopen van een offerte en na de vervaldatum van een factuur. Voorstel: 3, 10, 17 en 31 dagen na de vervaldatum.
      - Ter incasso gaat altijd met de hand.
      - Het dashboard krijgt een tegel met facturen die aandacht nodig hebben, met advies: bellen, aanmanen of ter incasso.
      - Per klant staat vast of die zakelijk of particulier is. Particulieren betalen nooit herinnerings-, aanmanings- of administratiekosten.
    - Facturen online betalen, met Mollie en daarna Stripe. Hoort bij de basis; het bedrijf betaalt zelf de kosten van de betaaldienst.
+     - In de mail komt een knop "Nu betalen", op de pdf een QR-code met dezelfde link.
+     - De link gaat naar een betaalpagina van weFactly die toont wat er op dat moment openstaat, zodat hij ook na een aanbetaling of deelbetaling klopt en mee kan in herinneringen.
 8. **Beheer:** wensen voor de beheeromgeving. Voorstel om mee te nemen: registreren kunnen afschermen en automatische back-ups.
 9. **Pakketten en betalen:** welke pakketten er zijn, wat erin zit en hoe een bedrijf weFactly betaalt.
 10. **CMS:** de openbare website van weFactly zelf beheren.

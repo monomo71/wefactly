@@ -68,6 +68,7 @@ export async function getMailLog(organizationId: string) {
     .select({
       id: mailMessage.id,
       kind: mailMessage.kind,
+      template: mailMessage.template,
       documentNumber: mailMessage.documentNumber,
       recipients: mailMessage.recipients,
       subject: mailMessage.subject,

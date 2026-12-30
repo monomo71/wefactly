@@ -57,6 +57,10 @@ Wachtwoorden staan versleuteld in de database. De sleutel komt uit `BETTER_AUTH_
 
 `BETTER_AUTH_URL` moet het adres zijn waarop gebruikers de app openen, want de links in de mails beginnen ermee. Bedrijven mogen geen mailserver in het interne netwerk van de server kiezen. Draai je weFactly alleen voor jezelf en is dat juist nodig, zet dan `MAIL_ALLOW_INTERNAL_HOSTS=true`.
 
+### Automatische herinneringen
+
+weFactly kijkt zelf elke 10 minuten of er herinneringen moeten gaan, voor bedrijven die dat bij Instellingen > Herinneringen hebben aangezet. Daarvoor moet de server aanstaan; een losse taakplanner is niet nodig. Met `AUTOMATION_INTERVAL_SECONDS` verander je hoe vaak er wordt gekeken.
+
 ### Bijwerken
 
 Welke versie je hebt, staat in de app onderaan het menu rechtsboven. Wat er per versie is veranderd, lees je in [CHANGELOG.md](CHANGELOG.md).

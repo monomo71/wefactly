@@ -5,11 +5,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invoice, numberSequence, organizationSettings, quote } from "@/db/schema";
+import { invoice, numberSequence, organizationSettings, quote, reminderSettings } from "@/db/schema";
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
+import { getMailAccount } from "@/lib/mail/account";
 import { currentYear, sequenceKinds } from "@/lib/numbering";
+import { parsePrice } from "@/lib/price";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -135,5 +137,53 @@ export async function saveNumbering(values: Values): Promise<FormResult> {
     }
   });
   revalidatePath("/instellingen", "layout");
+  return { ok: true };
+}
+
+const stepDays = z.union([z.literal("").transform(() => null), days(365)]);
+const cost = z.string().transform((value, context) => {
+  const amount = value.trim() === "" ? 0 : parsePrice(value, 2);
+  if (amount !== null) return amount / 10_000;
+  context.addIssue({ code: "custom", message: "Vul een bedrag in, bijvoorbeeld 15,00." });
+  return z.NEVER;
+});
+const stepFields = ["reminder1Days", "reminder2Days", "notice1Days", "notice2Days"] as const;
+const reminderSchema = z
+  .object({
+    automatic: z.string().optional().transform(Boolean),
+    sendHour: z.coerce.number().int().min(0).max(23),
+    reminder1Days: stepDays,
+    reminder2Days: stepDays,
+    notice1Days: stepDays,
+    notice2Days: stepDays,
+    reminder2Costs: cost,
+    notice1Costs: cost,
+    notice2Costs: cost,
+    quotesAutomatic: z.string().optional().transform(Boolean),
+    quoteDaysBefore: days(60),
+  })
+  .superRefine((value, context) => {
+    let previous = 0;
+    for (const field of stepFields) {
+      const current = value[field];
+      if (current === null) continue;
+      if (current <= previous) context.addIssue({ code: "custom", path: [field], message: previous === 0 ? "Vul 1 of meer in." : `Vul meer dan ${previous} in, want de vorige stap gaat na ${previous} dagen.` });
+      previous = Math.max(previous, current);
+    }
+  });
+
+export async function saveReminders(values: Values): Promise<FormResult> {
+  const { organization } = await requireOrganization();
+  if (!canManageOrganization(organization.role)) return notAllowed;
+  const parsed = reminderSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error);
+  if ((parsed.data.automatic || parsed.data.quotesAutomatic) && !(await getMailAccount(organization.id))) {
+    return { ok: false, message: "Stel eerst bij Instellingen > E-mail in waarmee je mail verstuurt. Daarna kun je automatisch versturen aanzetten." };
+  }
+  await db
+    .insert(reminderSettings)
+    .values({ ...parsed.data, organizationId: organization.id })
+    .onConflictDoUpdate({ target: reminderSettings.organizationId, set: { ...parsed.data, updatedAt: new Date() } });
+  revalidatePath("/", "layout");
   return { ok: true };
 }

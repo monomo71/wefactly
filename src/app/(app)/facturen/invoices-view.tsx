@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckIcon, CopyIcon, EyeIcon, FileMinusIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { BellRingIcon, CheckIcon, CopyIcon, EyeIcon, FileMinusIcon, MailIcon, PencilIcon, PlusIcon, ReceiptIcon, StampIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/template/confirm-dialog";
@@ -17,15 +17,17 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import type { DocumentOptions } from "@/lib/document-lines";
 import type { FormResult } from "@/lib/form-result";
-import { getInvoiceStatus, invoiceStatuses, type InvoiceStatus } from "@/lib/invoice";
+import { getDue, getInvoiceStatus, invoiceStatuses, type InvoiceStatus, openAmount } from "@/lib/invoice";
 import { formatEuro } from "@/lib/price";
+import { reminderLabels, type ReminderSettings } from "@/lib/reminders";
 
 import { MailedOn, useSendPanel } from "../_mail/send-panel";
-import { createCreditInvoice, deleteInvoice, finalizeInvoice, getInvoiceCopy, setInvoicePaid } from "./actions";
+import { createCreditInvoice, deleteInvoice, finalizeInvoice, getInvoiceCopy, removePayment } from "./actions";
 import { CreditPanel } from "./credit-panel";
 import type { Invoice, InvoiceCopy } from "./invoice";
 import { InvoicePanel } from "./invoice-panel";
 import { PaymentPanel } from "./payment-panel";
+import { ReminderPanel } from "./reminder-panel";
 
 type InvoicesViewProps = {
   invoices: Invoice[];
@@ -33,6 +35,9 @@ type InvoicesViewProps = {
   defaults: { vatRate: number; paymentTermDays: number };
   today: string;
   canMail: boolean;
+  reminderSettings: ReminderSettings;
+  /** Factuur waarvan het herinneringspaneel meteen opengaat. */
+  remindId?: string;
   /** Factuur die meteen in het paneel opengaat. */
   openId?: string;
 };
@@ -43,14 +48,16 @@ const tones: Record<InvoiceStatus, Tone> = {
   draft: "neutral",
   open: "amber",
   sent: "blue",
+  partial: "amber",
   overdue: "red",
+  collection: "red",
   paid: "green",
   credited: "purple",
   offset: "purple",
 };
-const sum = (invoices: Invoice[]) => invoices.reduce((total, invoice) => total + Math.round(invoice.totalIncl * 100), 0) / 100;
+const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + Math.round(amount * 100), 0) / 100;
 
-export function InvoicesView({ invoices, options, defaults, today, canMail, openId }: InvoicesViewProps) {
+export function InvoicesView({ invoices, options, defaults, today, canMail, reminderSettings, openId, remindId }: InvoicesViewProps) {
   const router = useRouter();
   // Een nieuw nummer per keer openen geeft elk paneel een schone start.
   const [panel, setPanel] = useState<{ open: boolean; key: number; invoice: Invoice | null; copy: InvoiceCopy | null }>({ open: false, key: 0, invoice: null, copy: null });
@@ -63,6 +70,12 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
     if (found) setViewer({ open: true, invoice: found });
   }
   const [payment, setPayment] = useState<{ open: boolean; key: number; invoice: Invoice | null }>({ open: false, key: 0, invoice: null });
+  const [reminder, setReminder] = useState<{ open: boolean; key: number; id: string }>({ open: false, key: 0, id: "" });
+  const [remindedId, setRemindedId] = useState<string>();
+  if (remindId !== remindedId) {
+    setRemindedId(remindId);
+    if (invoices.some((item) => item.id === remindId && getDue(item, today))) setReminder((state) => ({ open: true, key: state.key + 1, id: remindId ?? "" }));
+  }
   const [confirm, setConfirm] = useState<{ open: boolean; kind: Confirmation; id: string; invoice?: Invoice }>({ open: false, kind: "delete", id: "" });
   const [credit, setCredit] = useState({ open: false, key: 0 });
   const [statusFilter, setStatusFilter] = useState("");
@@ -114,13 +127,22 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
       cell: (invoice) => (
         <span className="flex flex-col items-start gap-1">
           <StatusPill tone={tones[statusOf(invoice)]}>{invoiceStatuses[statusOf(invoice)]}</StatusPill>
-          <MailedOn date={invoice.mailedOn} />
+          {invoice.reminders[0] && !invoice.settledOn && !invoice.inCollection ? (
+            <span className="text-xs text-muted-foreground">{reminderLabels[invoice.reminders[0].step]} {formatDate(invoice.reminders[0].sentOn)}</span>
+          ) : (
+            <MailedOn date={invoice.mailedOn} />
+          )}
         </span>
       ),
       sortValue: (invoice) => invoiceStatuses[statusOf(invoice)],
     },
     { id: "totalExcl", header: "Excl. btw", align: "right", cell: (invoice) => formatEuro(invoice.totalExcl), sortValue: (invoice) => invoice.totalExcl },
-    { id: "totalIncl", header: "Incl. btw", align: "right", cell: (invoice) => formatEuro(invoice.totalIncl), sortValue: (invoice) => invoice.totalIncl },
+    { id: "totalIncl", header: "Incl. btw", align: "right", cell: (invoice) => (
+        <span className="flex flex-col items-end">
+          <span>{formatEuro(invoice.totalIncl)}</span>
+          {invoice.paidTotal !== 0 && !invoice.settledOn && <span className="text-xs text-muted-foreground">nog {formatEuro(openAmount(invoice))}</span>}
+        </span>
+      ), sortValue: (invoice) => invoice.totalIncl },
   ];
 
   // Een net opgeslagen concept staat alleen in de lijst.
@@ -152,11 +174,11 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
     },
     undoPayment: {
       title: "Betaling ongedaan maken?",
-      description: `${current?.number ?? "De factuur"} staat daarna weer open.`,
+      description: `De laatste betaling van ${current?.number ?? "de factuur"} vervalt${current?.payments[0] ? `: ${formatEuro(Math.abs(current.payments[0].amount))} op ${formatDate(current.payments[0].paidOn)}` : ""}. Dat bedrag staat daarna weer open.`,
       label: "Ongedaan maken",
-      done: "Factuur staat weer open",
+      done: "Betaling ongedaan gemaakt",
       destructive: true,
-      run: (id) => setInvoicePaid(id, null),
+      run: (id) => removePayment(id, current?.payments[0]?.id ?? ""),
     },
     delete: {
       title: "Concept verwijderen?",
@@ -206,8 +228,8 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
     >
       <StatTiles
         stats={[
-          { label: "Openstaand", value: formatEuro(sum(unsettled)) },
-          { label: "Verlopen", value: formatEuro(sum(unsettled.filter((invoice) => statusOf(invoice) === "overdue"))) },
+          { label: "Openstaand", value: formatEuro(sum(unsettled.map(openAmount))) },
+          { label: "Verlopen", value: formatEuro(sum(unsettled.map((invoice) => getDue(invoice, today)?.amount ?? 0))) },
           { label: "Concepten", value: invoices.filter(isDraft).length },
         ]}
       />
@@ -240,7 +262,13 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
             isVisible: (invoice) => !isDraft(invoice) && !invoice.settledOn,
             onClick: (invoice) => setPayment((state) => ({ open: true, key: state.key + 1, invoice })),
           },
-          { label: "Betaling ongedaan maken", icon: Undo2Icon, isVisible: (invoice) => invoice.settledBy === "payment", onClick: ask("undoPayment") },
+          { label: "Betaling ongedaan maken", icon: Undo2Icon, isVisible: (invoice) => invoice.payments.length > 0, onClick: ask("undoPayment") },
+          {
+            label: "Herinnering of aanmaning",
+            icon: BellRingIcon,
+            isVisible: (invoice) => getDue(invoice, today) !== null,
+            onClick: (invoice) => setReminder((state) => ({ open: true, key: state.key + 1, id: invoice.id })),
+          },
           {
             label: "Crediteren",
             icon: FileMinusIcon,
@@ -288,8 +316,20 @@ export function InvoicesView({ invoices, options, defaults, today, canMail, open
         open={payment.open}
         onOpenChange={(open) => setPayment((state) => ({ ...state, open }))}
         invoice={payment.invoice}
-        onMail={mail.open}
+        onMail={(id) => mail.open(id, { type: "thanks" })}
         today={today}
+      />
+      <ReminderPanel
+        key={`herinnering-${reminder.key}`}
+        open={reminder.open}
+        onOpenChange={(open) => {
+          setReminder((state) => ({ ...state, open }));
+          if (!open && remindId) router.replace("/facturen", { scroll: false });
+        }}
+        invoice={invoices.find((item) => item.id === reminder.id) ?? null}
+        settings={reminderSettings}
+        today={today}
+        onMail={(id, step, costs) => mail.open(id, { type: "reminder", step, costs })}
       />
       {mail.panel}
       <ConfirmDialog

@@ -17,6 +17,8 @@ type FormPanelProps = {
   error?: string;
   /** Tweede knop die ook opslaat, bijvoorbeeld "Opslaan en versturen". Enter gebruikt altijd de gewone knop. */
   extraSubmitLabel?: string;
+  /** De gewone knop blijft dan de belangrijkste, en dus ook die van Enter. */
+  extraIsSecondary?: boolean;
   /** `isExtra` is true als de tweede knop is gebruikt. */
   onSubmit: (data: FormData, isExtra: boolean) => void;
   children: React.ReactNode;
@@ -30,6 +32,7 @@ export function FormPanel({
   description,
   submitLabel = "Opslaan",
   extraSubmitLabel,
+  extraIsSecondary = false,
   pending = false,
   error,
   onSubmit,
@@ -54,8 +57,8 @@ export function FormPanel({
           </div>
           <div className="flex flex-wrap justify-end gap-3 border-t bg-muted px-6 py-4 lg:px-10">
             <SheetClose render={<Button variant="outline" size="sm" />}>Annuleren</SheetClose>
-            <Button type="submit" size="sm" variant={extraSubmitLabel ? "outline" : "default"} disabled={pending}>{pending ? "Bezig..." : submitLabel}</Button>
-            {extraSubmitLabel && <Button type="submit" size="sm" data-extra="true" disabled={pending}>{extraSubmitLabel}</Button>}
+            <Button type="submit" size="sm" variant={extraSubmitLabel && !extraIsSecondary ? "outline" : "default"} disabled={pending}>{pending ? "Bezig..." : submitLabel}</Button>
+            {extraSubmitLabel && <Button type="submit" size="sm" variant={extraIsSecondary ? "outline" : "default"} data-extra="true" disabled={pending}>{extraSubmitLabel}</Button>}
           </div>
         </form>
       </SheetContent>

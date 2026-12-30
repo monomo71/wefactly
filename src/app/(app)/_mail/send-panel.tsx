@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FormSection, TextareaField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { formatDate } from "@/lib/dates";
+import type { MailPurpose } from "@/lib/mail/documents";
 import type { DocumentKind } from "@/lib/mail/log";
 
 import { getMailDraft, type MailDraft, sendDocument, type SendResult } from "./actions";
@@ -20,7 +21,7 @@ export function MailedOn({ date }: { date: string | null }) {
 /** Paneel om een offerte of factuur te mailen. Zet `panel` op de pagina en roep `open` aan. */
 export function useSendPanel(kind: DocumentKind, canMail: boolean) {
   const router = useRouter();
-  const [state, setState] = useState<{ open: boolean; key: number; id: string; draft: MailDraft | null }>({ open: false, key: 0, id: "", draft: null });
+  const [state, setState] = useState<{ open: boolean; key: number; id: string; purpose?: MailPurpose; draft: MailDraft | null }>({ open: false, key: 0, id: "", draft: null });
   const [loading, startLoading] = useTransition();
 
   /** Geeft een melding en false als e-mail nog niet is ingesteld. */
@@ -34,12 +35,12 @@ export function useSendPanel(kind: DocumentKind, canMail: boolean) {
     return canMail;
   }
 
-  function open(id: string) {
+  function open(id: string, purpose?: MailPurpose) {
     if (loading || !checkSetup()) return;
     startLoading(async () => {
-      const result = await getMailDraft(kind, id);
+      const result = await getMailDraft(kind, id, purpose);
       if (result.ok) {
-        setState((current) => ({ open: true, key: current.key + 1, id, draft: result.draft }));
+        setState((current) => ({ open: true, key: current.key + 1, id, purpose, draft: result.draft }));
         return;
       }
       toast.error(result.message, { duration: 10_000 });
@@ -51,6 +52,7 @@ export function useSendPanel(kind: DocumentKind, canMail: boolean) {
       key={`mail-${state.key}`}
       kind={kind}
       id={state.id}
+      purpose={state.purpose}
       draft={state.draft}
       open={state.open}
       onOpenChange={(isOpen) => setState((current) => ({ ...current, open: isOpen }))}
@@ -59,9 +61,9 @@ export function useSendPanel(kind: DocumentKind, canMail: boolean) {
   return { open, checkSetup, panel };
 }
 
-type SendPanelProps = { kind: DocumentKind; id: string; draft: MailDraft; open: boolean; onOpenChange: (open: boolean) => void };
+type SendPanelProps = { kind: DocumentKind; id: string; purpose?: MailPurpose; draft: MailDraft; open: boolean; onOpenChange: (open: boolean) => void };
 
-function SendPanel({ kind, id, draft, open, onOpenChange }: SendPanelProps) {
+function SendPanel({ kind, id, purpose, draft, open, onOpenChange }: SendPanelProps) {
   const [result, setResult] = useState<SendResult>({ ok: true, rejected: [] });
   const [pending, startTransition] = useTransition();
   const errors = result.ok ? {} : (result.errors ?? {});
@@ -70,7 +72,7 @@ function SendPanel({ kind, id, draft, open, onOpenChange }: SendPanelProps) {
     if (pending) return;
     const values = Object.fromEntries(data);
     startTransition(async () => {
-      const next = await sendDocument(kind, id, values);
+      const next = await sendDocument(kind, id, values, purpose);
       setResult(next);
       if (!next.ok) return;
       if (next.rejected.length > 0) toast.warning(`Niet aangekomen bij ${next.rejected.join(", ")}. De andere mails zijn verstuurd.`, { duration: 15_000 });
