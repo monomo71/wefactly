@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Geist, Playfair_Display } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
   description: "Facturatie en administratie",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Zonder deze code voert de browser het script voor licht en donker niet uit, zie src/proxy.ts.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html
       lang="nl"
@@ -24,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={cn("font-sans antialiased", sansFont.variable, headingFont.variable)}
     >
       <body>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+        <ThemeProvider nonce={nonce} attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <TooltipProvider delay={200}>{children}</TooltipProvider>
           <Toaster position="top-center" />
         </ThemeProvider>

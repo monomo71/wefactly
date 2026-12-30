@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, exists, gte, isNotNull, isNull, or } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, type Reader, type Transaction } from "@/db";
 import { billingSettings, invoice, modulePrice, organization, plan, planGift, planSettings, subscription, subscriptionPayment } from "@/db/schema";
 import { addDays, today } from "@/lib/dates";
 import type { InvoiceQuota } from "@/lib/invoice-quota";
@@ -12,8 +12,6 @@ export type Plan = typeof plan.$inferSelect;
 
 export const FREE_PLAN = "free";
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Reader = typeof db | Transaction;
 
 /** Een betaling is mislukt en de dagen om alsnog te betalen lopen nog. */
 export const isInGrace = (row: Pick<typeof subscription.$inferSelect, "renewalFailedAt" | "canceledAt" | "graceUntil">) => row.renewalFailedAt !== null && row.canceledAt === null && row.graceUntil !== null && row.graceUntil >= today();
@@ -25,11 +23,11 @@ export async function listPlans() {
   return db.select().from(plan).orderBy(asc(plan.position), asc(plan.name));
 }
 
-export async function getPlanSettings() {
-  const [row] = await db.select().from(planSettings);
+export async function getPlanSettings(from: Reader = db) {
+  const [row] = await from.select().from(planSettings);
   if (row) return row;
-  const [created] = await db.insert(planSettings).values({ id: 1 }).onConflictDoNothing().returning();
-  return created ?? (await db.select().from(planSettings))[0];
+  const [created] = await from.insert(planSettings).values({ id: 1 }).onConflictDoNothing().returning();
+  return created ?? (await from.select().from(planSettings))[0];
 }
 
 /** Elke module met zijn prijs, ook als die nog niet is ingesteld. */

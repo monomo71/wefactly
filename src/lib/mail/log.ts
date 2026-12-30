@@ -45,8 +45,8 @@ export async function logMail(entry: LogEntry, attachment?: { filename: string; 
   let stored = false;
   if (attachment) {
     try {
-      await mkdir(path.dirname(attachmentPath(id)), { recursive: true });
-      await writeFile(attachmentPath(id), attachment.content, { flag: "wx" });
+      await mkdir(path.dirname(attachmentPath(id)), { recursive: true, mode: 0o700 });
+      await writeFile(attachmentPath(id), attachment.content, { flag: "wx", mode: 0o600 });
       stored = true;
     } catch (error) {
       // De mail is al weg, dus de regel zelf moet er hoe dan ook komen.

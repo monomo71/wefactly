@@ -32,12 +32,24 @@ function filePath(kind: ImageKind, imageId: string, size: ImageSize) {
   return storagePath(kind, `${imageId}-${size}.${kinds[kind].extension}`);
 }
 
+/** Een grote foto kost bij het verkleinen een paar honderd MB geheugen, dus hoogstens twee tegelijk. */
+const MAX_AT_ONCE = 2;
+let busy = 0;
+const queue: (() => void)[] = [];
+const waitForTurn = () => (busy < MAX_AT_ONCE ? void busy++ : new Promise<void>((resolve) => queue.push(resolve)));
+function finishTurn() {
+  const next = queue.shift();
+  if (next) next();
+  else busy--;
+}
+
 /** Slaat een upload op en geeft het id, of null als het geen bruikbare afbeelding is. */
 export async function storeImage(kind: ImageKind, file: File): Promise<string | null> {
   if (file.size > MAX_IMAGE_BYTES) return null;
   const input = Buffer.from(await file.arrayBuffer());
 
   let output: [ImageSize, Buffer][];
+  await waitForTurn();
   try {
     const { format } = await sharp(input).metadata();
     if (!["jpeg", "png", "webp"].includes(format ?? "")) return null;
@@ -52,12 +64,14 @@ export async function storeImage(kind: ImageKind, file: File): Promise<string | 
     );
   } catch {
     return null;
+  } finally {
+    finishTurn();
   }
 
   const imageId = randomUUID();
-  await mkdir(path.dirname(filePath(kind, imageId, "groot")), { recursive: true });
+  await mkdir(path.dirname(filePath(kind, imageId, "groot")), { recursive: true, mode: 0o700 });
   try {
-    await Promise.all(output.map(([size, data]) => writeFile(filePath(kind, imageId, size), data)));
+    await Promise.all(output.map(([size, data]) => writeFile(filePath(kind, imageId, size), data, { mode: 0o600 })));
   } catch (error) {
     await deleteImage(kind, imageId);
     throw error;

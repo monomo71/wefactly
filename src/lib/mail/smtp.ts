@@ -17,7 +17,7 @@ for (const [network, prefix] of [
   ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4],
 ] as const) internal.addSubnet(network, prefix, "ipv4");
 for (const [network, prefix] of [
-  ["::", 127], ["64:ff9b::", 96], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
+  ["::", 96], ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["2001::", 32], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8],
 ] as const) internal.addSubnet(network, prefix, "ipv6");
 
 type SmtpSettings = Pick<MailAccount, "organizationId" | "host" | "port" | "security" | "username">;

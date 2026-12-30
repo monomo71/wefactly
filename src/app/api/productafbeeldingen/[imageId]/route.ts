@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ imag
   if (!session || !imageId.success) return notFound;
 
   const { organization } = await getCurrentOrganization();
-  if (!organization) return notFound;
+  if (!organization || organization.restriction?.kind === "blocked" || organization.restriction?.kind === "closing") return notFound;
   const [allowed] = await db
     .select({ id: product.id })
     .from(product)

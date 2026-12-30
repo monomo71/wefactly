@@ -16,6 +16,13 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Zelf een nieuwe telefoon koppelen of nieuwe herstelcodes maken, via je gebruikersmenu
 - Een mail als er iets aan deze beveiliging verandert, met een eigen tekst bij Mailteksten
 - De beheerder kan het inloggen van een gebruiker herstellen, op de kaart van het bedrijf. Voor een beheerder zelf kan dat op de server met `npm run inloggen:herstel`
+- Wachtwoorden raden wordt per account geremd, ook als iemand steeds een ander adres gebruikt. Ook registreren en mails aanvragen heeft een grens. Staat weFactly achter een proxy, zet dan `TRUSTED_PROXIES=1` in `.env`
+- De browser voert op elke pagina alleen nog scripts van weFactly zelf uit, en op de website die van Google en Meta als een bezoeker daar ja op zei
+- Wie inloggen in twee stappen instelt, wordt op alle andere apparaten uitgelogd
+- Een uitnodiging voor een eigenaar is alleen nog te zien voor eigenaars, en iemand moet eerst het eigen e-mailadres bevestigen. Uitnodigingen van iemand die weggaat vervallen
+- Een naam kan geen webadres meer bevatten, zodat niemand via weFactly links naar onbekenden kan mailen
+- Hersteld: door heel vaak tegelijk op een betaallink te klikken kon weFactly vastlopen
+- `/api/gezondheid` laat een bewakingsdienst zien of weFactly en de database werken
 
 ## 0.13.0
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, type Reader } from "@/db";
 import { member, organization, organizationRestriction, user } from "@/db/schema";
 import type { Access, Restriction } from "@/lib/access";
 import { sendAccessMail } from "@/lib/mail/platform";
@@ -32,8 +32,8 @@ export async function getRestrictedOwnership(userId: string) {
 }
 
 /** Wie bericht krijgt over het bedrijf. */
-export const getOwners = (organizationId: string) =>
-  db
+export const getOwners = (organizationId: string, from: Reader = db) =>
+  from
     .select({ name: user.name, email: user.email })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))

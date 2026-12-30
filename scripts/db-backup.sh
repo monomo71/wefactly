@@ -1,6 +1,8 @@
 #!/bin/sh
 # Bewaart de hele database en de afbeeldingen in backups/. Terugzetten staat in README.md.
 set -eu
+# Alleen leesbaar voor wie de back-up maakt.
+umask 077
 mkdir -p backups
 base="backups/wefactly-$(date +%Y%m%d-%H%M%S)"
 trap 'rm -f "$base.dump.tmp" "$base-bestanden.tar.gz.tmp"' EXIT

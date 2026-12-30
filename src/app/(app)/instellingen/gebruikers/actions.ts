@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, count, eq, gt, like } from "drizzle-orm";
+import { APIError } from "better-auth/api";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -57,10 +58,11 @@ export async function mailInvitation(invitationId: string): Promise<ActionResult
   if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return { ok: false, message: "Je hebt hier geen rechten voor." };
   const [found] = await db
-    .select({ id: invitation.id, email: invitation.email })
+    .select({ id: invitation.id, email: invitation.email, role: invitation.role })
     .from(invitation)
     .where(and(eq(invitation.id, String(invitationId)), eq(invitation.organizationId, organization.id), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())));
   if (!found) return { ok: false, message: "Deze uitnodiging is verlopen of al gebruikt." };
+  if (found.role === "owner" && organization.role !== "owner") return { ok: false, message: "Je hebt hier geen rechten voor." };
   try {
     await sendInvitationMail(found, organization, user);
     return { ok: true };
@@ -70,16 +72,37 @@ export async function mailInvitation(invitationId: string): Promise<ActionResult
   }
 }
 
+async function findUserId(organizationId: string, memberId: string) {
+  const [found] = await db.select({ userId: member.userId }).from(member).where(and(eq(member.id, String(memberId)), eq(member.organizationId, organizationId)));
+  return found?.userId;
+}
+
+/** Wie weggaat of minder mag, kan niet via een eigen openstaande uitnodiging terugkomen. */
+async function withdrawInvitations(organizationId: string, inviterId: string | undefined, role: "admin" | "member") {
+  if (!inviterId) return;
+  await db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(and(eq(invitation.organizationId, organizationId), eq(invitation.inviterId, inviterId), eq(invitation.status, "pending"), role === "admin" ? eq(invitation.role, "owner") : undefined));
+}
+
 export async function cancelInvitation(invitationId: string): Promise<ActionResult> {
-  return run((_, requestHeaders) => auth.api.cancelInvitation({ headers: requestHeaders, body: { invitationId } }));
+  return run(async (organizationId, requestHeaders) => {
+    // Alleen van het bedrijf waarin je nu werkt, want alleen daarvan is gecontroleerd of er iets mag veranderen.
+    const [found] = await db.select({ id: invitation.id }).from(invitation).where(and(eq(invitation.id, String(invitationId)), eq(invitation.organizationId, organizationId)));
+    if (!found) throw new APIError("BAD_REQUEST", { code: "INVITATION_NOT_FOUND" });
+    await auth.api.cancelInvitation({ headers: requestHeaders, body: { invitationId: found.id } });
+  });
 }
 
 export async function changeRole(memberId: string, role: string): Promise<ActionResult> {
   const parsed = roleSchema.safeParse(role);
   if (!parsed.success) return { ok: false, message: "Kies een geldige rol." };
-  return run((organizationId, requestHeaders) =>
-    auth.api.updateMemberRole({ headers: requestHeaders, body: { memberId, role: parsed.data, organizationId } }),
-  );
+  return run(async (organizationId, requestHeaders) => {
+    const userId = await findUserId(organizationId, memberId);
+    await auth.api.updateMemberRole({ headers: requestHeaders, body: { memberId, role: parsed.data, organizationId } });
+    if (parsed.data !== "owner") await withdrawInvitations(organizationId, userId, parsed.data);
+  });
 }
 
 const MAX_OPEN_RESET_LINKS = 3;
@@ -108,7 +131,9 @@ export async function mailPasswordReset(memberId: string): Promise<ActionResult>
 }
 
 export async function removeUser(memberId: string): Promise<ActionResult> {
-  return run((organizationId, requestHeaders) =>
-    auth.api.removeMember({ headers: requestHeaders, body: { memberIdOrEmail: memberId, organizationId } }),
-  );
+  return run(async (organizationId, requestHeaders) => {
+    const userId = await findUserId(organizationId, memberId);
+    await auth.api.removeMember({ headers: requestHeaders, body: { memberIdOrEmail: memberId, organizationId } });
+    await withdrawInvitations(organizationId, userId, "member");
+  });
 }

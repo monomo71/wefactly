@@ -35,7 +35,21 @@ export function readNewsletter(value: unknown): SiteContent | null {
 }
 
 /** Outlook op de computer kent geen WebP, daarom JPG. */
-export const readMailImage = async (id: string) => sharp(await readImage("website", id, "groot")).resize({ width: IMAGE_WIDTH, withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+const toMailImage = async (id: string) => sharp(await readImage("website", id, "groot")).resize({ width: IMAGE_WIDTH, withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+
+/** De laatst gemaakte afbeeldingen. Iedereen kan ze opvragen, en telkens opnieuw maken kost veel rekentijd. */
+const mailImages = new Map<string, Promise<Buffer>>();
+const MAX_MAIL_IMAGES = 100;
+
+export function readMailImage(id: string) {
+  const known = mailImages.get(id);
+  if (known) return known;
+  const made = toMailImage(id);
+  mailImages.set(id, made);
+  made.catch(() => mailImages.delete(id));
+  if (mailImages.size > MAX_MAIL_IMAGES) mailImages.delete(mailImages.keys().next().value!);
+  return made;
+}
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!);
 

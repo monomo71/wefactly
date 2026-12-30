@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user as userTable } from "@/db/schema";
@@ -24,7 +24,7 @@ export default async function UsersPage() {
       .innerJoin(userTable, eq(member.userId, userTable.id))
       .where(eq(member.organizationId, organization.id))
       .orderBy(asc(member.createdAt)),
-    // Het id van een uitnodiging is de geheime link, dus alleen beheerders krijgen die te zien.
+    // Het id van een uitnodiging is de geheime link, dus alleen beheerders krijgen die te zien. Die voor een eigenaar ziet alleen een eigenaar.
     canManage
       ? db
           .select({ id: invitation.id, email: invitation.email, role: invitation.role, expiresAt: invitation.expiresAt })
@@ -34,6 +34,7 @@ export default async function UsersPage() {
               eq(invitation.organizationId, organization.id),
               eq(invitation.status, "pending"),
               gt(invitation.expiresAt, new Date()),
+              organization.role === "owner" ? undefined : or(isNull(invitation.role), ne(invitation.role, "owner")),
             ),
           )
           .orderBy(asc(invitation.createdAt))

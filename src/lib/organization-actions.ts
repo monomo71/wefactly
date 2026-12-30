@@ -11,11 +11,13 @@ import { db } from "@/db";
 import { invitation, organizationRestriction } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getRestrictedOwnership } from "@/lib/restrictions";
-import { getSession, requireSession } from "@/lib/session";
+import { requireSession } from "@/lib/session";
+
+const creating = new Set<string>();
 
 export async function createOrganization(name: string): Promise<ActionResult> {
-  const parsed = z.string().trim().min(2).max(100).safeParse(name);
-  if (!parsed.success) return { ok: false, message: "Vul een naam van 2 tot 100 tekens in." };
+  const parsed = z.string().trim().min(2).max(100).refine((text) => !/[\r\n<>]|:\/\/|www\./i.test(text)).safeParse(name);
+  if (!parsed.success) return { ok: false, message: "Vul een naam van 2 tot 100 tekens in, zonder webadres." };
 
   const { user } = await requireSession();
   const restricted = await getRestrictedOwnership(user.id);
@@ -30,9 +32,11 @@ export async function createOrganization(name: string): Promise<ActionResult> {
     .slice(0, 40);
   const slug = [base, randomBytes(4).toString("hex")].filter(Boolean).join("-");
 
-  const result = await runAuthAction(async () =>
-    auth.api.createOrganization({ headers: await headers(), body: { name: parsed.data, slug } }),
-  );
+  // Eén tegelijk, anders is het maximum per gebruiker te omzeilen door vaak tegelijk te klikken.
+  if (creating.has(user.id)) return { ok: false, message: "Je bedrijf wordt al gemaakt. Wacht even." };
+  creating.add(user.id);
+  const requestHeaders = await headers();
+  const result = await runAuthAction(() => auth.api.createOrganization({ headers: requestHeaders, body: { name: parsed.data, slug } })).finally(() => creating.delete(user.id));
   if (!result.ok) return result;
   redirect("/dashboard");
 }
@@ -44,7 +48,7 @@ export async function switchOrganization(organizationId: string) {
 }
 
 export async function acceptInvitation(invitationId: string): Promise<ActionResult> {
-  if (!(await getSession())?.user.twoFactorEnabled) redirect("/beveiligen");
+  await requireSession();
   const [restricted] = await db
     .select({ id: invitation.id })
     .from(invitation)

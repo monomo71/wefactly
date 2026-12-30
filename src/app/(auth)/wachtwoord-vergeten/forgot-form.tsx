@@ -20,7 +20,7 @@ export function ForgotForm() {
     setPending(true);
     const result = await authClient.requestPasswordReset({ email: email.data, redirectTo: "/wachtwoord-herstellen" });
     setPending(false);
-    if (result.error) return setError(result.error.status === 429 ? "Te veel pogingen. Wacht een minuut en probeer het opnieuw." : "Dat lukt nu niet. Probeer het later opnieuw.");
+    if (result.error) return setError(result.error.status === 429 ? result.error.code === "TOO_MANY_ATTEMPTS" ? "Je hebt dit al een paar keer aangevraagd. Kijk in je inbox of probeer het over een uur opnieuw." : "Te veel pogingen. Wacht een minuut en probeer het opnieuw." : "Dat lukt nu niet. Probeer het later opnieuw.");
     setSentTo(email.data);
   }
 

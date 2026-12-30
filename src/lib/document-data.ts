@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, type Reader } from "@/db";
 import { customer, customerContact, product, productUnit } from "@/db/schema";
 import type { DocumentOptions, LineValues, ParsedLine } from "@/lib/document-lines";
 import type { FieldErrors } from "@/lib/form-result";
@@ -142,11 +142,9 @@ export function toCompanyParty(settings: Awaited<ReturnType<typeof getSettings>>
   };
 }
 
-type Reader = Pick<typeof db, "select">;
-
 /** Gegevens van bedrijf en klant zoals ze nu zijn. Bij versturen of definitief maken worden ze op het document vastgelegd. */
 export async function getCurrentParties(reader: Reader, organization: { id: string; name: string }, customerId: string): Promise<InvoiceParties> {
-  const settings = await getSettings(organization);
+  const settings = await getSettings(organization, reader);
   const [buyer] = await reader
     .select()
     .from(customer)

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { onlinePayment, subscriptionPayment } from "@/db/schema";
 import { syncPlanPayment } from "@/lib/billing/subscriptions";
+import { readLimited } from "@/lib/limited-body";
 import { syncOnlinePayment } from "@/lib/online-payments";
 import { PaymentError } from "@/lib/online-payments/mollie";
 
@@ -11,9 +12,9 @@ import { PaymentError } from "@/lib/online-payments/mollie";
  * dus een valse melding kan geen factuur op betaald zetten.
  */
 export async function POST(request: Request) {
-  const form = await request.formData().catch(() => null);
-  const providerId = form?.get("id");
-  if (typeof providerId !== "string" || providerId.length > 100) return new Response(null, { status: 400 });
+  const body = await readLimited(request, 10_000);
+  const providerId = new URLSearchParams(body ?? "").get("id");
+  if (!providerId || providerId.length > 100) return new Response(null, { status: 400 });
   const [found] = await db
     .select({ id: onlinePayment.id })
     .from(onlinePayment)

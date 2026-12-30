@@ -49,6 +49,8 @@ Jezelf beheerder van de hele installatie maken: registreer eerst in de app en vo
 
 Iedereen logt in met een wachtwoord en een code uit een authenticator-app. Ben je als beheerder je telefoon én je herstelcodes kwijt, voer dan op de server `npm run inloggen:herstel -- jouw@email.nl` uit. Andere gebruikers herstel je in `/beheer`, op de kaart van het bedrijf.
 
+Staat weFactly achter een proxy zoals Caddy of nginx, zet dan `TRUSTED_PROXIES=1` in `.env` en zorg dat weFactly alleen via die proxy te bereiken is. Dan telt de rem op inlogpogingen per bezoeker. Voor bewaking geeft `/api/gezondheid` antwoord 200 als alles werkt en anders 503.
+
 Op een eigen installatie kan elk bedrijf zonder limiet factureren. Wil je weFactly aan anderen aanbieden met pakketten en een limiet, zet die dan aan bij `/beheer/pakketten`. Klanten laten betalen stel je in bij `/beheer/pakketten/betalen`. Daarvoor heb je een Mollie-account nodig waarin iDEAL en SEPA-incasso aanstaan.
 
 ### E-mail instellen

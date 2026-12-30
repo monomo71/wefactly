@@ -11,10 +11,10 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 3. **Klaar voor internet.** Beveiliging die op een eigen computer niet nodig is:
    - inloggen in twee stappen, verplicht voor iedereen, zonder uitzondering (gebouwd, met een authenticator-app en herstelcodes);
    - daarna, als snelle extra manier: inloggen met vingerafdruk of gezicht (passkey). Die werkt alleen op het adres waarop hij is gemaakt, dus pas zinvol als het definitieve adres er is;
-   - grenzen aan registreren, inloggen en mails aanvragen die niet te omzeilen zijn door een vals adres mee te sturen;
-   - instellingen die de browser vertellen wat wel en niet mag op de pagina's;
-   - een beveiligingscontrole van de hele app, met aandacht voor het scheiden van bedrijven.
-4. **Installatiepakket.** Docker met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
+   - grenzen aan registreren, inloggen en mails aanvragen die niet te omzeilen zijn door een vals adres mee te sturen (gebouwd);
+   - instellingen die de browser vertellen wat wel en niet mag op de pagina's (gebouwd);
+   - een beveiligingscontrole van de hele app, met aandacht voor het scheiden van bedrijven (gedaan, gevonden problemen zijn hersteld).
+4. **Installatiepakket.** De app krijgt een eigen databasegebruiker zonder beheerdersrechten, zodat een vreemde back-up niets op de server kan uitvoeren. Docker met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
 5. **Server.** Een eigen server met Debian in de Europese Unie. Er komt geen aparte proefserver. Registreren blijft dicht tot versie 1.0.0, zodat de website al wel te bekijken is.
 6. **Back-ups en bewaking.**
    - Elke nacht een kopie op een andere plek, bij een andere aanbieder dan de server, en een keer echt terugzetten.

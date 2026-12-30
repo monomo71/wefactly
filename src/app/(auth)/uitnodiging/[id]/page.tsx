@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { invitation, organization } from "@/db/schema";
 import { roleLabel } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { getSession, mustVerify } from "@/lib/session";
 
 import { withInvitation } from "../../after-login";
 import { AcceptButton } from "./accept-button";
@@ -46,6 +46,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
     );
   }
 
+  if (await mustVerify(session.user)) redirect(withInvitation("/bevestigen", id));
   if (!session.user.twoFactorEnabled) redirect(withInvitation("/beveiligen", id));
 
   const isRecipient = session.user.email.toLowerCase() === invite.email.toLowerCase();

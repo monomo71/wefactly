@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, type Reader } from "@/db";
 import { invoice, invoicePayment, notification, onlinePayment, organization, paymentAccount } from "@/db/schema";
 import { openAmount, openDeposit, toDueFields } from "@/lib/invoice";
 import { appUrl, getMailAccount } from "@/lib/mail/account";
@@ -51,9 +51,9 @@ export async function getPayLink(organizationId: string, invoiceId: string) {
 }
 
 /** Alles voor de betaalpagina. Bedragen in centen. */
-export async function getPayable(token: string) {
+export async function getPayable(token: string, from: Reader = db) {
   if (!isPayToken(token)) return null;
-  const [found] = await db
+  const [found] = await from
     .select({ invoice, organization: { id: organization.id, name: organization.name } })
     .from(invoice)
     .innerJoin(organization, eq(organization.id, invoice.organizationId))
@@ -61,7 +61,7 @@ export async function getPayable(token: string) {
   if (!found) return null;
   const fields = toDueFields(found.invoice);
   const open = Math.max(0, toCents(openAmount(fields)));
-  const costs = open > 0 ? toCents(await getOpenCosts(db, found.organization.id, found.invoice.id)) : 0;
+  const costs = open > 0 ? toCents(await getOpenCosts(from, found.organization.id, found.invoice.id)) : 0;
   const deposit = Math.min(open, toCents(openDeposit(fields)));
   return { ...found, open, costs, all: open + costs, deposit: deposit > 0 && deposit < open ? deposit : null };
 }
@@ -99,7 +99,7 @@ export async function startOnlinePayment(token: string, choice: "deposit" | "all
     return await db.transaction(async (tx) => {
       // Vergrendeld, zodat twee keer klikken niet twee betalingen geeft.
       await tx.select({ id: invoice.id }).from(invoice).where(eq(invoice.id, first.invoice.id)).for("update");
-      const payable = await getPayable(token);
+      const payable = await getPayable(token, tx);
       if (!payable || payable.all <= 0) return { ok: false as const, message: "Deze factuur is al betaald." };
       const amount = choice === "deposit" && payable.deposit ? payable.deposit : payable.all;
       const reusable = checkouts.get(toEuros(amount));

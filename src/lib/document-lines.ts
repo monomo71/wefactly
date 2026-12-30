@@ -8,6 +8,9 @@ import { vatRateValues } from "@/lib/vat";
 /** Regels van een offerte of factuur, zoals ze in het formulier staan. */
 
 const MAX_LINES = 200;
+/** Samen. Een document van honderden pagina's houdt de server te lang bezig. */
+const MAX_TEXT = 100_000;
+const MAX_TEXT_ROWS = 2000;
 /** Grens van de database, in centen. */
 const MAX_TOTAL = 99_999_999_999_999;
 
@@ -21,7 +24,9 @@ const lineSchema = z.object({
   vatRate: z.enum(vatRateValues, "Kies een btw-tarief.").transform(Number),
 });
 
-export const linesSchema = z.array(lineSchema).min(1, "Voeg minimaal één regel toe.").max(MAX_LINES, `Gebruik maximaal ${MAX_LINES} regels.`);
+export const linesSchema = z
+  .array(lineSchema).min(1, "Voeg minimaal één regel toe.").max(MAX_LINES, `Gebruik maximaal ${MAX_LINES} regels.`)
+  .refine((lines) => lines.reduce((total, line) => total + line.description.length, 0) <= MAX_TEXT && lines.reduce((total, line) => total + line.description.split("\n").length, 0) <= MAX_TEXT_ROWS, "Alle omschrijvingen samen zijn te lang voor één document. Maak ze korter of verdeel ze.");
 export const notesSchema = z.string().trim().max(5000, "Gebruik maximaal 5000 tekens.");
 
 export type LineValues = z.input<typeof lineSchema>;

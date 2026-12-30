@@ -14,9 +14,10 @@ import { type FieldErrors, fieldErrors, type FormResult } from "@/lib/form-resul
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
 import { sendPasswordChangedMail } from "@/lib/mail/platform";
+import { personName } from "@/lib/person-name";
 import { requireSession } from "@/lib/session";
 
-const accountSchema = z.object({ name: z.string().trim().min(2, "Vul je naam in.").max(100, "Gebruik maximaal 100 tekens.") });
+const accountSchema = z.object({ name: personName });
 
 function checkPassword(current: string, next: string, repeat: string): FieldErrors {
   if (!current && !next && !repeat) return {};

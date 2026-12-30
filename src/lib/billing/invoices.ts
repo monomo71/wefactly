@@ -26,7 +26,7 @@ const toLine = (excl: number, vatRate: number) => ({ quantity: 100, priceExcl: e
 
 /** Zoekt het bedrijf op als klant, of maakt het aan. De gegevens zijn die van het bedrijf zelf, dus die gaan elke keer mee. */
 async function ensureCustomer(tx: Transaction, seller: Organization, buyer: Organization, customerId: string | null) {
-  const [settings, owners] = await Promise.all([getSettings(buyer), getOwners(buyer.id)]);
+  const [settings, owners] = await Promise.all([getSettings(buyer, tx), getOwners(buyer.id, tx)]);
   const { street, zipCode, city, country, cocNumber, vatNumber, phone, mobile, website } = settings;
   const values = { name: settings.companyName || buyer.name, email: settings.email || (owners[0]?.email ?? ""), street, zipCode, city, country, cocNumber, vatNumber, phone, mobile, website };
   if (customerId) {
@@ -52,7 +52,7 @@ async function ensureCustomer(tx: Transaction, seller: Organization, buyer: Orga
  */
 export async function createPlanInvoice(tx: Transaction, seller: Organization, buyer: Organization, owner: typeof subscription.$inferSelect, payment: Payment, period: { start: string; end: string }, paidOn: string) {
   const customerId = await ensureCustomer(tx, seller, buyer, owner.customerId);
-  const [[bought], { paymentTermDays }] = await Promise.all([tx.select({ name: plan.name }).from(plan).where(eq(plan.id, payment.planId)), getSettings(seller)]);
+  const [[bought], { paymentTermDays }] = await Promise.all([tx.select({ name: plan.name }).from(plan).where(eq(plan.id, payment.planId)), getSettings(seller, tx)]);
   const line = toLine(payment.amountExcl, payment.vatRate);
   const totals = calculateTotals([line]);
   const invoiceDate = today();

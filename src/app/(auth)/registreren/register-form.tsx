@@ -8,9 +8,10 @@ import { TextField } from "@/components/template/form";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
+import { personName } from "@/lib/person-name";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Vul je naam in."),
+  name: personName,
   email: z.string().trim().pipe(z.email("Vul een geldig e-mailadres in.")),
   password: z.string().min(10, "Gebruik minimaal 10 tekens.").max(128, "Gebruik maximaal 128 tekens."),
 });
@@ -38,7 +39,7 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
       setErrors(
         error.code?.startsWith("USER_ALREADY_EXISTS")
           ? { email: "Er bestaat al een account met dit e-mailadres." }
-          : { form: "Registreren lukt nu niet. Probeer het later opnieuw." },
+          : { form: error.status === 429 ? "Dat ging te snel. Wacht even en probeer het opnieuw." : "Registreren lukt nu niet. Probeer het later opnieuw." },
       );
       return;
     }

@@ -30,7 +30,9 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       setPending(false);
       setError(
         result.error.status === 429
-          ? "Te veel pogingen. Wacht even en probeer het opnieuw."
+          ? result.error.code === "TOO_MANY_ATTEMPTS"
+            ? "Er is te vaak een verkeerd wachtwoord ingevuld. Probeer het over een kwartier opnieuw, of kies voor wachtwoord vergeten."
+            : "Te veel pogingen. Wacht even en probeer het opnieuw."
           : result.error.status < 500 && result.error.status > 0
             ? "E-mailadres of wachtwoord klopt niet."
             : "Inloggen lukt nu niet. Probeer het later opnieuw.",

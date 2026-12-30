@@ -2,12 +2,12 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
-import { db } from "@/db";
+import { db, type Reader } from "@/db";
 import { numberSequence, organizationSettings } from "@/db/schema";
 import { currentYear, defaultSequences, formatNumber, sequenceKinds, type SequenceFormat, type SequenceKind } from "@/lib/numbering";
 
-export async function getSettings(organization: { id: string; name: string }) {
-  const [row] = await db.select().from(organizationSettings).where(eq(organizationSettings.organizationId, organization.id));
+export async function getSettings(organization: { id: string; name: string }, from: Reader = db) {
+  const [row] = await from.select().from(organizationSettings).where(eq(organizationSettings.organizationId, organization.id));
   return (
     row ?? {
       companyName: organization.name,

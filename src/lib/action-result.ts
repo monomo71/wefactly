@@ -9,6 +9,7 @@ const messages: Record<string, string> = {
   YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER: "Een organisatie heeft minimaal één eigenaar nodig.",
   INVITATION_NOT_FOUND: "Deze uitnodiging is verlopen of al gebruikt.",
   YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION: "Deze uitnodiging is voor een ander e-mailadres.",
+  TOO_MANY_ATTEMPTS: "Dit is al een paar keer gedaan. Probeer het over een uur opnieuw.",
   YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS: "Je hebt het maximale aantal organisaties bereikt.",
 };
 

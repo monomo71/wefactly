@@ -98,7 +98,7 @@ async function startPayment(buyer: Organization, offer: Awaited<ReturnType<typeo
       if (!isInGrace(current) && (await isRunning(tx, buyer.id))) return fail("Je hebt al een betaald pakket. Vernieuw de pagina.");
       if (recent.length >= MAX_ATTEMPTS_PER_HOUR) return fail("Er is te vaak geprobeerd te betalen. Probeer het over een uur opnieuw.");
 
-      const vatRate = (await getSettings(billing.seller)).defaultVatRate;
+      const vatRate = (await getSettings(billing.seller, tx)).defaultVatRate;
       const amounts = { amountExcl: offer.amount, amountIncl: inclVat(offer.amount, vatRate), vatRate };
       const isSame = (row: typeof subscriptionPayment.$inferSelect) => row.status === "open" && row.kind === "first" && row.planId === planId && row.term === term && row.amountIncl === amounts.amountIncl;
       const open = await tx.select().from(subscriptionPayment).where(and(eq(subscriptionPayment.organizationId, buyer.id), eq(subscriptionPayment.status, "open")));
@@ -184,7 +184,7 @@ async function settleReturnedInvoice(tx: Transaction, seller: Organization, row:
 
 /** Geeft na een mislukte betaling nog een aantal dagen de tijd. Wie al had opgezegd krijgt geen uitstel. */
 async function startGrace(tx: Transaction, own: typeof subscription.$inferSelect) {
-  const { graceDays } = await getPlanSettings();
+  const { graceDays } = await getPlanSettings(tx);
   const graceUntil = own.canceledAt || graceDays === 0 ? null : addDays(today(), graceDays);
   await tx.update(subscription).set({ renewalFailedAt: new Date(), graceUntil, graceStep: 0 }).where(eq(subscription.organizationId, own.organizationId));
   return graceUntil;
@@ -401,7 +401,7 @@ async function renew(buyer: Organization, billing: Billing) {
     const open = await tx.$count(subscriptionPayment, and(eq(subscriptionPayment.organizationId, buyer.id), eq(subscriptionPayment.status, "open"), eq(subscriptionPayment.kind, "recurring")));
     if (open > 0) return null;
 
-    const vatRate = (await getSettings(billing.seller)).defaultVatRate;
+    const vatRate = (await getSettings(billing.seller, tx)).defaultVatRate;
     const amountIncl = inclVat(renewAmount, vatRate);
     const mandate = await findMollieMandate(billing.key, providerCustomerId).catch(ignoreRefusal);
     if (mandate?.status === "pending") return null;

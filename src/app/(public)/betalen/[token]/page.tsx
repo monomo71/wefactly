@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { spacedIban } from "@/lib/document-pdf";
 import { getLastAttempt, getPayable, getPaymentAccount, syncOpenPayments } from "@/lib/online-payments";
 import { formatEuro } from "@/lib/price";
+import { isAllowed } from "@/lib/rate-limit";
 import { getRestriction } from "@/lib/restrictions";
 
 import { PayButtons } from "./pay-buttons";
@@ -22,7 +23,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   let payable = await getPayable(token);
   if (!payable) return <AuthCard title="Link niet gevonden" description="Deze betaallink bestaat niet. Controleer of u de hele link heeft gebruikt.">{null}</AuthCard>;
 
-  if (isReturning) {
+  if (isReturning && isAllowed(`terug:${token}`, 60, 3600)) {
     await syncOpenPayments({ organizationId: payable.organization.id, invoiceId: payable.invoice.id });
     payable = (await getPayable(token)) ?? payable;
   }
