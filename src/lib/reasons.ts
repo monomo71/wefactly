@@ -22,6 +22,11 @@ export const reasons = {
     { title: "Lang niet gebruikt", text: "Je bedrijf is lange tijd niet gebruikt in weFactly. Wil je het houden? Laat het ons dan vóór de einddatum weten." },
     { title: "Misbruik", text: "weFactly is via je account gebruikt op een manier die niet is toegestaan. Daarom stoppen we met je account." },
   ],
+  visit: [
+    { title: "Vraag van het bedrijf", text: "Je hebt ons een vraag gesteld. We kijken mee om je te helpen." },
+    { title: "Probleem oplossen", text: "We kijken mee om een probleem op te lossen dat je bij ons hebt gemeld." },
+    { title: "Controle van de instellingen", text: "We controleren of alles in weFactly goed voor je is ingesteld." },
+  ],
   download: [
     { title: "Op verzoek van het bedrijf", text: "Je hebt ons gevraagd om een kopie van je administratie." },
     { title: "Hulp bij een probleem", text: "We hebben de gegevens nodig om een probleem op te lossen dat je bij ons hebt gemeld." },

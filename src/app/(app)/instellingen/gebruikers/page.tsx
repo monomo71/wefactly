@@ -3,9 +3,11 @@ import { and, asc, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user as userTable } from "@/db/schema";
+import { formatMoment } from "@/lib/dates";
 import { getMailAccount } from "@/lib/mail/account";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
+import { listVisits } from "@/lib/visits";
 
 import { UsersView } from "./users-view";
 
@@ -13,9 +15,9 @@ export const metadata: Metadata = { title: "Gebruikers" };
 
 export default async function UsersPage() {
   const { user, organization } = await requireOrganization();
-  const canManage = canManageOrganization(organization.role);
+  const canManage = canManageOrganization(organization.role) && !organization.visit;
 
-  const [members, invitations, platformMail] = await Promise.all([
+  const [members, invitations, platformMail, visits] = await Promise.all([
     db
       .select({ id: member.id, userId: member.userId, name: userTable.name, email: userTable.email, avatarId: userTable.avatarId, role: member.role })
       .from(member)
@@ -37,6 +39,7 @@ export default async function UsersPage() {
           .orderBy(asc(invitation.createdAt))
       : [],
     getMailAccount(null),
+    canManageOrganization(organization.role) ? listVisits(organization.id) : [],
   ]);
 
   return (
@@ -48,7 +51,8 @@ export default async function UsersPage() {
         expiresAt: item.expiresAt.toLocaleDateString("nl-NL", { dateStyle: "long", timeZone: "Europe/Amsterdam" }),
       }))}
       currentUserId={user.id}
-      currentRole={organization.role}
+      currentRole={organization.visit ? "member" : organization.role}
+      visits={visits.map((item) => ({ id: item.id, title: item.reason, detail: item.canEdit ? "Kon ook iets wijzigen" : "Kon alleen bekijken", value: formatMoment(item.startedAt) }))}
       canMail={platformMail !== null}
     />
   );

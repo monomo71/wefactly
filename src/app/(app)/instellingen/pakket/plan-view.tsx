@@ -17,7 +17,7 @@ import type { FormResult } from "@/lib/form-result";
 import { type Surcharges, type Term, terms } from "@/lib/plan-prices";
 import { formatEuro } from "@/lib/price";
 
-import { cancelPlan, resumePlan } from "./actions";
+import { cancelPlan, payMissedPlan, resumePlan } from "./actions";
 import { type PlanChoice, PlanPanel } from "./plan-panel";
 
 type PaymentStatus = "open" | "paid" | "failed" | "returned";
@@ -41,6 +41,8 @@ type PlanViewProps = {
     /** De verlenging wordt op dit moment afgeschreven. */
     isCollecting: boolean;
   } | null;
+  /** De betaling is mislukt, maar het pakket loopt nog even door. Bedrag inclusief btw, in centen. */
+  grace: { untilLabel: string; amount: number; label: string } | null;
   hasFailed: boolean;
   /** Hoe de betaling ervoor staat als de klant net terugkomt van Mollie. */
   returned: "open" | "paid" | "failed" | null;
@@ -62,7 +64,7 @@ const returnTexts = {
   failed: ["De betaling is niet gelukt", "Er is niets afgeschreven. Je kunt het opnieuw proberen."],
 } as const;
 
-export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTest, subscription, hasFailed, returned, choices, payments, surcharges }: PlanViewProps) {
+export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTest, subscription, grace, hasFailed, returned, choices, payments, surcharges }: PlanViewProps) {
   const [panel, setPanel] = useState<{ open: boolean; key: number; choice: PlanChoice | null }>({ open: false, key: 0, choice: null });
   const [cancelOpen, setCancelOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -76,9 +78,18 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
     });
   }
 
+  function payNow() {
+    startTransition(async () => {
+      const result = await payMissedPlan();
+      if (result.ok) window.location.assign(result.url);
+      else toast.error(result.message ?? "Betalen lukt nu niet. Probeer het later opnieuw.");
+    });
+  }
+
   let state: string | undefined;
   if (isSeller) state = "Dit is het bedrijf van weFactly zelf";
   else if (current.isGift) state = `Gratis gekregen, ${current.untilLabel ? `tot en met ${current.untilLabel}` : "zonder einddatum"}`;
+  else if (grace) state = `Nog niet betaald, je houdt het tot en met ${grace.untilLabel}`;
   else if (subscription?.isCollecting) state = "De verlenging wordt nu afgeschreven";
   else if (subscription?.isCanceled) state = `Opgezegd, loopt tot en met ${subscription.untilLabel}`;
   else if (subscription) state = `Betaald tot en met ${subscription.untilLabel}`;
@@ -95,7 +106,8 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
     stats.push({ label: "Volgende betaling", value: euro(subscription.renewAmount), hint: `Op ${subscription.renewsOnLabel}, voor ${subscription.renewPlanName}, ${terms[subscription.renewTerm].label.toLowerCase()}` });
   }
 
-  const chooseLabel = (choice: PlanChoice) => (!isRenewing ? "Kiezen" : choice.id === subscription.renewPlanId ? "Termijn wijzigen" : "Overstappen");
+  const isOwn = (choice: PlanChoice) => grace !== null && !current.isGift && choice.id === current.id;
+  const chooseLabel = (choice: PlanChoice) => (isOwn(choice) ? "Termijn wijzigen" : !isRenewing ? "Kiezen" : choice.id === subscription.renewPlanId ? "Termijn wijzigen" : "Overstappen");
   const mayPick = canChoose && !subscription?.isCanceled && !subscription?.isCollecting;
 
   return (
@@ -104,11 +116,11 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
       description="Wat je hebt en wat je kunt kiezen"
       actions={
         canChoose &&
-        subscription &&
-        (isRenewing ? (
+        (subscription || grace) &&
+        (isRenewing || grace ? (
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setCancelOpen(true)}>Opzeggen</Button>
         ) : (
-          subscription.canResume && <Button size="sm" disabled={pending} onClick={() => run(resumePlan, "Je pakket wordt weer verlengd")}>Toch verlengen</Button>
+          subscription?.canResume && <Button size="sm" disabled={pending} onClick={() => run(resumePlan, "Je pakket wordt weer verlengd")}>Toch verlengen</Button>
         ))
       }
     >
@@ -118,6 +130,11 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
         </Notice>
       )}
       {returned === "open" && <Refresh />}
+      {grace && !current.isGift && returned !== "open" && (
+        <Notice title="De betaling van je pakket is niet gelukt" action={canChoose && <Button size="sm" disabled={pending} onClick={payNow}>Nu betalen</Button>}>
+          {`Je houdt je pakket tot en met ${grace.untilLabel}. Betaal voor die tijd ${euro(grace.amount)} voor ${grace.label}, dan loopt alles gewoon door en wordt het daarna weer automatisch verlengd. Anders krijg je het gratis pakket. Al je gegevens blijven bewaard.`}
+        </Notice>
+      )}
       {hasFailed && !returned && <Notice title="De automatische betaling is niet gelukt">Je hebt nu het gratis pakket. Al je gegevens zijn er nog. Kies hieronder je pakket opnieuw om verder te gaan.</Notice>}
       <StatTiles stats={stats} />
       {choices.map((choice) => (
@@ -129,7 +146,7 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
             <div className="flex flex-wrap items-center justify-end gap-3">
               {choice.id === current.id && <StatusPill tone="green">Je pakket</StatusPill>}
               {choice.isPayable && mayPick && (
-                <Button size="sm" variant={isRenewing ? "outline" : "default"} onClick={() => setPanel(({ key }) => ({ open: true, key: key + 1, choice }))}>{chooseLabel(choice)}</Button>
+                <Button size="sm" variant={isRenewing || isOwn(choice) ? "outline" : "default"} onClick={() => setPanel(({ key }) => ({ open: true, key: key + 1, choice }))}>{chooseLabel(choice)}</Button>
               )}
             </div>
           }
@@ -186,7 +203,9 @@ export function PlanView({ current, quota, isSeller, canChoose, hasBilling, isTe
         onOpenChange={setCancelOpen}
         title="Pakket opzeggen?"
         description={
-          subscription?.isCollecting
+          grace
+            ? "Je pakket stopt meteen en je krijgt het gratis pakket. Je hoeft niets meer te betalen en krijgt geen herinneringen meer. Al je gegevens blijven bewaard."
+            : subscription?.isCollecting
             ? "De nieuwe periode wordt al afgeschreven en loopt nog door tot het einde. Daarna wordt er niets meer afgeschreven en krijg je het gratis pakket."
             : `Er wordt niets meer afgeschreven. Je pakket loopt door tot en met ${subscription?.untilLabel ?? ""}. Daarna krijg je het gratis pakket. Al je gegevens blijven bewaard.`
         }

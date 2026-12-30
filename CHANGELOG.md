@@ -17,6 +17,8 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 - Mollie van weFactly zelf instellen in Beheer, los van de sleutels van bedrijven
 - Voor elke betaling een factuur in het eigen bedrijf van de beheerder, die de klant per mail krijgt en zelf kan openen
 - Bericht een week voor elke automatische afschrijving, en als een betaling niet lukt of wordt teruggeboekt
+- Na een mislukte betaling 14 dagen de tijd om opnieuw te betalen, met een betaalknop en herinneringen halverwege en op de laatste dag. Het aantal dagen is in te stellen in Beheer
+- Als beheerder inloggen bij een bedrijf om mee te kijken, met een reden. Het bedrijf ziet dat meteen op het scherm en kan het later terugzien bij Gebruikers. Standaard kun je alleen bekijken
 
 ## 0.11.0
 

@@ -169,6 +169,13 @@
       "when": 1798644784561,
       "tag": "0023_pakketten_betalen",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798646686525,
+      "tag": "0024_mislukte_betaling_en_meekijken",
+      "breakpoints": true
     }
   ]
 }

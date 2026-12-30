@@ -69,7 +69,8 @@ type PlanValues = { organisatie: string; pakket: string; bedrag: string };
 const planUrl = () => `${appUrl()}/instellingen/pakket`;
 /** Aan een eigenaar van een bedrijf met een betaald pakket. */
 export const sendPlanRenewalMail = (owner: Person, values: PlanValues & { verlengdatum: string }) => sendTemplate("planRenewal", owner, planUrl(), values);
-export const sendPlanFailedMail = (owner: Person, values: PlanValues) => sendTemplate("planFailed", owner, planUrl(), values);
+export const sendPlanReminderMail = (owner: Person, values: PlanValues & { einddatum: string }) => sendTemplate("planReminder", owner, planUrl(), values);
+export const sendPlanFailedMail = (owner: Person, values: PlanValues & { gevolg: string }) => sendTemplate("planFailed", owner, planUrl(), values);
 
 /** Aan alle beheerders van weFactly. */
 export async function sendBackupFailedMail(problem: string, lastGood: string) {

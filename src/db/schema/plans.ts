@@ -65,6 +65,8 @@ export const planSettings = pgTable(
     quarterCosts: integer("quarter_costs").default(35).notNull(),
     monthPercent: integer("month_percent").default(10).notNull(),
     monthCosts: integer("month_costs").default(35).notNull(),
+    /** Zoveel dagen houdt een bedrijf het pakket nadat een betaling is mislukt. 0 is meteen terug naar gratis. */
+    graceDays: integer("grace_days").default(14).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
@@ -73,6 +75,7 @@ export const planSettings = pgTable(
   (table) => [
     check("plan_settings_single_check", sql`${table.id} = 1`),
     check("plan_settings_amounts_check", sql`${table.quarterPercent} >= 0 and ${table.quarterCosts} >= 0 and ${table.monthPercent} >= 0 and ${table.monthCosts} >= 0`),
+    check("plan_settings_grace_check", sql`${table.graceDays} between 0 and 60`),
   ],
 );
 

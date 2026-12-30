@@ -2,9 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { member, product } from "@/db/schema";
+import { product } from "@/db/schema";
 import { readImage } from "@/lib/images";
-import { getSession } from "@/lib/session";
+import { getCurrentOrganization, getSession } from "@/lib/session";
 
 /** Afbeelding van een product, alleen voor leden van de organisatie. */
 export async function GET(request: Request, { params }: { params: Promise<{ imageId: string }> }) {
@@ -13,11 +13,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ imag
   const imageId = z.uuid().safeParse((await params).imageId);
   if (!session || !imageId.success) return notFound;
 
+  const { organization } = await getCurrentOrganization();
+  if (!organization) return notFound;
   const [allowed] = await db
     .select({ id: product.id })
     .from(product)
-    .innerJoin(member, and(eq(member.organizationId, product.organizationId), eq(member.userId, session.user.id)))
-    .where(eq(product.imageId, imageId.data));
+    .where(and(eq(product.imageId, imageId.data), eq(product.organizationId, organization.id)));
   if (!allowed) return notFound;
 
   const size = new URL(request.url).searchParams.get("formaat") === "klein" ? "klein" : "groot";

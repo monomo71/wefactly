@@ -13,6 +13,7 @@ import { savePlanSettings } from "../actions";
 
 type PlanSettingsFormProps = {
   settings: Surcharges;
+  graceDays: number;
   modules: { key: string; name: string; description: string; yearPrice: number; isForSale: boolean }[];
   /** Pakket waarmee het voorbeeld rekent. */
   example: { name: string; yearPrice: number };
@@ -20,7 +21,7 @@ type PlanSettingsFormProps = {
 
 const euro = (cents: number) => formatEuro(cents / 100);
 
-export function PlanSettingsForm({ settings, modules, example }: PlanSettingsFormProps) {
+export function PlanSettingsForm({ settings, graceDays, modules, example }: PlanSettingsFormProps) {
   const describe = (term: "quarter" | "month") => {
     const price = termPrice(example.yearPrice, term, settings);
     return `Per ${terms[term].unit}: ${euro(price)} per keer, dus ${euro(price * terms[term].payments)} per jaar.`;
@@ -45,6 +46,9 @@ export function PlanSettingsForm({ settings, modules, example }: PlanSettingsFor
               steps={[`Per jaar: ${euro(example.yearPrice)}, zonder toeslag.`, describe("quarter"), describe("month")]}
               note="Dit voorbeeld rekent met de opgeslagen bedragen. Kijk bij je betaalprovider wat een automatische incasso kost; bij Mollie was dat in december 2026 € 0,35."
             />
+          </FormSection>
+          <FormSection title="Als een betaling mislukt">
+            <TextField name="graceDays" label="Dagen om alsnog te betalen" inputMode="numeric" wide defaultValue={graceDays} description="Zolang houdt een bedrijf het pakket. Het krijgt meteen een mail, halverwege een herinnering en op de laatste dag nog een. Daarna geldt het gratis pakket. Vul 0 in om het pakket meteen te stoppen." error={errors.graceDays} />
           </FormSection>
           <FormSection title="Losse modules, prijs per jaar">
             {modules.map((item) => (

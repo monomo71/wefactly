@@ -51,6 +51,10 @@ export const subscription = pgTable(
     canceledAt: timestamp("canceled_at", { withTimezone: true }),
     /** De automatische betaling is mislukt of teruggeboekt. Leeg na een nieuwe betaling. */
     renewalFailedAt: timestamp("renewal_failed_at", { withTimezone: true }),
+    /** Tot en met deze dag houdt het bedrijf het pakket na een mislukte betaling. Leeg betekent: geen uitstel. */
+    graceUntil: date("grace_until"),
+    /** Wat er na een mislukte betaling al is verstuurd: 0 het eerste bericht, 1 halverwege, 2 op de laatste dag, 3 het pakket is gestopt. */
+    graceStep: integer("grace_step").default(0).notNull(),
     /** Voor deze paidUntil is de verlenging al per mail aangekondigd. */
     noticedFor: date("noticed_for"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

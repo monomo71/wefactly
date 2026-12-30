@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
@@ -18,6 +19,7 @@ import { addonModules, type ModuleKey } from "@/lib/modules";
 import { getOrganizationDetails, type OrganizationDetails } from "@/lib/organizations";
 import { type AccessResult, setAccess } from "@/lib/restrictions";
 import { requirePlatformAdmin } from "@/lib/session";
+import { startVisit } from "@/lib/visits";
 
 const inputSchema = z.object({
   organizationId: z.string().min(1),
@@ -64,6 +66,18 @@ export async function changeAccess(organizationId: string, values: { access: str
   const result = await setAccess(String(organizationId), parsed.data.access, parsed.data.reason, user.name);
   revalidatePath("/beheer");
   return result;
+}
+
+const visitSchema = z.object({ reason: reasonText.refine((value) => value.length >= 5, NO_REASON), canEdit: z.boolean() });
+
+/** Logt als beheerder in bij een bedrijf en gaat daar meteen naartoe. */
+export async function visitOrganization(organizationId: string, values: { reason: string; canEdit: boolean }): Promise<FormResult> {
+  const { user, session } = await requirePlatformAdmin();
+  const parsed = visitSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error);
+  const isStarted = await startVisit({ organizationId: String(organizationId), sessionId: session.id, admin: { id: user.id, name: user.name }, ...parsed.data });
+  if (!isStarted) return { ok: false, message: "Dit bedrijf bestaat niet meer." };
+  redirect("/dashboard");
 }
 
 type Failed = Extract<FormResult, { ok: false }>;

@@ -10,8 +10,9 @@ import { getOpenDeletion, listOrphans } from "@/lib/deletions";
 import { getExportYears } from "@/lib/export/data";
 import { listExports } from "@/lib/export/service";
 import { terms } from "@/lib/plan-prices";
-import { FREE_PLAN, includedModules, listGifts, listPlans, listSubscriptions } from "@/lib/plans";
+import { FREE_PLAN, includedModules, isInGrace, listGifts, listPlans, listSubscriptions } from "@/lib/plans";
 import { listRestrictions } from "@/lib/restrictions";
+import { listVisits } from "@/lib/visits";
 
 /** Gegevens over de bedrijven die weFactly gebruiken, voor de beheerder. Bedragen en klanten van een bedrijf horen hier niet. */
 
@@ -26,6 +27,7 @@ export function describeSubscription(row: Subscription | undefined) {
   if (!row?.paidUntil) return null;
   const until = formatDate(row.paidUntil, "long");
   const term = row.renewTerm ? `${terms[row.renewTerm].label}, ` : "";
+  if (isInGrace(row) && row.graceUntil) return `${term}niet betaald, houdt het pakket tot en met ${formatDate(row.graceUntil, "long")}${row.isTest ? " (test)" : ""}`;
   return `${term}${row.canceledAt ? `opgezegd, loopt tot en met ${until}` : `betaald tot en met ${until}`}${row.isTest ? " (test)" : ""}`;
 }
 
@@ -78,7 +80,7 @@ export async function listOrganizations() {
 export async function getOrganizationDetails(id: string) {
   const { points } = planTrend(defaultTrend, today());
   const month = sql<string>`to_char(${invoice.invoiceDate}, 'YYYY-MM')`;
-  const [[contact], users, months, [customers], [products], [quotes], [invoices], restrictions, years, exports, deletion, orphans] = await Promise.all([
+  const [[contact], users, months, [customers], [products], [quotes], [invoices], restrictions, years, exports, deletion, orphans, visits] = await Promise.all([
     db
       .select({
         companyName: organizationSettings.companyName,
@@ -107,11 +109,13 @@ export async function getOrganizationDetails(id: string) {
     listExports(id),
     getOpenDeletion(id),
     listOrphans(id),
+    listVisits(id),
   ]);
   const totalOf = new Map(months.map((row) => [row.month, row.total]));
   return {
     contact: contact ?? null,
     users,
+    visits,
     restrictions: restrictions.map(({ id, kind, reason, startedAt, startedByName, endedAt, endedByName }) => ({ id, kind, reason, startedAt, startedByName, endedAt, endedByName })),
     months: points.map((point) => ({ id: point.id, label: point.label, fullLabel: new Date(`${point.id}T00:00:00Z`).toLocaleDateString("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" }), value: totalOf.get(point.id.slice(0, 7)) ?? 0 })),
     deletion: deletion && {

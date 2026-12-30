@@ -4,6 +4,9 @@ export function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
 }
 
+/** Automatische berichten over het bedrijf zelf gaan niet midden in de nacht weg. */
+export const MAIL_HOUR = 9;
+
 /** Het uur van nu in Nederland, van 0 tot en met 23. */
 export const currentHour = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Amsterdam" }).format(new Date()));
 
@@ -30,3 +33,6 @@ export function formatDate(date: string, style: "short" | "long" = "short") {
 const moment = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Amsterdam" });
 /** Dag en tijd in Nederland, bijvoorbeeld "1 maart 2026 om 03:00". */
 export const formatMoment = (date: Date) => moment.format(date);
+
+const time = new Intl.DateTimeFormat("nl-NL", { timeStyle: "short", timeZone: "Europe/Amsterdam" });
+export const formatTime = (date: Date) => time.format(date);

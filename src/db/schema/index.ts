@@ -14,3 +14,4 @@ export * from "./plans";
 export * from "./products";
 export * from "./quotes";
 export * from "./settings";
+export * from "./visits";

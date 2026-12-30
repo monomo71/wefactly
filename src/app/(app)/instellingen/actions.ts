@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { invoice, numberSequence, organizationSettings, quote, reminderSettings } from "@/db/schema";
-import { paused } from "@/lib/access";
+import { refused } from "@/lib/access";
 import { type FormResult, invalid, notAllowed } from "@/lib/form-result";
 import { IMAGE_ERROR } from "@/lib/image-rules";
 import { deleteImage, storeImage } from "@/lib/images";
@@ -60,7 +60,7 @@ const vatSchema = z.object({
 
 async function saveSettings<Schema extends z.ZodType<Partial<typeof organizationSettings.$inferInsert>>>(schema: Schema, values: Values, extra: { logoId?: string | null } = {}): Promise<FormResult> {
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   const parsed = schema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error);
@@ -79,7 +79,7 @@ export async function saveCompany(values: Values): Promise<FormResult> {
   if (!hasUpload && !logoRemoved) return saveSettings(companySchema, fields);
 
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   const { logoId: oldLogoId } = await getSettings(organization);
   const logoId = hasUpload ? await storeImage("logo", logo) : null;
@@ -115,7 +115,7 @@ const numberingSchema = z.object(Object.fromEntries(sequenceKinds.map((kind) => 
 
 export async function saveNumbering(values: Values): Promise<FormResult> {
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   const parsed = numberingSchema.safeParse(
     Object.fromEntries(
@@ -180,7 +180,7 @@ const reminderSchema = z
 
 export async function saveReminders(values: Values): Promise<FormResult> {
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   const parsed = reminderSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error);

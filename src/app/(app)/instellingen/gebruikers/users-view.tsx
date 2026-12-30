@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/template/empty-state";
 import { FormSection, SelectField, TextField } from "@/components/template/form";
 import { FormPanel } from "@/components/template/form-panel";
 import { Page } from "@/components/template/page";
+import { Panel } from "@/components/template/panel";
+import { type SummaryItem, SummaryList } from "@/components/template/summary-list";
 import { UserAvatar } from "@/components/template/user-avatar";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
@@ -53,9 +55,9 @@ async function copyLink(invitationId: string) {
   }
 }
 
-type UsersViewProps = { members: Member[]; invitations: Invitation[]; currentUserId: string; currentRole: string; canMail: boolean };
+type UsersViewProps = { members: Member[]; invitations: Invitation[]; currentUserId: string; currentRole: string; canMail: boolean; visits: SummaryItem[] };
 
-export function UsersView({ members, invitations, currentUserId, currentRole, canMail }: UsersViewProps) {
+export function UsersView({ members, invitations, currentUserId, currentRole, canMail, visits }: UsersViewProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [error, setError] = useState<string>();
@@ -195,6 +197,12 @@ export function UsersView({ members, invitations, currentUserId, currentRole, ca
           ]}
           emptyState={null}
         />
+      )}
+
+      {visits.length > 0 && (
+        <Panel title="Ingelogd door weFactly" hint="Keren dat een beheerder van weFactly bij je bedrijf heeft meegekeken">
+          <SummaryList items={visits} empty="" />
+        </Panel>
       )}
 
       <FormPanel

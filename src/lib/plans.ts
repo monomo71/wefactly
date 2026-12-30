@@ -15,6 +15,9 @@ export const FREE_PLAN = "free";
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = typeof db | Transaction;
 
+/** Een betaling is mislukt en de dagen om alsnog te betalen lopen nog. */
+export const isInGrace = (row: Pick<typeof subscription.$inferSelect, "renewalFailedAt" | "canceledAt" | "graceUntil">) => row.renewalFailedAt !== null && row.canceledAt === null && row.graceUntil !== null && row.graceUntil >= today();
+
 /** Zoveel dagen blijft een pakket staan terwijl de verlenging nog moet beginnen, bijvoorbeeld bij een storing. */
 export const GRACE_DAYS = 3;
 
@@ -50,13 +53,14 @@ export async function listGifts() {
 
 const isCurrentGift = () => or(isNull(planGift.until), gte(planGift.until, today()));
 
-/** Betaald, of de verlenging is onderweg. Een automatische afschrijving duurt een paar dagen. */
+/** Betaald, de verlenging is onderweg, of er is na een mislukte betaling nog tijd om te betalen. Een automatische afschrijving duurt een paar dagen. */
 const isCurrentSubscription = () =>
   and(
     isNotNull(subscription.planId),
     or(
       gte(subscription.paidUntil, today()),
       and(gte(subscription.paidUntil, addDays(today(), -GRACE_DAYS)), isNull(subscription.canceledAt), isNull(subscription.renewalFailedAt)),
+      and(isNotNull(subscription.renewalFailedAt), isNull(subscription.canceledAt), gte(subscription.graceUntil, today())),
       exists(
         db
           .select({ id: subscriptionPayment.id })
@@ -80,6 +84,8 @@ export async function listSubscriptions() {
       renewTerm: subscription.renewTerm,
       renewAmount: subscription.renewAmount,
       canceledAt: subscription.canceledAt,
+      renewalFailedAt: subscription.renewalFailedAt,
+      graceUntil: subscription.graceUntil,
       isTest: subscription.isTest,
     })
     .from(subscription)

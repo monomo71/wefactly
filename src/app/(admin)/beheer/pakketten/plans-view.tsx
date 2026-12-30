@@ -147,7 +147,7 @@ export function PlansView({ isEnabled, plans, subscriptions, gifts }: { isEnable
         description={
           isEnabled
             ? "Elk bedrijf kan daarna weer zonder limiet factureren. De pagina Pakket verdwijnt bij de instellingen van bedrijven. Weggegeven pakketten en prijzen blijven bewaard."
-            : `Elk bedrijf zonder weggegeven pakket krijgt ${free?.name ?? "Gratis"}, met ${countInvoices(free?.invoiceLimit ?? 0)} per maand. Dat geldt ook voor je eigen bedrijf. Facturen die deze maand al definitief zijn gemaakt, tellen mee.`
+            : `Elk bedrijf zonder weggegeven pakket krijgt ${free?.name ?? "Gratis"}, met ${countInvoices(free?.invoiceLimit ?? 0)} per maand. Alleen het bedrijf dat je kiest bij Betalen instellen heeft geen limiet. Facturen die deze maand al definitief zijn gemaakt, tellen mee.`
         }
         confirmLabel={isEnabled ? "Uitzetten" : "Aanzetten"}
         destructive={isEnabled}

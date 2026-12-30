@@ -9,7 +9,7 @@ import { organization, organizationDeletion, organizationRestriction, user } fro
 import { databaseName, withClient } from "@/lib/backups/postgres";
 import { getBackupSettings } from "@/lib/backups/service";
 import { revokeMandate } from "@/lib/billing/subscriptions";
-import { addDays, currentHour, formatDate, today } from "@/lib/dates";
+import { addDays, currentHour, formatDate, MAIL_HOUR, today } from "@/lib/dates";
 import { sendDeletedMail, sendDeletionCanceledMail, sendDeletionMail, sendDeletionReadyMail, sendDeletionReminderMail } from "@/lib/mail/platform";
 import { findOrphans, purgeRows } from "@/lib/purge";
 import { getOwners } from "@/lib/restrictions";
@@ -19,7 +19,6 @@ import { storagePath } from "@/lib/storage";
 
 /** Dagen vooraf waarop de eigenaars een herinnering krijgen. */
 const REMINDER_DAYS = [14, 7, 1];
-const REMINDER_HOUR = 9;
 
 const isOpen = and(isNull(organizationDeletion.canceledAt), isNull(organizationDeletion.deletedAt));
 const openFor = (organizationId: string) => and(eq(organizationDeletion.organizationId, organizationId), isOpen);
@@ -136,7 +135,7 @@ export async function deleteOrganization(organizationId: string, options: { remo
 
 /** Herinnert de eigenaars vóór de einddatum, en daarna één keer de beheerders. Draait mee met de automatische taken. */
 export async function remindDeletions() {
-  if (currentHour() < REMINDER_HOUR) return;
+  if (currentHour() < MAIL_HOUR) return;
   const day = today();
   const rows = await db
     .select()

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { member, user } from "@/db/schema";
 import { readImage } from "@/lib/images";
-import { getSession } from "@/lib/session";
+import { getCurrentOrganization, getSession } from "@/lib/session";
 
 /** Profielfoto, alleen voor de gebruiker zelf en voor wie in dezelfde organisatie zit. */
 export async function GET(_request: Request, { params }: { params: Promise<{ imageId: string }> }) {
@@ -13,8 +13,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ima
   const imageId = z.uuid().safeParse((await params).imageId);
   if (!session || !imageId.success) return notFound;
 
+  // Een beheerder van weFactly ziet ook de gebruikers van het bedrijf waar die is ingelogd.
+  const { organization } = session.user.role === "admin" ? await getCurrentOrganization() : { organization: null };
+  const visited = organization?.visit ? organization.id : null;
   const ownOrganizations = db.select({ id: member.organizationId }).from(member).where(eq(member.userId, session.user.id));
-  const colleagues = db.select({ id: member.userId }).from(member).where(inArray(member.organizationId, ownOrganizations));
+  const colleagues = db.select({ id: member.userId }).from(member).where(or(inArray(member.organizationId, ownOrganizations), visited ? eq(member.organizationId, visited) : undefined));
   const [allowed] = await db
     .select({ id: user.id })
     .from(user)

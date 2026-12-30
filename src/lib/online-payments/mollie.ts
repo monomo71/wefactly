@@ -37,6 +37,8 @@ export type ProviderPayment = {
   /** Alle bedragen in centen. */
   amount: number;
   returned: number;
+  /** Het deel van `returned` dat de klant zelf heeft teruggeboekt. */
+  chargedBack: number;
   paidAt: Date | null;
   checkoutUrl: string | null;
   metadata: unknown;
@@ -74,6 +76,7 @@ function toPayment(data: unknown): ProviderPayment {
     status: status === "paid" ? "paid" : ["canceled", "expired", "failed"].includes(status) ? "failed" : "open",
     amount: cents(amount),
     returned: cents(amountRefunded) + cents(amountChargedBack),
+    chargedBack: cents(amountChargedBack),
     paidAt: paidAt ? new Date(paidAt) : null,
     checkoutUrl: _links.checkout?.href ?? null,
     metadata,

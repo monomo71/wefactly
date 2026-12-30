@@ -25,13 +25,14 @@ type OrganizationCardProps = {
   onEditPlan: (organization: Organization) => void;
   onEditAccess: (organization: Organization) => void;
   onDownload: (organization: Organization) => void;
+  onVisit: (organization: Organization) => void;
   onAnnounceDeletion: (organization: Organization) => void;
   onCancelDeletion: (organization: Organization) => void;
   onDeleteForGood: (organization: Organization) => void;
 };
 
 /** Eén bedrijf dat weFactly gebruikt: contact, gebruik en gebruikers. Zonder bedragen of klantgegevens. */
-export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
+export function OrganizationCard({ open, onOpenChange, organization, details, onEdit, onEditPlan, onEditAccess, onDownload, onVisit, onAnnounceDeletion, onCancelDeletion, onDeleteForGood }: OrganizationCardProps) {
   const contact = details?.contact;
   const isClosing = organization?.restriction?.kind === "closing";
   return (
@@ -56,7 +57,8 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
               </>
             )}
             <Button size="sm" variant="outline" disabled={!details} onClick={() => onDownload(organization)}>Administratie downloaden</Button>
-            <Button size="sm" onClick={() => onEdit(organization)}>Modules beheren</Button>
+            <Button size="sm" variant="outline" onClick={() => onEdit(organization)}>Modules beheren</Button>
+            <Button size="sm" onClick={() => onVisit(organization)}>Inloggen bij bedrijf</Button>
           </>
         )
       }
@@ -128,6 +130,11 @@ export function OrganizationCard({ open, onOpenChange, organization, details, on
           {details.exports.length > 0 && (
             <DetailSection title="Administratie gedownload door Beheer">
               <SummaryList items={details.exports.map((item) => ({ id: item.id, title: item.reason, detail: `${item.createdByName}, periode: ${item.period.toLowerCase()}`, value: item.createdLabel }))} empty="" />
+            </DetailSection>
+          )}
+          {details.visits.length > 0 && (
+            <DetailSection title="Ingelogd door Beheer">
+              <SummaryList items={details.visits.map((item) => ({ id: item.id, title: item.reason, detail: `${item.adminName}, ${item.canEdit ? "kon ook iets wijzigen" : "alleen bekijken"}`, value: formatDay(item.startedAt.getTime()) }))} empty="" />
             </DetailSection>
           )}
           <DetailSection title="Bedrijfsgegevens">

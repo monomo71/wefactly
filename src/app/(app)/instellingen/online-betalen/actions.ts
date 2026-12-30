@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { paymentAccount } from "@/db/schema";
-import { paused } from "@/lib/access";
+import { refused } from "@/lib/access";
 import { type FormResult, notAllowed } from "@/lib/form-result";
 import { getPaymentAccount, paymentContext, syncOpenPayments } from "@/lib/online-payments";
 import { getMollieMethods, isMollieKey, isMollieTestKey, PaymentError } from "@/lib/online-payments/mollie";
@@ -17,7 +17,7 @@ const PATH = "/instellingen/online-betalen";
 
 export async function saveMollie(values: Record<string, FormDataEntryValue>): Promise<FormResult> {
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   const thankCustomer = "thankCustomer" in values;
   const key = String(values.apiKey ?? "").trim();
@@ -49,7 +49,7 @@ export async function saveMollie(values: Record<string, FormDataEntryValue>): Pr
 
 export async function removeMollie(): Promise<FormResult> {
   const { organization } = await requireOrganization();
-  if (organization.restriction) return paused;
+  if (organization.restriction) return refused(organization.restriction);
   if (!canManageOrganization(organization.role)) return notAllowed;
   await syncOpenPayments({ organizationId: organization.id });
   await db.delete(paymentAccount).where(and(eq(paymentAccount.organizationId, organization.id), eq(paymentAccount.provider, "mollie")));

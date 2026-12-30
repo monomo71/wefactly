@@ -127,7 +127,7 @@ export async function setPlansEnabled(isEnabled: boolean): Promise<ActionResult>
   return { ok: true };
 }
 
-const settingsSchema = z.object({ quarterPercent: whole(0, 100), quarterCosts: cents, monthPercent: whole(0, 100), monthCosts: cents });
+const settingsSchema = z.object({ quarterPercent: whole(0, 100), quarterCosts: cents, monthPercent: whole(0, 100), monthCosts: cents, graceDays: whole(0, 60) });
 
 export async function savePlanSettings(values: Record<string, FormDataEntryValue>): Promise<FormResult> {
   await requirePlatformAdmin();

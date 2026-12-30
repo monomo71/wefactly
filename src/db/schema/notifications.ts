@@ -10,7 +10,7 @@ export const notification = pgTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["invoice_overdue", "quote_expiring", "quote_expired", "reminder_failed", "payment_received", "payment_returned", "member_joined", "plan_failed"] }).notNull(),
+    kind: text("kind", { enum: ["invoice_overdue", "quote_expiring", "quote_expired", "reminder_failed", "payment_received", "payment_returned", "member_joined", "plan_failed", "platform_visit"] }).notNull(),
     /** Waar de melding over gaat. Samen met `kind` voorkomt dit dubbele meldingen. */
     subjectKey: text("subject_key").notNull(),
     title: text("title").notNull(),

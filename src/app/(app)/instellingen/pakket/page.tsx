@@ -6,7 +6,7 @@ import { inclVat } from "@/lib/billing/invoices";
 import { getSubscription, listPlanPayments, syncPlanPayments } from "@/lib/billing/subscriptions";
 import { addDays, formatDate } from "@/lib/dates";
 import { type Term, termPrice, terms } from "@/lib/plan-prices";
-import { getInvoiceQuota, getOrganizationPlan, getPlanSettings, isRunning, listPlans } from "@/lib/plans";
+import { getInvoiceQuota, getOrganizationPlan, getPlanSettings, isInGrace, isRunning, listPlans } from "@/lib/plans";
 import { db } from "@/db";
 import { canManageOrganization } from "@/lib/roles";
 import { requireOrganization } from "@/lib/session";
@@ -35,6 +35,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   ]);
   const isSeller = billing?.seller.id === organization.id;
   const last = payments[0];
+  const grace = own && isInGrace(own) ? own : null;
 
   return (
     <PlanView
@@ -45,7 +46,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       hasBilling={billing !== null}
       isTest={billing?.isTest ?? false}
       subscription={
-        isPaid && own?.paidUntil
+        isPaid && !grace && own?.paidUntil
           ? {
               renewPlanId: own.renewPlanId ?? "",
               renewPlanName: plans.find((item) => item.id === own.renewPlanId)?.name ?? "",
@@ -59,7 +60,16 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             }
           : null
       }
-      hasFailed={!isPaid && own?.renewalFailedAt != null}
+      grace={
+        grace?.graceUntil && grace.renewTerm && grace.renewAmount !== null
+          ? {
+              untilLabel: formatDate(grace.graceUntil, "long"),
+              amount: inclVat(grace.renewAmount, vatRate),
+              label: `${plans.find((item) => item.id === grace.renewPlanId)?.name ?? ""}, ${terms[grace.renewTerm].label.toLowerCase()}`,
+            }
+          : null
+      }
+      hasFailed={!isPaid && own?.canceledAt == null && own?.renewalFailedAt != null}
       returned={isBack && last?.kind === "first" ? last.status : null}
       choices={plans
         .filter((item) => item.isPublic)
