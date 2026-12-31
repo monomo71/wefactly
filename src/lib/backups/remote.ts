@@ -1,10 +1,14 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { createWriteStream, openAsBlob } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import http from "node:http";
+import https from "node:https";
 import { isIP } from "node:net";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { setTimeout as wait } from "node:timers/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
 import { AwsClient } from "aws4fetch";
 
@@ -52,22 +56,54 @@ const explanations: Record<string, string> = {
   RequestTimeTooSkewed: "De klok van de server loopt niet gelijk.",
 };
 
-async function request(remote: Remote, method: string, name: string, options: { query?: Record<string, string>; body?: Blob; sha256?: string; timeout?: number } = {}) {
-  const client = new AwsClient({ accessKeyId: remote.keyId, secretAccessKey: remote.secret, service: "s3", region: remote.region, retries: 2 });
+type Upload = { size: number; open: () => Readable };
+const RETRIES = 2;
+
+/**
+ * Verstuurt een bestand met de grootte erbij. fetch laat die weg, en dan weigert onder andere Cloudflare R2 het bestand.
+ * Volgt geen doorverwijzing: die zou de gegevens naar een ander adres kunnen sturen.
+ */
+function sendOnce(signed: Request, { size, open }: Upload, signal: AbortSignal) {
+  return new Promise<Response>((resolve, reject) => {
+    const send = signed.url.startsWith("https:") ? https.request : http.request;
+    const outgoing = send(signed.url, { method: signed.method, headers: { ...Object.fromEntries(signed.headers), "content-length": size }, signal }, (incoming) => {
+      const parts: Buffer[] = [];
+      incoming.on("data", (part: Buffer) => parts.push(part));
+      incoming.on("error", reject);
+      incoming.on("end", () => resolve(new Response(Buffer.concat(parts).toString("utf8") || null, { status: incoming.statusCode ?? 500 })));
+    });
+    outgoing.on("error", reject);
+    // Weigert de opslag al tijdens het versturen, dan telt het antwoord en niet de afgebroken verbinding.
+    pipeline(open(), outgoing).catch((error) => outgoing.destroy(error));
+  });
+}
+
+async function upload(client: AwsClient, url: string, headers: Record<string, string> | undefined, body: Upload, signal: AbortSignal) {
+  for (let attempt = 0; ; attempt += 1) {
+    const isLast = attempt === RETRIES;
+    try {
+      const response = await sendOnce(await client.sign(url, { method: "PUT", headers }), body, signal);
+      if (isLast || (response.status < 500 && response.status !== 429)) return response;
+    } catch (error) {
+      if (isLast || signal.aborted) throw error;
+    }
+    await wait(500 * 2 ** attempt);
+  }
+}
+
+async function request(remote: Remote, method: string, name: string, options: { query?: Record<string, string>; body?: Upload; sha256?: string; timeout?: number } = {}) {
+  const client = new AwsClient({ accessKeyId: remote.keyId, secretAccessKey: remote.secret, service: "s3", region: remote.region, retries: RETRIES });
   const key = name && [remote.folder, name].filter(Boolean).join("/");
   const url = new URL(`${remote.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(remote.bucket)}/${key.split("/").map(encodeURIComponent).join("/")}`);
   for (const [field, value] of Object.entries(options.query ?? {})) url.searchParams.set(field, value);
   let response: Response;
   try {
-    response = await client.fetch(url.toString(), {
-      method,
-      body: options.body,
-      cache: "no-store",
-      // Een doorverwijzing zou de gegevens naar een ander adres kunnen sturen.
-      redirect: "manual",
-      headers: options.sha256 ? { "x-amz-content-sha256": options.sha256 } : undefined,
-      signal: AbortSignal.timeout(options.timeout ?? SHORT),
-    });
+    const headers = options.sha256 ? { "x-amz-content-sha256": options.sha256 } : undefined;
+    const signal = AbortSignal.timeout(options.timeout ?? SHORT);
+    response = options.body
+      ? await upload(client, url.toString(), headers, options.body, signal)
+      : // Een doorverwijzing zou de gegevens naar een ander adres kunnen sturen.
+        await client.fetch(url.toString(), { method, cache: "no-store", redirect: "manual", headers, signal });
   } catch (error) {
     console.error("Opslag niet bereikbaar", error);
     throw new BackupError("De opslag is niet bereikbaar. Controleer het adres en de verbinding.");
@@ -81,11 +117,11 @@ async function request(remote: Remote, method: string, name: string, options: { 
 
 /** De opslag controleert zelf of het bestand goed is aangekomen, met het controlegetal dat wordt meegestuurd. */
 export async function uploadRemote(remote: Remote, name: string, file: string, sha256: string) {
-  const body = await openAsBlob(file);
-  if (body.size > MAX_UPLOAD) throw new BackupError("De back-up is groter dan 5 GB. Zo'n grote kopie kan weFactly nog niet versturen.");
-  await request(remote, "PUT", name, { body, sha256, timeout: LONG });
+  const { size } = await stat(file);
+  if (size > MAX_UPLOAD) throw new BackupError("De back-up is groter dan 5 GB. Zo'n grote kopie kan weFactly nog niet versturen.");
+  await request(remote, "PUT", name, { body: { size, open: () => createReadStream(file) }, sha256, timeout: LONG });
   const response = await request(remote, "HEAD", name);
-  if (Number(response.headers.get("content-length")) !== body.size) throw new BackupError("De kopie in de opslag heeft een andere grootte dan het origineel.");
+  if (Number(response.headers.get("content-length")) !== size) throw new BackupError("De kopie in de opslag heeft een andere grootte dan het origineel.");
 }
 
 export async function downloadRemote(remote: Remote, name: string, target: string) {
@@ -116,7 +152,7 @@ export async function listRemote(remote: Remote) {
 export async function testRemote(remote: Remote) {
   const name = `proef-${randomUUID()}.txt`;
   const text = "Proefbestand van weFactly. Dit mag weg.";
-  await request(remote, "PUT", name, { body: new Blob([text]) });
+  await request(remote, "PUT", name, { body: { size: Buffer.byteLength(text), open: () => Readable.from([Buffer.from(text)]) } });
   const stored = await (await request(remote, "GET", name)).text();
   const files = await listRemote(remote);
   await deleteRemote(remote, name);

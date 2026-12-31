@@ -8,7 +8,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
-Nog niets.
+- Hersteld: een kopie van de back-up naar Cloudflare R2 en andere strenge opslag mislukte met de melding MissingContentLength
 
 ## 0.14.0
 
