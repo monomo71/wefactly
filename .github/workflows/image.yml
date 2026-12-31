@@ -4,6 +4,12 @@ name: Docker-image
 on:
   release:
     types: [published]
+  # Om een mislukte bouw van een bestaande release opnieuw te doen.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release, bijvoorbeeld v0.14.0
+        required: true
 
 permissions:
   contents: read
@@ -15,16 +21,19 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
       - name: Bouwen en publiceren
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "v$version" != "$TAG" ]; then echo "De release heet $TAG, maar package.json zegt $version."; exit 1; fi
           name="ghcr.io/${GITHUB_REPOSITORY,,}"
           image="$name:$version"
-          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.licenses=AGPL-3.0-only" --tag "$image" .
+          # Zonder bijlage over de bouw. GitHub weigert die bij een pakket dat nog niet aan deze repository is gekoppeld.
+          docker build --provenance=false --sbom=false --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.licenses=AGPL-3.0-only" --tag "$image" .
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
           # Voor wie met een knop bijwerkt, zoals in Dockge. Een proefversie zoals 1.0.0-rc.1 telt niet mee.
