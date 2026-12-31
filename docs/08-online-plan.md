@@ -14,7 +14,7 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
    - grenzen aan registreren, inloggen en mails aanvragen die niet te omzeilen zijn door een vals adres mee te sturen (gebouwd);
    - instellingen die de browser vertellen wat wel en niet mag op de pagina's (gebouwd);
    - een beveiligingscontrole van de hele app, met aandacht voor het scheiden van bedrijven (gedaan, gevonden problemen zijn hersteld).
-4. **Installatiepakket.** (Gebouwd, zie [weFactly op een server](09-server.md).) Docker met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
+4. **Installatiepakket.** (Gebouwd, zie [weFactly op een server](09-server.md) en, voor onze eigen server, [weFactly met Dockge](10-dockge.md).) Docker met de app, de database en een beveiligde verbinding (https) die zichzelf vernieuwt. Bijwerken gaat met één opdracht en maakt eerst een back-up.
 5. **Server.** Een eigen server met Debian in de Europese Unie. Er komt geen aparte proefserver. Registreren blijft dicht tot versie 1.0.0, zodat de website al wel te bekijken is (schakelaar gebouwd, bij Beheer, Bedrijven).
 6. **Back-ups en bewaking.**
    - Elke nacht een kopie op een andere plek, bij een andere aanbieder dan de server, en een keer echt terugzetten.

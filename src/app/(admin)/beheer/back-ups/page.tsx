@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { UPDATER } from "@/lib/backups/files";
 import { getBackupSettings, getLastGood, listBackups } from "@/lib/backups/service";
 import { formatMoment } from "@/lib/dates";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
@@ -17,7 +18,7 @@ export default async function BackupsPage() {
       backups={rows.map(({ id, fileName, kind, status, message, createdAt, checkedAt, sizeBytes, appVersion, contents, isLocal, remote, remoteMessage, createdByName }) => ({
         id,
         fileName,
-        kind,
+        kind: kind === "safety" && createdByName === UPDATER ? "update" : kind,
         status,
         message,
         createdAt: createdAt.getTime(),

@@ -2,6 +2,8 @@
 
 Met dit pakket draait weFactly op een eigen server, met een beveiligde verbinding die zichzelf vernieuwt. Er draaien drie onderdelen: weFactly, de database en Caddy. Alleen Caddy is vanaf internet te bereiken.
 
+Beheer je je server met Dockge en een Cloudflare-tunnel? Lees dan [weFactly met Dockge](10-dockge.md).
+
 ## Wat je nodig hebt
 
 - Een server met Debian 13 (andere Linux-versies met Docker werken ook), minimaal 2 processorkernen, 4 GB geheugen en 40 GB schijf. Voor veel bedrijven liever 4 kernen, 8 GB en 80 GB of meer.

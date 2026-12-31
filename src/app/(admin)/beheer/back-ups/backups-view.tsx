@@ -26,7 +26,7 @@ import { checkBackup, confirmForBackups, copyBackup, createBackup, removeBackup,
 type Backup = {
   id: string;
   fileName: string;
-  kind: "automatic" | "manual" | "safety" | "imported";
+  kind: "automatic" | "manual" | "safety" | "update" | "imported";
   status: "running" | "ok" | "failed" | "unchecked";
   message: string;
   createdAt: number;
@@ -52,7 +52,7 @@ type BackupsViewProps = {
   isPaused: boolean;
 };
 
-const kinds = { automatic: "Automatisch", manual: "Zelf gemaakt", safety: "Vóór terugzetten", imported: "Geïmporteerd" };
+const kinds = { automatic: "Automatisch", manual: "Zelf gemaakt", safety: "Vóór terugzetten", update: "Vóór bijwerken", imported: "Geïmporteerd" };
 const statuses: Record<Backup["status"], { label: string; tone: Tone }> = {
   running: { label: "Bezig", tone: "blue" },
   ok: { label: "Gecontroleerd", tone: "green" },

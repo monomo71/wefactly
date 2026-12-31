@@ -11,6 +11,7 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 **Let op bij het bijwerken:** iedereen stelt bij het eerstvolgende gebruik één keer inloggen in twee stappen in. Houd je telefoon bij de hand.
 
 - Installeren op een server met één opdracht, met Docker, een eigen domein en een beveiligde verbinding. Bijwerken maakt eerst een kopie en gaat terug naar de vorige versie als de nieuwe niet start. De uitleg staat in docs/09-server.md
+- Installeren en bijwerken met Dockge, achter een Cloudflare-tunnel. Bij elke nieuwe versie maakt weFactly dan eerst zelf een kopie. De uitleg staat in docs/10-dockge.md
 - Registreren open of dicht zetten, bij Beheer, Bedrijven. Is het dicht, dan zien bezoekers dat het binnenkort kan en kunnen ze zich aanmelden voor de nieuwsbrief. Met een uitnodiging kan een account maken altijd
 - Inloggen in twee stappen, verplicht voor iedereen: na je wachtwoord vul je een code in uit een authenticator-app
 - Tien herstelcodes voor als je je telefoon kwijt bent, te downloaden of te kopiëren

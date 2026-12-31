@@ -6,6 +6,9 @@ import type { backup } from "@/db/schema";
 
 export type BackupKind = (typeof backup.$inferSelect)["kind"];
 
+/** Staat als maker bij een kopie die vóór het bijwerken is gemaakt. */
+export const UPDATER = "Bijwerken";
+
 const suffixes: Record<BackupKind, string> = { automatic: "automatisch", manual: "handmatig", safety: "veiligheid", imported: "import" };
 const FILE_NAME = /^wefactly-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(automatisch|handmatig|veiligheid|import)\.tar$/;
 

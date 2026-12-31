@@ -233,11 +233,15 @@ export async function upgradeTrial(name: string) {
   });
 }
 
-/** Werkt de tabellen bij naar deze versie van weFactly. Alleen in het Docker-image; anders doet npm run db:migrate dit. */
-export async function updateDatabase() {
+/** Werkt de tabellen bij naar deze versie van weFactly. Alleen in het Docker-image; anders doet npm run db:migrate dit. `before` draait alleen als er al gegevens zijn. */
+export async function updateDatabase(before?: () => Promise<void>) {
   await withClient(databaseName(), async (client) => {
     // Start er nog een weFactly tegelijk, dan wacht die hier.
     await client.query("select pg_advisory_lock(hashtext('wefactly-bijwerken'))");
+    if (before) {
+      const { rows } = await client.query<{ isFilled: boolean }>(`select to_regclass('drizzle.__drizzle_migrations') is not null as "isFilled"`);
+      if (rows[0].isFilled) await before();
+    }
     await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
   });
 }

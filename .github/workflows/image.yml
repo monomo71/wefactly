@@ -22,7 +22,10 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "v$version" != "$TAG" ]; then echo "De release heet $TAG, maar package.json zegt $version."; exit 1; fi
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
+          name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          image="$name:$version"
           docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.licenses=AGPL-3.0-only" --tag "$image" .
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
+          # Voor wie met een knop bijwerkt, zoals in Dockge. Een proefversie zoals 1.0.0-rc.1 telt niet mee.
+          if [[ "$version" != *-* ]]; then docker tag "$image" "$name:latest"; docker push "$name:latest"; fi

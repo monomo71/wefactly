@@ -24,9 +24,19 @@ export async function register() {
   const state = globalThis as unknown as { automation?: NodeJS.Timeout };
   if (state.automation) return;
   if (process.env.MIGRATE_ON_START === "true") {
-    const { updateDatabase } = await import("@/lib/backups/postgres");
     try {
-      await updateDatabase();
+      if (process.env.COPY_BEFORE_UPDATE === "true") {
+        const { updateWithCopy } = await import("@/lib/backups/before-update");
+        const fileName = await updateWithCopy();
+        if (fileName) {
+          const { registerUpdateCopy } = await import("@/lib/backups/service");
+          // Het bijwerken is dan al gelukt, dus hierdoor stopt weFactly niet.
+          await registerUpdateCopy(fileName).catch((error) => console.error("Kopie van vóór het bijwerken staat niet in de lijst", error));
+        }
+      } else {
+        const { updateDatabase } = await import("@/lib/backups/postgres");
+        await updateDatabase();
+      }
     } catch (error) {
       // Niet verder met een database die niet bij deze versie past.
       console.error("Database bijwerken mislukt", error);

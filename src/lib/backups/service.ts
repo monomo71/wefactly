@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { backup, backupSettings, newsletterMailing, organizationDeletion, platformSettings } from "@/db/schema";
 import { filesIn, hashFile, readArchive, restoreFiles, writeArchive } from "@/lib/backups/archive";
 import { BackupError, toBackupMessage } from "@/lib/backups/error";
-import { backupPath, type BackupKind, parseFileName, toFileName } from "@/lib/backups/files";
+import { backupPath, type BackupKind, parseFileName, toFileName, UPDATER } from "@/lib/backups/files";
 import { dropDatabase, recoverDatabases, dumpDatabase, restoreToTrial, swapDatabase, toContents, upgradeTrial, withBackupLock, withClient } from "@/lib/backups/postgres";
 import { deleteRemote, downloadRemote, listRemote, type Remote, toRemote, uploadRemote } from "@/lib/backups/remote";
 import { selectKept } from "@/lib/backups/retention";
@@ -149,6 +149,14 @@ function startInBackground<T>(begin: () => Promise<T>, work: (value: T) => Promi
       if (done === null) reject(new BackupError(BUSY));
     }, reject);
   });
+}
+
+/** Zet de kopie van vóór het bijwerken in de lijst en controleert hem op de achtergrond. */
+export async function registerUpdateCopy(fileName: string) {
+  const parsed = parseFileName(fileName);
+  if (!parsed) return;
+  const [row] = await db.insert(backup).values({ fileName, ...parsed, status: "unchecked", isLocal: true, createdByName: UPDATER }).onConflictDoNothing().returning();
+  if (row) await startCheck(row.id);
 }
 
 export const startManualBackup = (by: string) => startInBackground(() => insertRow("manual", by), (row) => perform(row, true));

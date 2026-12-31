@@ -1,0 +1,95 @@
+# weFactly in Dockge, achter een Cloudflare-tunnel. Er staat geen enkele poort open naar buiten.
+# Zet de geheimen in het vak .env van Dockge. De uitleg staat in docs/10-dockge.md.
+name: wefactly
+
+x-basis: &basis
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  app:
+    <<: *basis
+    image: ghcr.io/monomo71/wefactly:${WEFACTLY_VERSION:-latest}
+    init: true
+    depends_on:
+      database: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://wefactly:${DATABASE_PASSWORD:?}@database:5432/wefactly
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      BETTER_AUTH_URL: https://${DOMAIN:?}
+      # Cloudflare zet het adres van de bezoeker erbij. De app is alleen via de tunnel te bereiken.
+      TRUSTED_PROXIES: "1"
+      # Bij elke nieuwe versie maakt weFactly eerst een kopie. Lukt die niet, dan start de nieuwe versie niet.
+      COPY_BEFORE_UPDATE: "true"
+      TZ: Europe/Amsterdam
+    volumes:
+      - storage:/data/storage
+      - backups:/data/backups
+    networks: [binnen, buiten]
+    # Een lopende back-up of mail krijgt tijd om af te ronden.
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    healthcheck:
+      # De kopie vóór het bijwerken kan bij veel gegevens even duren.
+      start_period: 15m
+
+  database:
+    <<: *basis
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?}
+      WEFACTLY_PASSWORD: ${DATABASE_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+    configs:
+      - source: database
+        target: /docker-entrypoint-initdb.d/wefactly.sh
+        # Leesbaar voor de databasegebruiker. Zonder dit zet niet elke versie van Docker Compose dat goed.
+        mode: 0444
+    # Geen poort naar buiten en geen verbinding met internet.
+    networks: [binnen]
+    shm_size: 256m
+    stop_grace_period: 60s
+    healthcheck:
+      # Via het netwerk, want tijdens het inrichten luistert de database alleen intern.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U wefactly -d wefactly"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  tunnel:
+    <<: *basis
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    depends_on: [app]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+    networks: [buiten]
+    read_only: true
+    cap_drop: [ALL]
+
+configs:
+  # Draait één keer, bij een lege database. weFactly krijgt een eigen gebruiker zonder beheerdersrechten.
+  # CREATEDB is nodig om een back-up te controleren in een proefdatabase.
+  database:
+    content: |
+      psql -v ON_ERROR_STOP=1 -v password="$$WEFACTLY_PASSWORD" --username "$$POSTGRES_USER" --dbname postgres <<'SQL'
+      create role wefactly login createdb nosuperuser nocreaterole password :'password';
+      create database wefactly owner wefactly;
+      SQL
+
+networks:
+  binnen:
+    internal: true
+  buiten:
+
+volumes:
+  database:
+  storage:
+  backups:
