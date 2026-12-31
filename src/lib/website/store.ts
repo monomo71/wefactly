@@ -8,12 +8,13 @@ import { isBlockType } from "@/components/site/blocks";
 import { db } from "@/db";
 import { siteCategory, siteImage, sitePage, sitePageVersion, siteQuestion, siteSettings } from "@/db/schema";
 import { formatMoment, today } from "@/lib/dates";
-import { appUrl } from "@/lib/mail/account";
+import { appUrl, getMailAccount } from "@/lib/mail/account";
 import { addonModules } from "@/lib/modules";
 import { isNewsletterOpen } from "@/lib/newsletter";
 import { getPlanSettings, listPlans } from "@/lib/plans";
 
 import { readReleases } from "./changelog";
+import { getSiteCompany } from "./company";
 import type { Trackers } from "./cookies";
 import { firstPages, frameTemplate, STARTER_VERSION } from "./defaults";
 import { sharePath } from "./findability";
@@ -83,11 +84,12 @@ const getPlans = cache(listPlans);
 
 /** Waarden voor de vaste woorden, zoals `[prijs]`. */
 export const getWords = cache(async (): Promise<Words> => {
-  const plans = await getPlans();
+  const [plans, company] = await Promise.all([getPlans(), getSiteCompany()]);
   return {
     yearPrice: Math.round(plans.find((plan) => plan.kind === "basic")!.yearPrice / 100),
     freeLimit: plans.find((plan) => plan.kind === "free")?.invoiceLimit ?? 0,
     year: Number(today().slice(0, 4)),
+    company,
   };
 });
 
@@ -96,12 +98,13 @@ export const getSiteInfo = async () => ({ words: await getWords(), host: new URL
 
 /** Alles wat blokken zelf ophalen. */
 export const getSiteData = cache(async (): Promise<SiteData> => {
-  const [plans, words, settings, releases, hasNewsletter, trackers, published] = await Promise.all([
+  const [plans, words, settings, releases, hasNewsletter, mailAccount, trackers, published] = await Promise.all([
     getPlans(),
     getWords(),
     getPlanSettings(),
     readReleases(),
     isNewsletterOpen(),
+    getMailAccount(null),
     getTrackers(),
     db.select({ slug: sitePage.slug }).from(sitePage).where(and(eq(sitePage.kind, "page"), eq(sitePage.locale, DEFAULT_LOCALE), isNotNull(sitePage.published))),
   ]);
@@ -115,6 +118,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     questions: library.questions.map((item) => ({ ...item, question: fillIn(item.question, words), answer: fillIn(item.answer, words) })),
     search: null,
     hasNewsletter,
+    hasContactForm: mailAccount !== null && !!words.company?.email,
     trackers,
     // Een bundel heeft zijn eigen uitleg nodig en krijgt later een eigen blok.
     plans: plans.filter((plan) => plan.isPublic && (plan.kind === "free" || plan.kind === "basic")).map(({ id, name, description, yearPrice, invoiceLimit }) => ({ id, name, description, yearPrice, invoiceLimit })),

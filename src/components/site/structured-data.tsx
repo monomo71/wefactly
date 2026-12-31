@@ -1,4 +1,4 @@
-import { ARTICLES_SLUG, type PageKind, pathOf, POSTS_SLUG, type SiteData } from "@/lib/website/shared";
+import { ARTICLES_SLUG, type PageKind, pathOf, POSTS_SLUG, type SiteCompany, type SiteData } from "@/lib/website/shared";
 
 type StructuredDataProps = {
   page: { kind: PageKind; slug: string; title: string; authorName: string; postedOn: string | null; publishedAt: Date | null };
@@ -9,9 +9,17 @@ type StructuredDataProps = {
   siteUrl: string;
 };
 
+const contactOf = ({ legalName, name, street, zipCode, city, country, email, phone, vatNumber }: SiteCompany) => ({
+  legalName: legalName || name,
+  email: email || undefined,
+  telephone: phone || undefined,
+  vatID: vatNumber || undefined,
+  ...(city && { address: { "@type": "PostalAddress", streetAddress: street || undefined, postalCode: zipCode || undefined, addressLocality: city, addressCountry: country } }),
+});
+
 /** Gegevens over de pagina in de vorm die zoekmachines lezen (schema.org). Alleen wat ook echt op de site staat. */
 export function StructuredData({ page, description, image, data, siteUrl }: StructuredDataProps) {
-  const organization = { "@type": "Organization", "@id": `${siteUrl}/#organisatie`, name: "weFactly", url: `${siteUrl}/`, logo: `${siteUrl}/logo/icon-512.png` };
+  const organization = { "@type": "Organization", "@id": `${siteUrl}/#organisatie`, name: "weFactly", url: `${siteUrl}/`, logo: `${siteUrl}/logo/icon-512.png`, ...(data.publishedSlugs.includes("contact") && data.company && contactOf(data.company)) };
   const url = `${siteUrl}/${pathOf(page.kind, page.slug)}`;
   const crumbs = [
     { name: "Home", item: `${siteUrl}/` },

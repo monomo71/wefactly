@@ -90,6 +90,10 @@ export async function sendTicketReceivedMail(id: string, values: TicketValues & 
 /** Aan wie het ticket heeft gemaakt. */
 export const sendTicketReplyMail = (person: Person, id: string, values: TicketValues) => sendTemplate("ticketReply", person, `${appUrl()}/hulp?bekijk=${id}`, values);
 
+/** Een bericht uit het contactformulier. Beantwoorden gaat rechtstreeks naar de bezoeker. */
+export const sendContactMail = (to: string, { name, email, message }: Person & { message: string }) =>
+  sendInBackground({ to: [to], replyTo: email, subject: `Bericht via de website van ${name}`, text: `Naam: ${name}\nE-mail: ${email}\n\n${message}\n\nDit bericht komt van het contactformulier. Beantwoord je deze mail, dan gaat je antwoord naar ${email}.` });
+
 /** Aan een eigenaar van een bedrijf waar lang niemand heeft ingelogd. */
 export const sendInactiveMail = (owner: Person, values: { organisatie: string; "laatst actief": string; "reageren tot": string }) => sendTemplate("inactive", owner, appPage(), values);
 /** Aan alle beheerders van weFactly. Geeft terug of het bij iemand is aangekomen. */

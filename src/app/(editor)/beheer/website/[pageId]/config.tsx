@@ -91,6 +91,8 @@ export function createConfig(paths: string[], article: ArticleInfo | null, data:
     PostIndex: { label: "Blogberichten", fields: { title: line("Titel, mag leeg blijven"), count: choice("Aantal", { "3": "De nieuwste drie", all: "Alle berichten" }), anchor } },
     Changelog: { label: "Wijzigingen per versie", fields: {} },
     CookieList: { label: "Lijst met cookies", fields: {} },
+    CompanyDetails: { label: "Bedrijfsgegevens", fields: { title: line("Titel, mag leeg blijven"), isLarge: { type: "radio", label: "Mail en telefoon groot erboven", options: [{ label: "Ja", value: true }, { label: "Nee", value: false }] }, anchor } },
+    ContactForm: { label: "Contactformulier", fields: { title: text("Titel"), text: text("Tekst"), anchor } },
     Newsletter: { label: "Nieuwsbrief", fields: { title: text("Titel"), text: text("Tekst"), anchor } },
     Closing: { label: "Laatste oproep", fields: { title: text("Titel"), text: text("Tekst"), action: link("Knop"), anchor } },
     SiteHeader: { label: "Menu bovenaan", fields: { links: links("Links"), login: link("Link om in te loggen"), action: link("Knop") } },
@@ -111,6 +113,8 @@ export function createConfig(paths: string[], article: ArticleInfo | null, data:
         render: ({ puck, ...props }) => {
           const data = puck.metadata.data as SiteData;
           const own = Object.fromEntries(Object.keys(fields).map((key) => [key, props[key]]));
+          if (type === "CompanyDetails" && !data.company) return <p className="site-shell py-10 text-muted-foreground">Kies eerst je bedrijf bij Website &gt; Bedrijfsgegevens. Daarna staan je gegevens hier vanzelf.</p>;
+          if (type === "ContactForm" && !data.hasContactForm) return <p className="site-shell py-10 text-muted-foreground">Het contactformulier verschijnt als je bij Beheer &gt; E-mail het mailen hebt ingesteld en je bedrijf een e-mailadres heeft.</p>;
           return <>{draw(prepare(own, { data, isHome: false, hideMissing: false }), data)}</>;
         },
       };
@@ -124,8 +128,8 @@ export function createConfig(paths: string[], article: ArticleInfo | null, data:
     categories: article ? { content: { title: "Inhoud", components: ["RichText", "Steps", "Tip", "ImageText", "ImageBlock"] }, end: { title: "Vragen en afsluiten", components: ["Questions", "Newsletter", "Closing"] }, other: { visible: false } } : {
       start: { title: "Bovenaan", components: ["Hero", "PageTitle"] },
       content: { title: "Tekst en beeld", components: ["RichText", "ImageText", "ImageBlock", "Steps", "Tip", "Features", "FeatureList", "Audience"] },
-      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "PostIndex", "KnowledgeIndex", "QuestionIndex", "Changelog", "CookieList"] },
-      end: { title: "Vragen en afsluiten", components: ["Questions", "Newsletter", "Closing"] },
+      live: { title: "Vult zichzelf in", components: ["Pricing", "PlanTable", "Savings", "ModuleBuilder", "PostIndex", "KnowledgeIndex", "QuestionIndex", "Changelog", "CookieList", "CompanyDetails"] },
+      end: { title: "Vragen en afsluiten", components: ["Questions", "ContactForm", "Newsletter", "Closing"] },
       frame: { visible: false, components: ["SiteHeader", "SiteFooter"] },
     },
     root: { fields: {}, render: ({ children }: { children?: React.ReactNode }) => <div className="site">{article ? <ArticleView info={article} data={data}>{children}</ArticleView> : children}</div> },

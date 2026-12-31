@@ -1,8 +1,9 @@
 import type { BlockProps, BlockType } from "@/components/site/blocks";
 
+import { disclaimerText, privacyShort, privacyText, processingText, termsShort, termsText } from "./legal";
 import { ARTICLES_SLUG, POSTS_SLUG, QUESTIONS_SLUG, type SiteContent } from "./shared";
 
-/** Waarmee een nieuw blok, een nieuwe pagina en een nieuwe website beginnen. [prijs], [gratis] en [jaar] vult de website zelf in. */
+/** Waarmee een nieuw blok, een nieuwe pagina en een nieuwe website beginnen. [prijs], [gratis], [jaar] en [bedrijf] vult de website zelf in. */
 
 const start = { label: "Begin gratis", href: "/registreren" };
 const none = { label: "", href: "" };
@@ -149,6 +150,8 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
   PostIndex: { anchor: "", title: "Lees ook", count: "3" },
   Changelog: {},
   CookieList: {},
+  CompanyDetails: { anchor: "gegevens", title: "Onze gegevens", isLarge: false },
+  ContactForm: { anchor: "bericht", title: "Stuur ons een bericht", text: "Vertel waar het over gaat. We antwoorden per mail." },
   Newsletter: { anchor: "", title: "Slimmer factureren, af en toe in je mail", text: "Nieuws over weFactly en tips waar je als ondernemer iets aan hebt." },
   Closing: { anchor: "", title: "Je eerste factuur kan vandaag de deur uit", text: "Maak een account, vul je bedrijfsgegevens in en verstuur.", action: start },
   SiteHeader: {
@@ -171,8 +174,8 @@ export const blockDefaults: { [Type in BlockType]: BlockProps[Type] } = {
     ],
     newsletterTitle: "Blijf op de hoogte",
     newsletterText: "Nieuwe functies en tips over factureren, af en toe in je mail.",
-    bottom: "© [jaar] weFactly. Prijzen exclusief btw.",
-    bottomLinks: [{ label: "Voorwaarden", href: "/voorwaarden" }, { label: "Privacy", href: "/privacy" }, { label: "Cookies", href: "/cookies" }],
+    bottom: "© [jaar] [bedrijf]. Prijzen exclusief btw.",
+    bottomLinks: [{ label: "Voorwaarden", href: "/voorwaarden" }, { label: "Privacy", href: "/privacy" }, { label: "Cookies", href: "/cookies" }, { label: "Disclaimer", href: "/disclaimer" }],
   },
 };
 
@@ -244,6 +247,15 @@ export type TemplateId = keyof typeof pageTemplates;
 
 const changelog = page(["PageTitle", { title: "Wat er nieuw is", text: "Elke versie van weFactly, met wat er is bijgekomen en verbeterd." }], "Changelog");
 
+const legal = (title: string, text: string, ...rest: Parameters<typeof page>) => page(["PageTitle", { title, text }], ...rest, "CompanyDetails");
+const contactPage = page(
+  ["PageTitle", { title: "Contact", text: "Een vraag over weFactly? Stuur een bericht, mail of bel ons." }],
+  "ContactForm",
+  ["CompanyDetails", { isLarge: true }],
+  ["Tip", { title: "Heb je al een account?", text: "Stel je vraag dan in weFactly zelf, bij Hulp. Je kunt er een schermafbeelding bij doen en vindt het antwoord altijd terug." }],
+  ["RichText", { body: '<h2>Misschien staat het antwoord er al</h2><p>Kijk in de <a href="/kennisbank">kennisbank</a> of bij de <a href="/veelgestelde-vragen">veelgestelde vragen</a>.</p>' }],
+);
+
 /** Waarmee een nieuw artikel en een nieuw blogbericht beginnen. */
 export const libraryTemplates = {
   article: page(["RichText", { body: "<p>Schrijf hier je tekst.</p>" }], "Steps"),
@@ -251,7 +263,7 @@ export const libraryTemplates = {
 };
 
 /** Gaat omhoog als er een startpagina bij komt of een tekst verandert. Een nieuwe pagina krijgt dat nummer als `since`. */
-export const STARTER_VERSION = 4;
+export const STARTER_VERSION = 5;
 
 /** De pagina's waarmee een nieuwe website begint, nog niet gepubliceerd. */
 export const firstPages = [
@@ -263,4 +275,8 @@ export const firstPages = [
   { since: 3, slug: QUESTIONS_SLUG, title: "Veelgestelde vragen", seoTitle: "Veelgestelde vragen over weFactly", seoDescription: "Antwoord op vragen over beginnen, prijzen, facturen, je gegevens en zelf installeren. Doorzoek alle vragen of kies een rubriek.", content: page("QuestionIndex") },
   { since: 3, slug: POSTS_SLUG, title: "Blog", seoTitle: "Blog over factureren en ondernemen | weFactly", seoDescription: "Praktische uitleg voor ondernemers over facturen, betaald krijgen en werken met weFactly.", content: page(["PageTitle", { title: "Blog", text: "Praktische uitleg over factureren en betaald krijgen." }], ["PostIndex", { title: "", count: "all" }]) },
   { since: 4, slug: "cookies", title: "Cookies", seoTitle: "Cookies op de website van weFactly", seoDescription: "Bekijk welke cookies weFactly gebruikt, waarvoor ze zijn en hoe lang ze blijven staan. Je past je keuze hier ook aan.", content: page(["PageTitle", { title: "Cookies", text: "Welke cookies we gebruiken, waarvoor en hoe lang." }], "CookieList") },
+  { since: 5, slug: "contact", title: "Contact", seoTitle: "Contact met weFactly", seoDescription: "Stuur weFactly een bericht, mail of bel. Je vindt hier ook ons adres, KVK-nummer, btw-nummer en rekeningnummer.", content: contactPage },
+  { since: 5, slug: "voorwaarden", title: "Algemene voorwaarden", seoTitle: "Algemene voorwaarden | weFactly", seoDescription: "De afspraken als je weFactly gebruikt: betalen, verlengen, opzeggen, je gegevens en de verwerkersafspraken.", content: legal("Algemene voorwaarden", "De afspraken tussen jou en ons, zo duidelijk mogelijk opgeschreven.", ["RichText", { surface: "grey", body: termsShort }], ["RichText", { body: termsText }], ["RichText", { anchor: "verwerking", surface: "grey", body: processingText }]) },
+  { since: 5, slug: "privacy", title: "Privacyverklaring", seoTitle: "Privacyverklaring | weFactly", seoDescription: "Lees welke gegevens weFactly bewaart, waarom, hoe lang en wie ze ziet. En hoe je ze inziet, wijzigt of laat verwijderen.", content: legal("Privacy", "Welke gegevens we bewaren, waarom, en wat jij daarover te zeggen hebt.", ["RichText", { surface: "grey", body: privacyShort }], ["RichText", { body: privacyText }]) },
+  { since: 5, slug: "disclaimer", title: "Disclaimer", seoTitle: "Disclaimer | weFactly", seoDescription: "Wat je wel en niet mag verwachten van de informatie op de website van weFactly.", content: legal("Disclaimer", "Over de informatie op deze website.", ["RichText", { body: disclaimerText }]) },
 ];

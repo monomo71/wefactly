@@ -18,6 +18,8 @@ export type OutgoingMail = MailContent & {
   design?: { html: string; images: { cid: string; filename: string; content: Buffer }[] };
   /** Alleen bij een mailing: hiermee toont het mailprogramma zelf een knop om af te melden. Er gaat dan geen kopie naar jezelf. */
   unsubscribeUrl?: string;
+  /** Waar een antwoord heen gaat, als dat niet het gewone antwoordadres is. */
+  replyTo?: string;
 };
 
 /** Wat er bekend is over de verzending, voor het logboek. */
@@ -33,9 +35,9 @@ async function sendWith(account: MailAccount, mail: OutgoingMail): Promise<Deliv
   const message = {
     from: { name: account.fromName, address: account.fromEmail },
     to: mail.to,
-    replyTo: account.replyTo || undefined,
+    replyTo: mail.replyTo || account.replyTo || undefined,
     headers: mail.unsubscribeUrl ? { "List-Unsubscribe": `<${mail.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
-    bcc: account.copyToSelf && !mail.unsubscribeUrl ? account.fromEmail : undefined,
+    bcc: account.copyToSelf && !mail.unsubscribeUrl && !mail.to.includes(account.fromEmail) ? account.fromEmail : undefined,
     subject: mail.subject,
     text,
     html: mail.design?.html ?? renderMailHtml(content, layout),

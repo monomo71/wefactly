@@ -19,7 +19,7 @@ De volgorde is zo gekozen dat er pas echte gegevens op de server komen als bevei
 6. **Back-ups en bewaking.**
    - Elke nacht een kopie op een andere plek, bij een andere aanbieder dan de server, en een keer echt terugzetten.
    - Een bericht als de site niet bereikbaar is, de schijf volloopt of een back-up mislukt.
-7. **Verplichte pagina's.** Nodig voor klanten en voor de goedkeuring door Mollie:
+7. **Verplichte pagina's.** (Gebouwd, de teksten moeten nog door een jurist worden nagelezen. De voorbeeldfactuur moet nog.) Nodig voor klanten en voor de goedkeuring door Mollie:
    - algemene voorwaarden, met verlengen en opzeggen;
    - privacyverklaring, ook over meekijken door de beheerder;
    - verwerkersovereenkomst, want bedrijven bewaren gegevens van hun klanten in weFactly;

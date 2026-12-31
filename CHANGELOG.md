@@ -8,7 +8,11 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
-Nog niets.
+- Vier nieuwe pagina's voor de website staan klaar als concept: contact, algemene voorwaarden met verwerkersafspraken, privacy en disclaimer. Lees ze goed na voordat je ze publiceert
+- Een contactformulier op de contactpagina. Berichten komen in je mail, en een antwoord gaat meteen naar de bezoeker
+- Een blok met je bedrijfsgegevens, dat zichzelf invult. Bij Website, Bedrijfsgegevens kies je van welk bedrijf
+- Bij registreren staat een link naar de voorwaarden en de privacyverklaring, zodra die online staan
+- Oude inloggegevens worden na een maand gewist, en cookiekeuzes na een jaar
 
 ## 0.14.1
 

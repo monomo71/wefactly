@@ -3,6 +3,8 @@ import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, 
 
 import type { SiteContent, SitePicture } from "@/lib/website/shared";
 
+import { organization } from "./auth";
+
 const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
 /** Er is altijd hoogstens één rij. */
@@ -26,6 +28,10 @@ export const siteSettings = pgTable(
     analyticsId: text("analytics_id").default("").notNull(),
     adsId: text("ads_id").default("").notNull(),
     metaId: text("meta_id").default("").notNull(),
+    /** Het bedrijf waarvan adres, KVK, btw en IBAN op de website staan. Leeg is het bedrijf dat de pakketten verkoopt. */
+    companyId: text("company_id").references(() => organization.id, { onDelete: "set null" }),
+    /** De naam bij de KVK, als die anders is dan de naam van het bedrijf. */
+    legalName: text("legal_name").default("").notNull(),
   },
   (table) => [check("site_settings_one_check", sql`${table.id} = 1`)],
 );

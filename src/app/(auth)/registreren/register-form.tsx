@@ -18,7 +18,7 @@ const schema = z.object({
 
 type Errors = Partial<Record<keyof z.infer<typeof schema> | "form", string>>;
 
-export function RegisterForm({ redirectTo, email }: { redirectTo: string; /** Van de uitnodiging. */ email?: string }) {
+export function RegisterForm({ redirectTo, email, children }: { redirectTo: string; /** Van de uitnodiging. */ email?: string; /** Kleine tekst boven de knop. */ children?: React.ReactNode }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
@@ -54,6 +54,7 @@ export function RegisterForm({ redirectTo, email }: { redirectTo: string; /** Va
       <TextField name="name" label="Je naam" autoComplete="name" required error={errors.name} />
       <TextField name="email" label="E-mailadres" type="email" autoComplete="email" required defaultValue={email} error={errors.email} />
       <TextField name="password" label="Wachtwoord" type="password" autoComplete="new-password" required description="Minimaal 10 tekens." error={errors.password} />
+      {children}
       {errors.form && <FieldError>{errors.form}</FieldError>}
       <Button type="submit" disabled={pending}>{pending ? "Bezig..." : "Account maken"}</Button>
     </form>

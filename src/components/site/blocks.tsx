@@ -7,6 +7,8 @@ import { appSlugs, fillIn, safeHref, type SiteBlock, type SiteData } from "@/lib
 import { Audience, type AudienceProps } from "./audience";
 import { Changelog } from "./changelog";
 import { Closing, type ClosingProps } from "./closing";
+import { CompanyDetails, type CompanyDetailsProps } from "./company-details";
+import { ContactForm, type ContactFormProps } from "./contact-form";
 import { CookieList } from "./cookie-list";
 import { FeatureList, type FeatureListProps } from "./feature-list";
 import { Features, type FeaturesProps } from "./features";
@@ -46,6 +48,8 @@ export type BlockProps = {
   PostIndex: Omit<PostIndexProps, "posts">;
   Changelog: Record<never, never>;
   CookieList: Record<never, never>;
+  CompanyDetails: Omit<CompanyDetailsProps, "company">;
+  ContactForm: Omit<ContactFormProps, "isOpen" | "hasPrivacy">;
   Newsletter: Omit<NewsletterProps, "isOpen">;
   Closing: ClosingProps;
   SiteHeader: HeaderProps;
@@ -75,6 +79,8 @@ export const blocks: { [Type in BlockType]: (props: BlockProps[Type], data: Site
   PostIndex: (props, data) => <PostIndex {...props} posts={data.posts} />,
   Changelog: (_, data) => <Changelog releases={data.releases} />,
   CookieList: (_, data) => <CookieList config={data.trackers} />,
+  CompanyDetails: (props, data) => <CompanyDetails {...props} company={data.company} />,
+  ContactForm: (props, data) => <ContactForm {...props} isOpen={data.hasContactForm} hasPrivacy={data.publishedSlugs.includes("privacy")} />,
   Newsletter: (props, data) => <Newsletter {...props} isOpen={data.hasNewsletter} />,
   Closing: (props) => <Closing {...props} />,
   SiteHeader: (props) => <SiteHeader {...props} />,

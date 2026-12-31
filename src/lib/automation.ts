@@ -7,6 +7,7 @@ import { customer, invoice, mailMessage, notification, organization, organizatio
 import { addDays, currentHour, today } from "@/lib/dates";
 import { remindDeletions } from "@/lib/deletions";
 import { checkInactivity } from "@/lib/inactivity";
+import { cleanTraces } from "@/lib/clean-up";
 import { getDue, toDueFields } from "@/lib/invoice";
 import { runSubscriptions } from "@/lib/billing/subscriptions";
 import { getMailAccount, getPlatformSettings } from "@/lib/mail/account";
@@ -165,6 +166,11 @@ export async function runAutomation() {
     await cleanSubscribers();
   } catch (error) {
     console.error("Opruimen van de nieuwsbrief mislukt", error);
+  }
+  try {
+    await cleanTraces();
+  } catch (error) {
+    console.error("Opruimen van oude inloggegevens en cookiekeuzes mislukt", error);
   }
   const owners = await db
     .select({ id: organization.id, name: organization.name })

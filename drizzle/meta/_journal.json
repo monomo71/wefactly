@@ -260,6 +260,13 @@
       "when": 1798668477497,
       "tag": "0036_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798709765096,
+      "tag": "0037_safe_sandman",
+      "breakpoints": true
     }
   ]
 }

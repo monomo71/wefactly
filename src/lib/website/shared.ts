@@ -15,6 +15,9 @@ export type PostCard = { slug: string; title: string; summary: string; cover: Si
 export type SiteQuestionItem = { id: string; question: string; answer: string; categoryId: string | null; more: SiteLink };
 export type SiteSearch = { query: string; results: { href: string; title: string; summary: string; kind: "article" | "question" }[] };
 
+/** Wie er achter de website zit. Komt uit de bedrijfsgegevens in weFactly; wat leeg is, staat er niet. */
+export type SiteCompany = { name: string; legalName: string; street: string; zipCode: string; city: string; country: string; email: string; phone: string; cocNumber: string; vatNumber: string; iban: string; accountHolder: string };
+
 export type SiteBlock = { type: string; props: { id: string } & Record<string, unknown> };
 /** Zoals Puck een pagina opslaat, met een eigen versienummer voor als de vorm ooit verandert. */
 export type SiteContent = { version: 1; root: { props?: Record<string, unknown> }; content: SiteBlock[] };
@@ -35,7 +38,10 @@ export type SiteData = {
   questions: SiteQuestionItem[];
   /** Of bezoekers zich voor de nieuwsbrief kunnen aanmelden. */
   hasNewsletter: boolean;
+  /** Of weFactly een bericht van een bezoeker kan doorsturen. */
+  hasContactForm: boolean;
   trackers: Trackers;
+  company: SiteCompany | null;
   /** Waar de bezoeker in de kennisbank op zoekt. */
   search: SiteSearch | null;
   /** Adressen van pagina's, artikelen en berichten die online staan, zonder schuine streep vooraan. */
@@ -79,7 +85,10 @@ export function safeHref(href: string) {
   return /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/i.test(value) ? value : "#";
 }
 
+/** Hoe het bedrijf op de website heet, met de naam bij de KVK erachter als die anders is. */
+export const companyLabel = (company: SiteCompany | null) => (!company ? "weFactly" : company.legalName && company.legalName !== company.name ? `${company.name} - by ${company.legalName}` : company.name);
+
 /** Waar de vaste woorden tussen haken voor staan. */
-export type Words = Pick<SiteData, "yearPrice" | "freeLimit" | "year">;
+export type Words = Pick<SiteData, "yearPrice" | "freeLimit" | "year" | "company">;
 /** Vult de vaste woorden tussen haken in, en houdt het euroteken bij het bedrag. */
-export const fillIn = (text: string, data: Words) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replace(/€ (?=\d)/g, "€\u00a0");
+export const fillIn = (text: string, data: Words) => text.replaceAll("[prijs]", String(data.yearPrice)).replaceAll("[gratis]", String(data.freeLimit)).replaceAll("[jaar]", String(data.year)).replaceAll("[bedrijf]", companyLabel(data.company)).replace(/€ (?=\d)/g, "€\u00a0");

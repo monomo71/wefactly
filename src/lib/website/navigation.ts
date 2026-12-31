@@ -1,10 +1,10 @@
-import { AtSignIcon, BookOpenIcon, BotIcon, CircleHelpIcon, CookieIcon, CornerDownRightIcon, FilesIcon, MailIcon, NewspaperIcon, SearchCheckIcon, SendIcon, TagsIcon, UsersIcon } from "lucide-react";
+import { AtSignIcon, BookOpenIcon, BotIcon, Building2Icon, CircleHelpIcon, CookieIcon, CornerDownRightIcon, FilesIcon, MailIcon, NewspaperIcon, SearchCheckIcon, SendIcon, TagsIcon, UsersIcon } from "lucide-react";
 
 import type { SettingsGroup } from "@/lib/settings-navigation";
 
 /** Het submenu van Website in Beheer. */
 export const websiteNavigation: SettingsGroup[] = [
-  { title: "Website", items: [{ title: "Pagina's", description: "De openbare website van weFactly", href: "/beheer/website", icon: FilesIcon }, { title: "Blog", description: "Berichten, het nieuwste bovenaan", href: "/beheer/website/blog", icon: NewspaperIcon }] },
+  { title: "Website", items: [{ title: "Pagina's", description: "De openbare website van weFactly", href: "/beheer/website", icon: FilesIcon }, { title: "Blog", description: "Berichten, het nieuwste bovenaan", href: "/beheer/website/blog", icon: NewspaperIcon }, { title: "Bedrijfsgegevens", description: "Wie er achter de website zit", href: "/beheer/website/bedrijfsgegevens", icon: Building2Icon }] },
   {
     title: "Hulp",
     items: [
