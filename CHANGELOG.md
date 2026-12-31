@@ -8,6 +8,12 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
+Nog niets.
+
+## 0.16.0
+
+Achtste testversie, met bewaking van de server.
+
 - Bewaking in Beheer: je ziet of de schijf, de back-ups, de e-mail en de automatische taken in orde zijn
 - Een mail aan de beheerders als de schijf voor meer dan 80% vol is of er twee dagen geen goede back-up is, en nog een als het is opgelost
 - Een tweede adres voor een bewakingsdienst van buiten: `/api/gezondheid/server`. Dat gaat af bij een bijna volle schijf of ontbrekende back-ups
