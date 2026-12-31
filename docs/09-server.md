@@ -53,7 +53,9 @@ De gewone back-ups maakt weFactly zelf, elke nacht, bij Beheer, Back-ups. De los
 
 ## Bewaking
 
-`https://jouwdomein.nl/api/gezondheid` antwoordt met 200 als weFactly en de database werken, en anders met 503. Laat een bewakingsdienst dat adres elke paar minuten bekijken.
+`https://jouwdomein.nl/api/gezondheid` antwoordt met 200 als weFactly en de database werken, en anders met 503. Laat een bewakingsdienst dat adres elke paar minuten bekijken. Doe dat ook met `/api/gezondheid/server`: dat antwoordt met 503 als de schijf voor 90% vol is of er twee dagen geen goede back-up is. Hoe de server ervoor staat zie je in Beheer, bij Bewaking.
+
+Bij een schijf die voor 80% vol is mailt weFactly de beheerders. Wil je een andere grens, zet dan `DISK_WARN_PERCENT` in `.env`.
 
 ## Zo is het beveiligd
 

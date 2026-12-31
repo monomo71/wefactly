@@ -24,6 +24,8 @@ services:
       TRUSTED_PROXIES: "1"
       # Bij elke nieuwe versie maakt weFactly eerst een kopie. Lukt die niet, dan start de nieuwe versie niet.
       COPY_BEFORE_UPDATE: "true"
+      # Vanaf hoeveel procent weFactly de beheerders mailt dat de schijf vol raakt.
+      DISK_WARN_PERCENT: ${DISK_WARN_PERCENT:-80}
       TZ: Europe/Amsterdam
     volumes:
       - storage:/data/storage
@@ -32,7 +34,7 @@ services:
     # Een lopende back-up of mail krijgt tijd om af te ronden.
     stop_grace_period: 30s
     read_only: true
-    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000", "/app/.next/server/route-cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
     healthcheck:
       # De kopie vóór het bijwerken kan bij veel gegevens even duren.

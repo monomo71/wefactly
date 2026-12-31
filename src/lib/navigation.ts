@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   Building2Icon,
   DatabaseBackupIcon,
   FileTextIcon,
@@ -41,6 +42,7 @@ export const adminNavigation: NavItem[] = [
   { title: "E-mail", href: "/beheer/e-mail", icon: MailIcon },
   { title: "Mailteksten", href: "/beheer/mailteksten", icon: MailOpenIcon },
   { title: "Back-ups", href: "/beheer/back-ups", icon: DatabaseBackupIcon },
+  { title: "Bewaking", href: "/beheer/bewaking", icon: ActivityIcon },
   { title: "Microsoft", href: "/beheer/microsoft", icon: PlugIcon },
 ];
 

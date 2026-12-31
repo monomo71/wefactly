@@ -51,6 +51,8 @@ export const placeholders = {
   bedrijven: { description: "Lijst van bedrijven die niet hebben gereageerd", sample: "Bakkerij De Vries, laatst actief op 1 maart 2026" },
   verlengdatum: { description: "Dag waarop er wordt afgeschreven", sample: "1 maart 2027" },
   "back-upregel": { description: "Hele zin over hoe lang de gegevens nog in back-ups staan", sample: "We halen je gegevens ook uit onze back-ups. Dat is meestal binnen een dag klaar." },
+  toestand: { description: "Hoe het er nu voor staat", sample: "De schijf van de server is 40% vol. Er is nog 150 GB vrij." },
+  onderdeel: { description: "Het onderdeel van de server", sample: "Schijfruimte" },
   "laatste back-up": { description: "Moment van de laatste goede back-up", sample: "1 maart 2026 om 03:00" },
 } as const;
 export type Placeholder = keyof typeof placeholders;
@@ -476,6 +478,24 @@ export const mailTemplates = {
     body: letter("Hallo [gebruiker],", "De automatische back-up van weFactly is niet goed gegaan.", "[probleem]", "Laatste goede back-up: [laatste back-up].", "Kijk er vandaag nog naar, zodat je gegevens veilig blijven."),
     fields: ["gebruiker", "probleem", "laatste back-up"],
     button: "Back-ups bekijken",
+  },
+  monitorProblem: {
+    scope: "platform",
+    title: "Server heeft aandacht nodig",
+    description: "Aan de beheerders van weFactly, als de schijf vol raakt of back-ups uitblijven",
+    subject: "Let op: [onderdeel] van weFactly",
+    body: letter("Hallo [gebruiker],", "De bewaking van weFactly ziet iets dat aandacht nodig heeft.", "[probleem]", "Zolang het niet is opgelost, krijg je elke week een herinnering."),
+    fields: ["gebruiker", "onderdeel", "probleem"],
+    button: "Bewaking bekijken",
+  },
+  monitorSolved: {
+    scope: "platform",
+    title: "Server weer in orde",
+    description: "Aan de beheerders van weFactly, als een probleem met de server is opgelost",
+    subject: "Opgelost: [onderdeel] van weFactly",
+    body: letter("Hallo [gebruiker],", "Het probleem met de server is opgelost.", "[toestand]"),
+    fields: ["gebruiker", "onderdeel", "toestand"],
+    button: "Bewaking bekijken",
   },
 } as const satisfies Record<string, TemplateDefinition>;
 

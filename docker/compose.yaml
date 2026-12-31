@@ -23,6 +23,8 @@ services:
       BETTER_AUTH_URL: ${APP_URL:-https://${DOMAIN:?}}
       # Caddy hieronder. De app is alleen daardoor te bereiken.
       TRUSTED_PROXIES: "1"
+      # Vanaf hoeveel procent weFactly de beheerders mailt dat de schijf vol raakt.
+      DISK_WARN_PERCENT: ${DISK_WARN_PERCENT:-80}
       TZ: Europe/Amsterdam
     volumes:
       - storage:/data/storage
@@ -31,7 +33,7 @@ services:
     # Een lopende back-up of mail krijgt tijd om af te ronden.
     stop_grace_period: 30s
     read_only: true
-    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000", "/app/.next/server/route-cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
 
   database:

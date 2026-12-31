@@ -109,6 +109,15 @@ export async function sendBackupFailedMail(problem: string, lastGood: string) {
   for (const admin of admins) await sendTemplate("backupFailed", admin, `${appUrl()}/beheer/back-ups`, { probleem: problem, "laatste back-up": lastGood });
 }
 
+/** Aan alle beheerders van weFactly. Geven terug of het bij iemand is aangekomen. */
+async function sendMonitor(kind: "monitorProblem" | "monitorSolved", values: PlaceholderValues) {
+  let isSent = false;
+  for (const admin of await getAdmins()) isSent = (await sendTemplate(kind, admin, `${appUrl()}/beheer/bewaking`, values)) || isSent;
+  return isSent;
+}
+export const sendMonitorMail = (part: string, problem: string) => sendMonitor("monitorProblem", { onderdeel: part, probleem: problem });
+export const sendMonitorSolvedMail = (part: string, text: string) => sendMonitor("monitorSolved", { onderdeel: part, toestand: text });
+
 /** Gooit een MailError als het niet lukt, zodat de link nog zelf kan worden doorgestuurd. */
 export async function sendInvitationMail(
   invitation: { id: string; email: string },
