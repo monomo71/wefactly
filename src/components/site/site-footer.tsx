@@ -1,10 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import type { SiteLink } from "@/lib/website/shared";
 
 import { CookieButton } from "./cookie-notice";
 import { NewsletterForm } from "./newsletter-form";
+import { PageLink } from "./page-link";
 
 const bottomLink = "inline-block py-1 underline-offset-8 outline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2";
 
@@ -24,7 +24,7 @@ export function SiteFooter({ statement, columns, bottom, bottomLinks, newsletter
             <div key={index}>
               <h2 className="text-[0.9375rem] font-medium">{column.title}</h2>
               <ul className="mt-5 flex flex-col gap-1">
-                {column.links.map((link, i) => <li key={i}><Link href={link.href} className="inline-block py-1.5 text-muted-foreground underline-offset-8 outline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2">{link.label}</Link></li>)}
+                {column.links.map((link, i) => <li key={i}><PageLink href={link.href} className="inline-block py-1.5 text-muted-foreground underline-offset-8 outline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2">{link.label}</PageLink></li>)}
               </ul>
             </div>
           ))}
@@ -46,7 +46,7 @@ export function SiteFooter({ statement, columns, bottom, bottomLinks, newsletter
         <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-t py-8 text-sm text-muted-foreground">
           <p>{bottom}</p>
           <ul className="flex flex-wrap gap-x-7 gap-y-2">
-            {bottomLinks.map((link, i) => <li key={i}><Link href={link.href} className={bottomLink}>{link.label}</Link></li>)}
+            {bottomLinks.map((link, i) => <li key={i}><PageLink href={link.href} className={bottomLink}>{link.label}</PageLink></li>)}
             {hasCookieChoice && <li><CookieButton className={bottomLink} /></li>}
           </ul>
         </div>

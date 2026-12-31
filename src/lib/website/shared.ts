@@ -86,7 +86,7 @@ export function safeHref(href: string) {
 }
 
 /** Hoe het bedrijf op de website heet, met de naam bij de KVK erachter als die anders is. */
-export const companyLabel = (company: SiteCompany | null) => (!company ? "weFactly" : company.legalName && company.legalName !== company.name ? `${company.name} - by ${company.legalName}` : company.name);
+export const companyLabel = (company: SiteCompany | null) => (!company ? "weFactly" : company.legalName && !company.name.includes(company.legalName) ? `${company.name} - by ${company.legalName}` : company.name);
 
 /** Waar de vaste woorden tussen haken voor staan. */
 export type Words = Pick<SiteData, "yearPrice" | "freeLimit" | "year" | "company">;

@@ -8,7 +8,8 @@ Alle versies van weFactly, de nieuwste bovenaan. Een versienummer bestaat uit dr
 
 ## Nog niet uitgebracht
 
-Nog niets.
+- Hersteld: een link in het menu of onderaan de website naar de pagina waar je al bent, gaat nu naar boven
+- Hersteld: bellen vanaf de contactpagina werkte niet bij een nummer als +31 (0)6
 
 ## 0.15.0
 

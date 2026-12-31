@@ -2,7 +2,8 @@ import { companyLabel, type SiteCompany } from "@/lib/website/shared";
 
 export type CompanyDetailsProps = { anchor?: string; title: React.ReactNode; /** Mail en telefoon groot erboven, voor de contactpagina. */ isLarge: boolean; company: SiteCompany | null };
 
-const callable = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+/** Bij +31 (0)6 hoort de nul tussen haakjes er niet bij als je belt. */
+const callable = (phone: string) => `tel:${phone.replace(/^(\s*(?:\+|00).*?)\(0\)/, "$1").replace(/[^\d+]/g, "")}`;
 const grouped = (iban: string) => iban.replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ");
 const link = "underline underline-offset-4 outline-offset-4 focus-visible:outline-2";
 

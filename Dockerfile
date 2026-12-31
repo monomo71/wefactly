@@ -24,7 +24,7 @@ COPY assets ./assets
 COPY drizzle ./drizzle
 COPY scripts/make-admin.mjs scripts/reset-two-factor.mjs ./scripts/
 COPY CHANGELOG.md LICENSE ./
-RUN mkdir -p /data/storage /data/backups .next/cache && chown -R node:node /data .next/cache
+RUN mkdir -p /data/storage /data/backups .next/cache .next/server/route-cache && chown -R node:node /data .next/cache .next/server/route-cache
 USER node
 EXPOSE 3200
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=4 \
